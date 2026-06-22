@@ -38,6 +38,22 @@ class AssetTable(Base):
     updated_at = Column(DateTime, server_default=func.now(), onupdate=func.now(), nullable=False)
 
 
+class SchoolTable(Base):
+    __tablename__ = "schools"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    name = Column(String(200), nullable=False)
+    email = Column(String(200), nullable=False, unique=True)
+    phone = Column(String(20), nullable=True)
+    address = Column(String(500), nullable=True)
+    status = Column(String(50), nullable=False, default="pending")
+    plan = Column(String(50), nullable=False, default="free")
+    max_students = Column(Integer, nullable=False, default=100)
+    max_teachers = Column(Integer, nullable=False, default=20)
+    created_at = Column(DateTime, server_default=func.now(), nullable=False)
+    updated_at = Column(DateTime, server_default=func.now(), onupdate=func.now(), nullable=False)
+
+
 async def init_db() -> None:
     """Create all tables. Raises DatabaseConnectionError if the DB is unreachable."""
     try:

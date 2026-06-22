@@ -12,6 +12,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
+from app.api.admin import router as admin_router
 from app.api.assets import router as assets_router
 from app.api.health import router as health_router
 from app.core.error_handlers import register_error_handlers
@@ -40,7 +41,7 @@ def create_app() -> FastAPI:
     """Application factory."""
     app = FastAPI(
         title="JoseTechManage",
-        description="Tech asset management API with robust error handling",
+        description="Tech & school management API with robust error handling",
         version="0.1.0",
         lifespan=lifespan,
     )
@@ -48,6 +49,7 @@ def create_app() -> FastAPI:
     register_error_handlers(app)
     app.include_router(health_router)
     app.include_router(assets_router, prefix="/api/v1")
+    app.include_router(admin_router, prefix="/api/v1")
 
     return app
 
