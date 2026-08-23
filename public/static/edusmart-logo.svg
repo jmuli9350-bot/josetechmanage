@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180" role="img" aria-labelledby="title desc">
+  <title id="title">EduSMART</title>
+  <desc id="desc">EduSMART education logo with a graduation cap, open book, light bulb and learning charts</desc>
+  <rect width="180" height="180" fill="#fff"/>
+  <g stroke="#1268a5" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none">
+    <path d="M24 86h25V57H24z" fill="#f08a22" stroke="none"/>
+    <path d="M52 86h26V42H52z" fill="#2d91c8" stroke="none"/>
+    <path d="M82 86h25V61H82z" fill="#f08a22" stroke="none"/>
+    <path d="M111 86h24V49h-24z" fill="#2d91c8" stroke="none"/>
+    <path d="M20 91c27-8 48-7 70 3 22-10 43-11 70-3"/>
+    <path d="M90 92 30 71"/>
+    <path d="M90 92 150 71"/>
+    <path d="M90 92v35"/>
+  </g>
+  <path d="M20 91c26-7 48-4 70 9v35c-22-13-44-16-70-9z" fill="#fff" stroke="#1268a5" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M160 91c-26-7-48-4-70 9v35c22-13 44-16 70-9z" fill="#fff" stroke="#1268a5" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M90 78c-15-2-27-12-27-26 0-16 12-27 27-27s27 11 27 27c0 13-8 21-17 27v10H80V79c-3-1-6-2-9-4" fill="#f7941d" stroke="#c76818" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M90 35v18M81 44h18" stroke="#fff" stroke-width="4" stroke-linecap="round"/>
+  <path d="M78 92h24M81 100h18" stroke="#f7941d" stroke-width="4" stroke-linecap="round"/>
+  <text x="90" y="163" text-anchor="middle" font-family="Arial, sans-serif" font-size="24" font-weight="700"><tspan fill="#f28c28">edu</tspan><tspan fill="#174a78"> smart</tspan></text>
+</svg>
