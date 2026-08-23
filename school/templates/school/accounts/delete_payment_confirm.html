@@ -1,0 +1,21 @@
+{% extends 'base.html' %}
+
+{% block page_title %}Delete Payment{% endblock %}
+{% block page_subtitle %}Confirm deletion of payment{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="card">
+        <div class="card-header"><h4>Delete Payment</h4></div>
+        <div class="card-body">
+            <p>Are you sure you want to delete payment <strong>{{ payment.receipt_number }}</strong> by <strong>{{ payment.payer_name }}</strong> (Ksh {{ payment.amount }})?</p>
+            <p>This will adjust the related invoice and student balance.</p>
+            <form method="post">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-danger">Yes, Delete Payment</button>
+                <a href="{% url 'payment_history' %}" class="btn btn-secondary">Cancel</a>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

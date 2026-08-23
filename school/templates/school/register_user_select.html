@@ -1,0 +1,228 @@
+{% extends 'base.html' %}
+
+{% block title %}Register User{% endblock %}
+{% block page_title %}Register User{% endblock %}
+{% block page_subtitle %}Choose the type of account to register{% endblock %}
+
+{% block sidebar %}
+    <a href="{% url 'dashboard' %}" class="menu-item">
+        <i class="fas fa-chart-line"></i>
+        <span>Dashboard Overview</span>
+    </a>
+    {% if request.user.role in 'site_admin,school_admin' %}
+    <a href="{% url 'user_management' %}" class="menu-item">
+        <i class="fas fa-users"></i>
+        <span>User Management</span>
+    </a>
+    <a href="{% url 'register_user_select' %}" class="menu-item active">
+        <i class="fas fa-user-plus"></i>
+        <span>Create Account</span>
+    </a>
+    <a href="{% url 'system_settings' %}" class="menu-item">
+        <i class="fas fa-cog"></i>
+        <span>System Settings</span>
+    </a>
+    <a href="{% url 'admin_sms_hub' %}" class="menu-item">
+        <i class="fas fa-sms"></i>
+        <span>SMS Management</span>
+    </a>
+    <a href="{% url 'fee_management' %}" class="menu-item">
+        <i class="fas fa-money-bill"></i>
+        <span>Fee Management</span>
+    </a>
+    <a href="{% url 'registration_requirements' %}" class="menu-item">
+        <i class="fas fa-clipboard-list"></i>
+        <span>Requirements</span>
+    </a>
+    <a href="{% url 'school_admin_subscription' %}" class="menu-item">
+        <i class="fas fa-file-invoice-dollar"></i>
+        <span>Subscription</span>
+    </a>
+    {% endif %}
+{% endblock %}
+
+{% block content %}
+{% if request.user.role in 'site_admin,school_admin' %}
+<div class="container">
+    <div class="card">
+        <div class="card-header">
+            <h5><i class="fas fa-user-plus"></i> Select User Type to Register</h5>
+        </div>
+        <div class="card-body">
+            <p style="margin-bottom: 30px; color: #666;">Choose the type of account you want to create. Click on any card below to proceed with registration.</p>
+            
+            <div class="cards-grid" style="margin-top:8px;">
+                <!-- Student Card -->
+                <button type="button" class="selection-card card-student" id="openStudentRegister" aria-label="Register Student" style="border:none; background:none; text-align:left; width:100%;">
+                    <div>
+                        <div class="selection-icon card-student-icon"><i class="fas fa-graduation-cap"></i></div>
+                        <h4>Register Student</h4>
+                        <p>Create a student account with admission, class and guardian details.</p>
+                    </div>
+                    <div class="card-cta">Choose Mode <i class="fas fa-arrow-right"></i></div>
+                </button>
+                <div id="studentModeDialog" class="student-mode-dialog" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.45); z-index:9999; align-items:center; justify-content:center;">
+                    <div style="background:#fff; border-radius:12px; max-width:520px; width:100%; padding:24px; box-shadow:0 16px 50px rgba(0,0,0,0.16);">
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:18px;">
+                            <div>
+                                <h4 style="margin:0;">Student registration mode</h4>
+                                <p style="margin:6px 0 0; color:#555;">Pick whether to register one student or upload many at once.</p>
+                            </div>
+                            <button type="button" id="closeModeDialog" style="border:none; background:none; font-size:22px; cursor:pointer;">&times;</button>
+                        </div>
+                        <div style="display:grid; gap:14px;">
+                            <a href="{% url 'register_user' %}?role=student&mode=individual" class="btn btn-outline-primary" style="display:flex; justify-content:space-between; align-items:center; padding:18px 22px; text-decoration:none; color:#222;">
+                                <span>Register Individual Student</span>
+                                <i class="fas fa-user-plus"></i>
+                            </a>
+                            <a href="{% url 'register_user' %}?role=student&mode=bulk" class="btn btn-primary" style="display:flex; justify-content:space-between; align-items:center; padding:18px 22px; text-decoration:none; color:#fff;">
+                                <span>Register Students in Bulk</span>
+                                <i class="fas fa-upload"></i>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Teacher Card -->
+                <button type="button" class="selection-card card-teacher" id="openTeacherRegister" aria-label="Register Teacher" style="border:none; background:none; text-align:left; width:100%;">
+                    <div>
+                        <div class="selection-icon card-teacher-icon"><i class="fas fa-chalkboard-user"></i></div>
+                        <h4>Register Teacher</h4>
+                        <p>Create a teacher account with department and subject assignment.</p>
+                    </div>
+                    <div class="card-cta">Choose Mode <i class="fas fa-arrow-right"></i></div>
+                </button>
+                <div id="teacherModeDialog" class="teacher-mode-dialog" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.45); z-index:9999; align-items:center; justify-content:center;">
+                    <div style="background:#fff; border-radius:12px; max-width:520px; width:100%; padding:24px; box-shadow:0 16px 50px rgba(0,0,0,0.16);">
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:18px;">
+                            <div>
+                                <h4 style="margin:0;">Teacher registration mode</h4>
+                                <p style="margin:6px 0 0; color:#555;">Pick whether to register one teacher or upload many at once.</p>
+                            </div>
+                            <button type="button" id="closeTeacherDialog" style="border:none; background:none; font-size:22px; cursor:pointer;">&times;</button>
+                        </div>
+                        <div style="display:grid; gap:14px;">
+                            <a href="{% url 'register_user' %}?role=teacher&mode=individual" class="btn btn-outline-primary" style="display:flex; justify-content:space-between; align-items:center; padding:18px 22px; text-decoration:none; color:#222;">
+                                <span>Register Individual Teacher</span>
+                                <i class="fas fa-user-plus"></i>
+                            </a>
+                            <a href="{% url 'register_user' %}?role=teacher&mode=bulk" class="btn btn-primary" style="display:flex; justify-content:space-between; align-items:center; padding:18px 22px; text-decoration:none; color:#fff;">
+                                <span>Register Teachers in Bulk</span>
+                                <i class="fas fa-upload"></i>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Accounts Clerk Card -->
+                <a id="openAccountsRegister" href="{% url 'register_user' %}?role=accounts_clerk" class="selection-card card-accounts" aria-label="Register Accounts Clerk">
+                    <div>
+                        <div class="selection-icon card-accounts-icon"><i class="fas fa-coins"></i></div>
+                        <h4>Register Accounts Clerk</h4>
+                        <p>Create an accounts clerk with access to finance and payments.</p>
+                    </div>
+                    <div class="card-cta">Click to Register <i class="fas fa-arrow-right"></i></div>
+                </a>
+
+                <!-- HOD Card -->
+                <a id="openHodRegister" href="{% url 'register_user' %}?role=hod" class="selection-card card-hod" aria-label="Register HOD">
+                    <div>
+                        <div class="selection-icon card-hod-icon"><i class="fas fa-user-tie"></i></div>
+                        <h4>Register HOD</h4>
+                        <p>Create a Head of Department account for Academics, Sports or Counselling.</p>
+                    </div>
+                    <div class="card-cta">Click to Register <i class="fas fa-arrow-right"></i></div>
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+<script>
+    document.getElementById('openStudentRegister').addEventListener('click', function() {
+        document.getElementById('studentModeDialog').style.display = 'flex';
+    });
+    document.getElementById('closeModeDialog').addEventListener('click', function() {
+        document.getElementById('studentModeDialog').style.display = 'none';
+    });
+    window.addEventListener('click', function(event) {
+        const modal = document.getElementById('studentModeDialog');
+        if (event.target === modal) {
+            modal.style.display = 'none';
+        }
+    });
+    // Teacher modal handlers
+    document.getElementById('openTeacherRegister').addEventListener('click', function() {
+        document.getElementById('teacherModeDialog').style.display = 'flex';
+    });
+    document.getElementById('closeTeacherDialog').addEventListener('click', function() {
+        document.getElementById('teacherModeDialog').style.display = 'none';
+    });
+    document.addEventListener('keydown', function(event) {
+        if (event.key !== 'Escape') return;
+
+        const teacherDialog = document.getElementById('teacherModeDialog');
+        const studentDialog = document.getElementById('studentModeDialog');
+        const openDialog = [teacherDialog, studentDialog].find(function(dialog) {
+            return dialog && window.getComputedStyle(dialog).display !== 'none';
+        });
+
+        if (!openDialog) return;
+        openDialog.style.display = 'none';
+        event.preventDefault();
+        event.stopPropagation();
+    });
+    window.addEventListener('click', function(event) {
+        const tmodal = document.getElementById('teacherModeDialog');
+        if (event.target === tmodal) {
+            tmodal.style.display = 'none';
+        }
+    });
+
+    // If a focus param was provided (from dashboard quick-cards), open or scroll to the related card
+    (function() {
+        try {
+            const params = new URLSearchParams(window.location.search);
+            const focus = params.get('focus');
+            if (!focus) return;
+
+            if (focus === 'student') {
+                // open student modal
+                const btn = document.getElementById('openStudentRegister');
+                if (btn) {
+                    btn.scrollIntoView({behavior: 'smooth', block: 'center'});
+                    setTimeout(() => btn.click(), 200);
+                }
+            } else if (focus === 'teacher') {
+                const btn = document.getElementById('openTeacherRegister');
+                if (btn) {
+                    btn.scrollIntoView({behavior: 'smooth', block: 'center'});
+                    setTimeout(() => btn.click(), 200);
+                }
+            } else if (focus === 'accounts_clerk') {
+                const link = document.getElementById('openAccountsRegister');
+                if (link) {
+                    link.scrollIntoView({behavior: 'smooth', block: 'center'});
+                }
+            } else if (focus === 'hod') {
+                const link = document.getElementById('openHodRegister');
+                if (link) {
+                    link.scrollIntoView({behavior: 'smooth', block: 'center'});
+                }
+            }
+        } catch (e) {
+            console.error('Focus handling error', e);
+        }
+    })();
+</script>
+{% else %}
+<div class="container">
+    <div class="card" style="background: #fff3cd; border: 1px solid #ffc107; margin-top: 20px;">
+        <div class="card-body" style="padding: 20px; text-align: center;">
+            <i class="fas fa-exclamation-triangle" style="color: #ff6b6b; font-size: 24px; margin-bottom: 10px;"></i>
+            <h5 style="color: #d39e00;">Access Denied</h5>
+            <p style="color: #856404; margin-bottom: 0;">You do not have permission to register new users. Admin privileges are required.</p>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

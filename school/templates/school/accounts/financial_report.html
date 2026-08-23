@@ -1,0 +1,250 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Financial Report - {{ school_name|default:'School Portal' }}</title>
+    <link rel="stylesheet" href="{% static 'style.css' %}">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body { background: #f4f7fb; font-family: 'Inter', sans-serif; }
+        .wrapper { max-width: 1400px; margin: 0 auto; padding: 24px; }
+        .page-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 20px; flex-wrap: wrap; margin-bottom: 30px; }
+        .page-title h1 { margin: 0; font-size: 32px; color: #1f2937; }
+        .page-title p { margin: 8px 0 0; color: #6b7280; font-size: 14px; }
+        .summary-grid { display: grid; grid-template-columns: repeat(4, minmax(180px, 1fr)); gap: 18px; margin-bottom: 30px; }
+        .summary-card { background: radial-gradient(circle at top left, rgba(99, 102, 241, 0.08), transparent 50%), #fff; border-left: 6px solid #6366f1; border-radius: 16px; padding: 22px 20px; box-shadow: 0 20px 45px rgba(15, 23, 42, 0.06); }
+        .summary-card h3 { font-size: 12px; color: #4b5563; margin-bottom: 10px; text-transform: uppercase; letter-spacing: .08em; }
+        .summary-card .value { font-size: 30px; font-weight: 800; color: #111827; }
+        .summary-card .meta { margin-top: 10px; color: #6b7280; font-size: 13px; }
+        .section { margin-bottom: 32px; }
+        .section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; gap: 20px; }
+        .section-header h2 { margin: 0; font-size: 22px; color: #111827; }
+        .section-header span { color: #6b7280; font-size: 14px; }
+        .print-toolbar { background: #eef2ff; border: 1px solid #dbeafe; border-radius: 16px; padding: 18px 20px; display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 30px; }
+        .print-toolbar .filters { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; }
+        .print-toolbar label { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: #374151; cursor: pointer; }
+        .print-toolbar input[type="checkbox"] { accent-color: #6366f1; width: 16px; height: 16px; }
+        .print-toolbar button { border: none; background: #4f46e5; color: white; padding: 12px 22px; border-radius: 12px; font-size: 14px; font-weight: 700; cursor: pointer; box-shadow: 0 12px 24px rgba(79, 70, 229, 0.18); }
+        .print-toolbar button:hover { background: #4338ca; }
+        .back-button {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            background: #4f46e5;
+            color: white;
+            border: none;
+            border-radius: 999px;
+            padding: 12px 18px;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            text-decoration: none;
+            box-shadow: 0 12px 24px rgba(79, 70, 229, 0.18);
+            transition: transform 0.2s ease, background 0.2s ease;
+        }
+
+        .back-button:hover {
+            background: #4338ca;
+            transform: translateY(-1px);
+        }
+
+        .back-note {
+            display: block;
+            margin-top: 6px;
+            color: #6b7280;
+            font-size: 12px;
+        }
+
+        .grid-tiles { display: grid; grid-template-columns: repeat(3, minmax(220px, 1fr)); gap: 18px; margin-bottom: 25px; }
+        .tile { background: #fff; border-radius: 16px; padding: 18px; box-shadow: 0 12px 24px rgba(15, 23, 42, 0.05); }
+        .tile h4 { margin: 0 0 10px; font-size: 16px; color: #111827; }
+        .tile p { margin: 0; color: #4b5563; font-size: 14px; }
+        .tile strong { display: block; margin-top: 10px; font-size: 24px; color: #111827; }
+        .table-card { background: #fff; border-radius: 18px; padding: 20px; box-shadow: 0 18px 30px rgba(15, 23, 42, 0.05); }
+        table { width: 100%; border-collapse: collapse; }
+        thead tr { background: #eef2ff; }
+        th, td { padding: 16px 14px; text-align: left; font-size: 13px; color: #374151; }
+        th { font-weight: 700; letter-spacing: .02em; text-transform: uppercase; }
+        tbody tr { border-bottom: 1px solid #e5e7eb; }
+        tbody tr:last-child { border-bottom: none; }
+        .status-pill { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+        .status-paid { background: #d1fae5; color: #166534; }
+        .status-partial { background: #fde68a; color: #92400e; }
+        .status-overdue { background: #fee2e2; color: #991b1b; }
+        .status-sent { background: #dbeafe; color: #1e40af; }
+        .status-draft { background: #e5e7eb; color: #374151; }
+        .small-text { color: #6b7280; font-size: 12px; }
+        .split-grid { display: grid; grid-template-columns: 1.3fr .7fr; gap: 22px; }
+        .stats-list { display: grid; gap: 14px; }
+        @media (max-width: 1050px) { .grid-tiles, .summary-grid { grid-template-columns: 1fr 1fr; } .split-grid { grid-template-columns: 1fr; } }
+        @media (max-width: 720px) { .summary-grid { grid-template-columns: 1fr; } }
+        .mini-table { width: 100%; border-collapse: collapse; }
+        .mini-table th, .mini-table td { padding: 12px 10px; }
+        .mini-table thead { background: #f8fafc; }
+        .mini-table tbody tr:hover { background: #f9fafb; }
+    </style>
+</head>
+<body>
+    <div class="wrapper">
+        <div class="page-header">
+            <div class="page-title">
+                <h1>Financial Report</h1>
+                <p>All school finance transactions in one place: invoices, payments, expenses and balances.</p>
+                <span class="back-note">Press <strong>Esc</strong> or click the button to return to the dashboard.</span>
+            </div>
+            <div style="display:flex;flex-direction:column;align-items:flex-end;gap:10px;">
+                <a href="{% url 'accounts_dashboard' %}" class="back-button"><i class="fas fa-arrow-left"></i> Return to Dashboard</a>
+                <span class="small-text">Generated on {% now "F j, Y H:i" %}</span>
+            </div>
+        </div>
+
+        <div class="summary-grid">
+            <div class="summary-card">
+                <h3>Total Invoiced</h3>
+                <div class="value">Ksh {{ total_invoiced|floatformat:0 }}</div>
+                <div class="meta">All invoices issued to students</div>
+            </div>
+            <div class="summary-card">
+                <h3>Total Collected</h3>
+                <div class="value">Ksh {{ total_collected|floatformat:0 }}</div>
+                <div class="meta">Payments recorded by the accounts clerk</div>
+            </div>
+            <div class="summary-card">
+                <h3>Total Outstanding</h3>
+                <div class="value">Ksh {{ total_outstanding|floatformat:0 }}</div>
+                <div class="meta">Amount still owed by students</div>
+            </div>
+            <div class="summary-card">
+                <h3>Total Expenses</h3>
+                <div class="value">Ksh {{ total_expenses|floatformat:0 }}</div>
+                <div class="meta">All expenses recorded in the system</div>
+            </div>
+        </div>
+
+        <div class="section">
+            <div class="section-header">
+                <h2>Recent Transaction Summary</h2>
+                <span>Invoices, payments and expenses in one report</span>
+            </div>
+            <div class="grid-tiles">
+                <div class="tile">
+                    <h4>Invoice Count</h4>
+                    <p>Total invoices issued</p>
+                    <strong>{{ invoices.count }}</strong>
+                </div>
+                <div class="tile">
+                    <h4>Payment Count</h4>
+                    <p>Total payments received</p>
+                    <strong>{{ payments.count }}</strong>
+                </div>
+                <div class="tile">
+                    <h4>Expense Count</h4>
+                    <p>Total expense records</p>
+                    <strong>{{ expenses.count }}</strong>
+                </div>
+            </div>
+        </div>
+
+        <div class="split-grid">
+            <div class="table-card section">
+                <div class="section-header">
+                    <h2>Latest Payments</h2>
+                    <span>{{ payments.count }} total</span>
+                </div>
+                <table class="mini-table">
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Student</th>
+                            <th>Amount</th>
+                            <th>Method</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for payment in payments|slice:":10" %}
+                        <tr>
+                            <td>{{ payment.payment_date|date:"d M Y" }}</td>
+                            <td>{{ payment.student.get_full_name }}</td>
+                            <td>Ksh {{ payment.amount|floatformat:0 }}</td>
+                            <td>{{ payment.get_payment_method_display }}</td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="4">No payments recorded yet.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            <div class="table-card section">
+                <div class="section-header">
+                    <h2>Latest Expenses</h2>
+                    <span>{{ expenses.count }} total</span>
+                </div>
+                <table class="mini-table">
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Type</th>
+                            <th>Amount</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for expense in expenses|slice:":10" %}
+                        <tr>
+                            <td>{{ expense.expense_date|date:"d M Y" }}</td>
+                            <td>{{ expense.get_expense_type_display }}</td>
+                            <td>Ksh {{ expense.amount|floatformat:0 }}</td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="3">No expenses recorded yet.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="section">
+            <div class="section-header">
+                <h2>All Transactions</h2>
+                <span>{{ transactions|length }} total transactions sorted by date</span>
+            </div>
+            <div class="table-card">
+                    <thead>
+                        <tr>
+                            <th>Type</th>
+                            <th>Reference</th>
+                            <th>Date</th>
+                            <th>Party</th>
+                            <th>Amount</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for transaction in transactions %}
+                        <tr>
+                            <td>{{ transaction.type }}</td>
+                            <td>{{ transaction.reference }}</td>
+                            <td>{{ transaction.date|date:"d M Y" }}</td>
+                            <td>{{ transaction.party }}</td>
+                            <td>Ksh {{ transaction.amount|floatformat:0 }}</td>
+                            <td><span class="status-pill status-{{ transaction.status_class }}">{{ transaction.status }}</span></td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="6">No transactions found.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</body>
+    <script>
+        document.addEventListener('keydown', function(event) {
+            if (event.key === 'Escape') {
+                window.location.href = '{% url "accounts_dashboard" %}';
+            }
+        });
+    </script>
+</html>

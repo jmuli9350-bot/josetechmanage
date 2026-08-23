@@ -1,0 +1,359 @@
+{% extends 'base.html' %}
+{% block sidebar %}{% endblock %}
+{% block title %}Submitted Assessment Detail{% endblock %}
+{% block extra_css %}
+<style>
+    .assessment-header {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border-radius: 12px;
+        padding: 24px;
+        margin-bottom: 24px;
+    }
+    .assessment-header h3 {
+        color: white;
+        margin-bottom: 8px;
+    }
+    .assessment-header p {
+        color: rgba(255,255,255,0.9);
+        margin-bottom: 0;
+    }
+    .stat-card {
+        background: white;
+        border-radius: 12px;
+        padding: 20px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+        border: 1px solid #e5e7eb;
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .stat-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    }
+    .stat-value {
+        font-size: 28px;
+        font-weight: 700;
+        color: #1f2937;
+        margin-bottom: 4px;
+    }
+    .stat-label {
+        font-size: 13px;
+        color: #6b7280;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+    .stat-icon {
+        width: 48px;
+        height: 48px;
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 20px;
+        margin-bottom: 12px;
+    }
+    .marks-table {
+        border-radius: 12px;
+        overflow: hidden;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+    }
+    .marks-table thead {
+        background: #f8fafc;
+        border-bottom: 2px solid #e5e7eb;
+    }
+    .marks-table th {
+        font-weight: 600;
+        color: #374151;
+        padding: 14px 16px;
+        font-size: 13px;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+    .marks-table td {
+        padding: 14px 16px;
+        vertical-align: middle;
+        border-bottom: 1px solid #f3f4f6;
+    }
+    .marks-table tbody tr:hover {
+        background: #f8fafc;
+    }
+    .score-badge {
+        display: inline-block;
+        padding: 6px 12px;
+        border-radius: 20px;
+        font-weight: 600;
+        font-size: 14px;
+    }
+    .score-excellent {
+        background: #d1fae5;
+        color: #065f46;
+    }
+    .score-good {
+        background: #dbeafe;
+        color: #1e40af;
+    }
+    .score-average {
+        background: #fef3c7;
+        color: #92400e;
+    }
+    .score-poor {
+        background: #fee2e2;
+        color: #991b1b;
+    }
+    .export-btn {
+        padding: 10px 16px;
+        border-radius: 8px;
+        font-weight: 500;
+        font-size: 14px;
+        transition: all 0.2s ease;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+    }
+    .export-btn:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    }
+    .export-csv {
+        background: #10b981;
+        color: white;
+        border: none;
+    }
+    .export-pdf {
+        background: #ef4444;
+        color: white;
+        border: none;
+    }
+    .export-print {
+        background: #6366f1;
+        color: white;
+        border: none;
+    }
+    @media print {
+        .no-print { display: none !important; }
+        .assessment-header { background: #667eea !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        .marks-table { box-shadow: none; }
+    }
+</style>
+{% endblock %}
+{% block content %}
+<div class="assessment-header">
+    <div class="d-flex justify-content-between align-items-start flex-wrap gap-3">
+        <div>
+            <h3><i class="fas fa-clipboard-list me-2"></i>{{ assessment.subject.name }} - {{ assessment.class_name }}</h3>
+            <p class="mb-0">{{ assessment.assessment_type }}</p>
+        </div>
+        <div>
+            <span class="badge bg-light text-success fs-6 px-3 py-2">{{ assessment.get_status_display }}</span>
+        </div>
+    </div>
+    <hr style="border-color: rgba(255,255,255,0.2); margin: 16px 0;">
+    <div class="row">
+        <div class="col-md-6">
+            <p class="mb-1"><i class="fas fa-user-tie me-2"></i><strong>Teacher:</strong) {{ assessment.teacher.get_full_name }}</p>
+            <p class="mb-0"><i class="fas fa-calendar me-2"></i><strong>Submitted:</strong) {{ assessment.submitted_at|date:"F d, Y \a\t g:i A" }}</p>
+        </div>
+        <div class="col-md-6 text-md-end">
+            <p class="mb-0 text-white-50"><i class="fas fa-info-circle me-2"></i>This assessment is read-only. Review scores and remarks before sending to students.</p>
+        </div>
+    </div>
+</div>
+
+<!-- Statistics Cards -->
+<div class="row g-4 mb-4">
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="stat-icon" style="background: linear-gradient(135deg, #667eea, #764ba2); color: white;">
+                <i class="fas fa-users"></i>
+            </div>
+            <div class="stat-value">{{ student_rows|length }}</div>
+            <div class="stat-label">Total Students</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="stat-icon" style="background: linear-gradient(135deg, #10b981, #059669); color: white;">
+                <i class="fas fa-chart-line"></i>
+            </div>
+            <div class="stat-value">{{ average_score|default:"N/A" }}{% if average_score %}%{% endif %}</div>
+            <div class="stat-label">Average Score</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="stat-icon" style="background: linear-gradient(135deg, #f59e0b, #d97706); color: white;">
+                <i class="fas fa-trophy"></i>
+            </div>
+            <div class="stat-value">{{ highest_score|default:"N/A" }}{% if highest_score %}%{% endif %}</div>
+            <div class="stat-label">Highest Score</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="stat-icon" style="background: linear-gradient(135deg, #ef4444, #dc2626); color: white;">
+                <i class="fas fa-arrow-down"></i>
+            </div>
+            <div class="stat-value">{{ lowest_score|default:"N/A" }}{% if lowest_score %}%{% endif %}</div>
+            <div class="stat-label">Lowest Score</div>
+        </div>
+    </div>
+</div>
+
+<!-- Export Buttons -->
+<div class="d-flex gap-2 mb-4 no-print">
+    <button onclick="exportToCSV()" class="export-btn export-csv">
+        <i class="fas fa-file-csv"></i> Export CSV
+    </button>
+    <button onclick="exportToPDF()" class="export-btn export-pdf">
+        <i class="fas fa-file-pdf"></i> Export PDF
+    </button>
+    <button onclick="window.print()" class="export-btn export-print">
+        <i class="fas fa-print"></i> Print
+    </button>
+</div>
+
+<!-- Student Marks Table -->
+<div class="card marks-table mb-4">
+    <div class="card-header bg-white border-0 py-3">
+        <div class="d-flex justify-content-between align-items-center">
+            <h5 class="mb-0"><i class="fas fa-list-ol me-2"></i>Student Marks</h5>
+            <div class="input-group" style="width: 300px;">
+                <input type="text" id="searchInput" class="form-control" placeholder="Search students..." onkeyup="filterTable()">
+                <span class="input-group-text"><i class="fas fa-search"></i></span>
+            </div>
+        </div>
+    </div>
+    <div class="card-body p-0">
+        {% if student_rows %}
+            <div class="table-responsive">
+                <table class="table marks-table mb-0" id="marksTable">
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Student Name</th>
+                            <th>Admission #</th>
+                            <th>Score</th>
+                            <th>Grade</th>
+                            <th>Remarks</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in student_rows %}
+                            <tr>
+                                <td>{{ forloop.counter }}</td>
+                                <td>
+                                    <div class="d-flex align-items-center">
+                                        <div class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center me-2" style="width: 36px; height: 36px; font-size: 14px; font-weight: 600;">
+                                            {{ row.student.first_name|slice:":1"|upper }}{{ row.student.last_name|slice:":1"|upper }}
+                                        </div>
+                                        <div>
+                                            <div class="fw-semibold">{{ row.student.get_full_name }}</div>
+                                            <div class="text-muted small">{{ row.student.class_name }}</div>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td><span class="badge bg-light text-dark">{{ row.student.admission_number }}</span></td>
+                                <td>
+                                    <span class="score-badge {% if row.score >= 80 %}score-excellent{% elif row.score >= 60 %}score-good{% elif row.score >= 40 %}score-average{% else %}score-poor{% endif %}">
+                                        {{ row.score }}%
+                                    </span>
+                                </td>
+                                <td>
+                                    {% if row.score >= 80 %}<span class="text-success fw-bold">A</span>
+                                    {% elif row.score >= 60 %}<span class="text-primary fw-bold">B</span>
+                                    {% elif row.score >= 40 %}<span class="text-warning fw-bold">C</span>
+                                    {% elif row.score >= 30 %}<span class="text-danger fw-bold">D</span>
+                                    {% else %}<span class="text-danger fw-bold">F</span>
+                                    {% endif %}
+                                </td>
+                                <td><span class="text-muted">{{ row.remarks|default:'–' }}</span></td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div class="text-center py-5">
+                <i class="fas fa-inbox fa-3x text-muted mb-3"></i>
+                <p class="text-muted">No student marks were found for this assessment.</p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Action Buttons -->
+<div class="d-flex gap-2 no-print">
+    <form method="POST" action="{% url 'hod_send_results_to_students' assessment.id %}" style="display:inline;">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-success btn-lg" onclick="return confirm('Are you sure you want to send these results to students? They will be able to see these marks in their academics section.');">
+            <i class="fas fa-paper-plane me-2"></i> Send Results to Students
+        </button>
+    </form>
+    <a href="{% url 'hod_careers' %}" class="btn btn-outline-secondary btn-lg">
+        <i class="fas fa-arrow-left me-2"></i> Back to Assessments
+    </a>
+</div>
+
+<script>
+function filterTable() {
+    const input = document.getElementById('searchInput');
+    const filter = input.value.toLowerCase();
+    const table = document.getElementById('marksTable');
+    const rows = table.getElementsByTagName('tr');
+    
+    for (let i = 1; i < rows.length; i++) {
+        const row = document.getElementsByTagName('tr')[i];
+        const cells = row.getElementsByTagName('td');
+        let found = false;
+        
+        for (let j = 0; j < cells.length; j++) {
+            if (cells[j]) {
+                const text = cells[j].textContent || cells[j].innerText;
+                if (text.toLowerCase().indexOf(filter) > -1) {
+                    found = true;
+                    break;
+                }
+            }
+        }
+        
+        row.style.display = found ? '' : 'none';
+    }
+}
+
+function exportToCSV() {
+    const table = document.getElementById('marksTable');
+    const rows = table.querySelectorAll('tr');
+    let csv = [];
+    
+    for (let i = 0; i < rows.length; i++) {
+        const row = rows[i];
+        const cols = row.querySelectorAll('td, th');
+        let rowData = [];
+        
+        for (let j = 0; j < cols.length; j++) {
+            let text = cols[j].textContent.replace(/(\r\n|\n|\r)/gm, '').trim();
+            text = text.replace(/,/g, ' ');
+            rowData.push('"' + text + '"');
+        }
+        
+        csv.push(rowData.join(','));
+    }
+    
+    const csvContent = csv.join('\n');
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    const url = URL.createObjectURL(blob);
+    
+    link.setAttribute('href', url);
+    link.setAttribute('download', '{{ assessment.subject.name }}_{{ assessment.class_name }}_{{ assessment.assessment_type }}.csv');
+    link.style.visibility = 'hidden';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+}
+
+function exportToPDF() {
+    window.print();
+}
+</script>
+{% endblock %}

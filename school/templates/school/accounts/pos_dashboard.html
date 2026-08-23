@@ -1,0 +1,60 @@
+{% extends 'school/accounts/base.html' %}
+
+{% block title %}POS Dashboard - {{ school_name|default:'School Portal' }}{% endblock %}
+{% block page_title %}Point of Sale{% endblock %}
+{% block page_subtitle %}Quick access to Suppliers, Products, Purchases, and Sales.{% endblock %}
+
+{% block content %}
+    {# POS Control Center removed per user request; only POS Summary and below are shown #}
+
+    <div class="section-box" style="margin-top: 24px;">
+        <div class="section-header" style="justify-content: space-between; align-items: center;">
+            <div class="section-title"><i class="fas fa-chart-line"></i> POS Summary</div>
+        </div>
+        <div class="stats-grid">
+            <a href="{% url 'suppliers' %}" class="stat-card" style="text-decoration:none; color:inherit;">
+                <div class="stat-content">
+                    <div class="stat-label">Suppliers</div>
+                    <div class="stat-value">{{ suppliers_count|default:'0' }}{% if suppliers_count_legacy %} <small style="font-size:12px;color:#666">(+{{ suppliers_count_legacy }} global)</small>{% endif %}</div>
+                    <div class="stat-sublabel">Supplier records (school{% if suppliers_count_legacy %} + global{% endif %})</div>
+                </div>
+            </a>
+            <a href="{% url 'products' %}" class="stat-card" style="text-decoration:none; color:inherit;">
+                <div class="stat-content">
+                    <div class="stat-label">Products</div>
+                    <div class="stat-value">{{ products_count|default:'0' }}</div>
+                    <div class="stat-sublabel">Items in inventory</div>
+                </div>
+            </a>
+            <a href="{% url 'sales' %}?show_form=1" class="stat-card" style="text-decoration:none; color:inherit;">
+                <div class="stat-content">
+                    <div class="stat-label">Sales</div>
+                    <div class="stat-value">{{ sales_count|default:'0' }}</div>
+                    <div class="stat-sublabel">Recent sales records</div>
+                </div>
+            </a>
+        </div>
+    </div>
+
+    <div class="section-box" style="margin-top: 24px;">
+        <div class="section-header" style="justify-content: space-between; align-items: center;">
+            <div class="section-title"><i class="fas fa-wallet"></i> Financial Snapshot</div>
+        </div>
+        <div class="stats-grid">
+            <div class="stat-card finance" style="text-decoration:none; color:inherit;">
+                <div class="stat-content">
+                    <div class="stat-label">Total Sales</div>
+                    <div class="stat-value">Ksh {{ total_sales|default:'0.00'|floatformat:2 }}</div>
+                    <div class="stat-sublabel">All-time sales value (school)</div>
+                </div>
+            </div>
+            <div class="stat-card finance" style="text-decoration:none; color:inherit;">
+                <div class="stat-content">
+                    <div class="stat-label">Net Income</div>
+                    <div class="stat-value {% if net_income < 0 %}stat-negative{% else %}stat-positive{% endif %}">Ksh {{ net_income|default:'0.00'|floatformat:2 }}</div>
+                    <div class="stat-sublabel">Total sales minus purchases</div>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}

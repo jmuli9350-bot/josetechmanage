@@ -1,0 +1,1853 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EduSMART - Admin Panel</title>
+    <link rel="icon" href="/static/edusmart-logo.svg" type="image/svg+xml">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f5f7fa;
+            color: #2c3e50;
+        }
+
+        :root {
+            --primary: #2563eb;
+            --primary-dark: #1e40af;
+            --primary-light: #3b82f6;
+            --success: #10b981;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+            --info: #06b6d4;
+            --dark: #1f2937;
+            --light: #f3f4f6;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            position: fixed;
+            left: 0;
+            top: 0;
+            width: 260px;
+            height: 100vh;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            color: white;
+            padding: 20px;
+            overflow-y: auto;
+            z-index: 1000;
+            transition: width 0.3s ease;
+        }
+
+        .sidebar.collapsed {
+            width: 80px;
+        }
+
+        .sidebar-toggle-btn {
+            width: 44px;
+            height: 44px;
+            border: none;
+            border-radius: 12px;
+            background: white;
+            color: var(--dark);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+            margin-right: 16px;
+            transition: transform 0.2s ease, background 0.2s ease;
+        }
+
+        .sidebar-toggle-btn:hover {
+            background: #f3f4f6;
+            transform: translateY(-1px);
+        }
+
+        .navbar.collapsed {
+            left: 80px;
+        }
+
+        .main-content.collapsed {
+            margin-left: 80px;
+        }
+
+        .sidebar.collapsed .logo div {
+            display: none;
+        }
+
+        .sidebar.collapsed .nav-item {
+            justify-content: center;
+            padding: 12px 0;
+        }
+
+        .sidebar.collapsed .nav-item span {
+            display: none;
+        }
+
+        .sidebar.collapsed .nav-item i {
+            width: auto;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 40px;
+            font-size: 24px;
+            font-weight: bold;
+        }
+
+        .logo i {
+            font-size: 32px;
+        }
+
+        .logo-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #2563eb, #3b82f6);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 28px;
+            font-weight: bold;
+            box-shadow: 0 4px 15px rgba(37, 99, 235, 0.3);
+        }
+
+        .nav-item {
+            padding: 12px 15px;
+            margin: 8px 0;
+            border-radius: 8px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            transition: all 0.3s ease;
+            color: rgba(255, 255, 255, 0.8);
+        }
+
+        .nav-item:hover, .nav-item.active {
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+        }
+
+        .nav-item i {
+            width: 20px;
+        }
+
+        /* Top Navigation */
+        .navbar {
+            position: fixed;
+            top: 0;
+            left: 260px;
+            right: 0;
+            height: 70px;
+            background: white;
+            border-bottom: 1px solid #e5e7eb;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 30px;
+            z-index: 500;
+        }
+
+        .navbar-title {
+            font-size: 20px;
+            font-weight: 600;
+            color: var(--dark);
+        }
+
+        .navbar-right {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .user-profile {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            cursor: pointer;
+        }
+
+        .user-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--primary), var(--primary-light));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+        }
+
+        /* Main Content */
+        .main-content {
+            margin-left: 260px;
+            margin-top: 70px;
+            padding: 30px;
+            min-height: calc(100vh - 70px);
+        }
+
+        /* Page Sections */
+        .page-section {
+            display: none;
+        }
+
+        .page-section.active {
+            display: block;
+        }
+
+        /* Stat Cards */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+            border-left: 4px solid var(--primary);
+        }
+
+        .stat-card.success {
+            border-left-color: var(--success);
+        }
+
+        .stat-card.warning {
+            border-left-color: var(--warning);
+        }
+
+        .stat-card.danger {
+            border-left-color: var(--danger);
+        }
+
+        .stat-card-icon {
+            font-size: 32px;
+            margin-bottom: 10px;
+            color: var(--primary);
+        }
+
+        .stat-card.success .stat-card-icon {
+            color: var(--success);
+        }
+
+        .stat-card.warning .stat-card-icon {
+            color: var(--warning);
+        }
+
+        .stat-card.danger .stat-card-icon {
+            color: var(--danger);
+        }
+
+        .stat-card-label {
+            font-size: 14px;
+            color: #6b7280;
+            margin-bottom: 8px;
+        }
+
+        .stat-card-value {
+            font-size: 28px;
+            font-weight: bold;
+            color: var(--dark);
+        }
+
+        /* Charts */
+        .charts-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        /* Package Cards Grid */
+        .packages-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .package-card {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+            border-top: 4px solid var(--primary);
+            transition: all 0.3s ease;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .package-card:hover {
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+            transform: translateY(-2px);
+        }
+
+        .package-card.basic {
+            border-top-color: #06b6d4;
+        }
+
+        .package-card.standard {
+            border-top-color: #f59e0b;
+        }
+
+        .package-card.premium {
+            border-top-color: #8b5cf6;
+        }
+
+        .package-card-header {
+            margin-bottom: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: start;
+        }
+
+        .package-card-title {
+            font-size: 18px;
+            font-weight: 700;
+            color: var(--dark);
+            margin: 0;
+        }
+
+        .package-card-price {
+            font-size: 20px;
+            font-weight: 700;
+            color: var(--primary);
+        }
+
+        .package-card.basic .package-card-price {
+            color: #06b6d4;
+        }
+
+        .package-card.standard .package-card-price {
+            color: #f59e0b;
+        }
+
+        .package-card.premium .package-card-price {
+            color: #8b5cf6;
+        }
+
+        .package-card-description {
+            font-size: 13px;
+            color: #6b7280;
+            margin-bottom: 15px;
+            flex: 1;
+        }
+
+        .package-card-features {
+            list-style: none;
+            padding: 0;
+            margin: 0 0 15px 0;
+            font-size: 13px;
+        }
+
+        .package-card-features li {
+            margin-bottom: 10px;
+            color: #4b5563;
+            padding-left: 20px;
+            position: relative;
+        }
+
+        .package-card-features li:before {
+            content: "✓";
+            position: absolute;
+            left: 0;
+            color: var(--success);
+            font-weight: bold;
+        }
+
+        .package-card-actions {
+            display: flex;
+            gap: 8px;
+            margin-top: auto;
+        }
+
+        .package-card-actions button {
+            flex: 1;
+            padding: 8px 12px;
+            font-size: 12px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .package-card-actions .btn-edit {
+            background: var(--primary);
+            color: white;
+        }
+
+        .package-card-actions .btn-edit:hover {
+            background: var(--primary-dark);
+        }
+
+        .package-card-actions .btn-delete {
+            background: var(--danger);
+            color: white;
+        }
+
+        .package-card-actions .btn-delete:hover {
+            background: #dc2626;
+        }
+
+        .chart-card {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+        }
+
+        .chart-title {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 20px;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 300px;
+        }
+
+        /* Tables */
+        .table-card {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+        }
+
+        .table-header {
+            padding: 20px;
+            border-bottom: 1px solid #e5e7eb;
+        }
+
+        .table-header h3 {
+            font-size: 16px;
+            font-weight: 600;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th {
+            background: #f9fafb;
+            padding: 12px 20px;
+            text-align: left;
+            font-weight: 600;
+            font-size: 13px;
+            color: #6b7280;
+            border-bottom: 1px solid #e5e7eb;
+        }
+
+        td {
+            padding: 15px 20px;
+            border-bottom: 1px solid #f3f4f6;
+        }
+
+        tr:hover {
+            background: #f9fafb;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .badge-success {
+            background: #d1fae5;
+            color: #065f46;
+        }
+
+        .badge-danger {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .badge-warning {
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        .badge-info {
+            background: #cffafe;
+            color: #164e63;
+        }
+
+        .user-cell {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .user-avatar-small {
+            width: 35px;
+            height: 35px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--primary), var(--primary-light));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            font-size: 14px;
+        }
+
+        /* Filters */
+        .filters {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .filter-group {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .filter-group label {
+            font-weight: 600;
+            color: #6b7280;
+        }
+
+        input, select {
+            padding: 8px 12px;
+            border: 1px solid #d1d5db;
+            border-radius: 6px;
+            font-size: 14px;
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+        }
+
+        /* Buttons */
+        .btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: var(--primary-dark);
+        }
+
+        .btn-small {
+            padding: 4px 10px;
+            font-size: 12px;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .sidebar {
+                transform: translateX(-100%);
+                transition: transform 0.3s ease;
+            }
+
+            .sidebar.active {
+                transform: translateX(0);
+            }
+
+            .main-content {
+                margin-left: 0;
+            }
+
+            .navbar {
+                left: 0;
+            }
+
+            .stats-grid, .charts-grid, .packages-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 8px;
+        }
+
+        .btn-edit, .btn-delete, .btn-view {
+            padding: 4px 8px;
+            font-size: 12px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .btn-edit {
+            background: var(--info);
+            color: white;
+        }
+
+        .btn-delete {
+            background: var(--danger);
+            color: white;
+        }
+
+        .btn-view {
+            background: var(--primary);
+            color: white;
+        }
+
+        .recent-activity {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .activity-item {
+            display: flex;
+            gap: 15px;
+            padding: 15px;
+            background: #f9fafb;
+            border-radius: 8px;
+            border-left: 3px solid var(--primary);
+        }
+
+        .activity-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: var(--primary);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .activity-content {
+            flex: 1;
+        }
+
+        .activity-title {
+            font-weight: 600;
+            margin-bottom: 5px;
+        }
+
+        .activity-time {
+            font-size: 12px;
+            color: #9ca3af;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #2c3e50;
+        }
+
+        .form-group input, .form-group textarea {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #d1d5db;
+            border-radius: 6px;
+            font-size: 14px;
+        }
+
+        .form-group textarea {
+            resize: vertical;
+            min-height: 100px;
+        }
+
+        .form-group input:focus, .form-group textarea:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+        }
+
+        .form-card {
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+            max-width: 600px;
+        }
+
+        .btn-submit {
+            background: var(--primary);
+            color: white;
+            padding: 10px 20px;
+            width: 100%;
+        }
+
+        .btn-submit:hover {
+            background: var(--primary-dark);
+        }
+    </style>
+</head>
+<body>
+    <!-- Sidebar -->
+    <div class="sidebar">
+        <div class="logo">
+            <img class="logo-icon" src="/static/edusmart-logo.svg" alt="edu smart logo">
+            <div>edu smart</div>
+        </div>
+        <div class="nav-item active" onclick="showPage('dashboard', event)">
+            <i class="fas fa-chart-line"></i>
+            <span>Dashboard</span>
+        </div>
+        <div class="nav-item" onclick="showPage('schools', event)">
+            <i class="fas fa-school"></i>
+            <span>Schools</span>
+        </div>
+        <div class="nav-item" onclick="showPage('users', event)">
+            <i class="fas fa-users"></i>
+            <span>Users</span>
+        </div>
+        <div class="nav-item" onclick="showPage('packages', event)">
+            <i class="fas fa-box-open"></i>
+            <span>Packages</span>
+        </div>
+        <div class="nav-item" onclick="showPage('payments', event)">
+            <i class="fas fa-credit-card"></i>
+            <span>Payments</span>
+        </div>
+        <div class="nav-item" onclick="showPage('reports', event)">
+            <i class="fas fa-bar-chart"></i>
+            <span>Reports</span>
+        </div>
+        <div class="nav-item" onclick="showPage('settings', event)">
+            <i class="fas fa-cog"></i>
+            <span>Settings</span>
+        </div>
+    </div>
+
+    <!-- Top Navigation -->
+    <div class="navbar">
+        <button id="sidebarToggle" class="sidebar-toggle-btn" type="button" aria-label="Toggle sidebar" onclick="toggleSidebar()">
+            <i class="fas fa-bars"></i>
+        </button>
+        <div class="navbar-title" id="pageTitle">Dashboard</div>
+        <div class="navbar-right">
+            <div class="user-profile">
+                <div class="user-avatar">A</div>
+                <div>Admin</div>
+            </div>
+            <button class="btn btn-primary btn-small" onclick="logout()">Logout</button>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="main-content">
+        <!-- Dashboard Page -->
+        <div class="page-section active" id="dashboard">
+            <!-- Top Cards -->
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-card-icon"><i class="fas fa-school"></i></div>
+                    <div class="stat-card-label">Total Schools</div>
+                    <div class="stat-card-value">12</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-card-icon"><i class="fas fa-users"></i></div>
+                    <div class="stat-card-label">Total Users</div>
+                    <div class="stat-card-value">248</div>
+                </div>
+                <div class="stat-card success">
+                    <div class="stat-card-icon"><i class="fas fa-bell"></i></div>
+                    <div class="stat-card-label">Notifications</div>
+                    <div class="stat-card-value">10</div>
+                </div>
+                <div class="stat-card warning">
+                    <div class="stat-card-icon"><i class="fas fa-chart-line"></i></div>
+                    <div class="stat-card-label">Activities Today</div>
+                    <div class="stat-card-value">18</div>
+                </div>
+                <div class="stat-card danger">
+                    <div class="stat-card-icon"><i class="fas fa-clock"></i></div>
+                    <div class="stat-card-label">Pending Actions</div>
+                    <div class="stat-card-value">7</div>
+                </div>
+            </div>
+
+            <!-- School activity cards -->
+            <div class="charts-grid">
+                <div class="chart-card">
+                    <div class="chart-title">School Activity Summary</div>
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <div class="stat-card p-3 mb-3">
+                                <div class="stat-card-label">Riverside Academy</div>
+                                <div class="stat-card-value">24 actions</div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="stat-card p-3 mb-3">
+                                <div class="stat-card-label">Westlands Academy</div>
+                                <div class="stat-card-value">18 actions</div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="stat-card p-3 mb-3">
+                                <div class="stat-card-label">Nairobi High</div>
+                                <div class="stat-card-value">15 actions</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="chart-card">
+                    <div class="chart-title">Recent School Activity</div>
+                    <div class="stat-card p-3 mb-3">
+                        <div class="stat-card-label">Karen Primary School</div>
+                        <div class="stat-card-value">12 actions</div>
+                    </div>
+                    <div class="stat-card p-3 mb-3">
+                        <div class="stat-card-label">Sunrise Prep</div>
+                        <div class="stat-card-value">9 actions</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Recent Notifications -->
+            <div class="table-card">
+                <div class="table-header">
+                    <h3>Recent Notifications</h3>
+                    <p class="text-muted">Top 10 notifications. Click "See more" to view the full history.</p>
+                </div>
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Doer</th>
+                                <th>School</th>
+                                <th>Receiver</th>
+                                <th>Time</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>Admin John</td>
+                                <td>Riverside Academy</td>
+                                <td>School Admin</td>
+                                <td>2026-07-14 09:30</td>
+                            </tr>
+                            <tr>
+                                <td>System</td>
+                                <td>Westlands Academy</td>
+                                <td>All Users</td>
+                                <td>2026-07-14 08:45</td>
+                            </tr>
+                            <tr>
+                                <td>Teacher Mary</td>
+                                <td>Karen Primary School</td>
+                                <td>Students</td>
+                                <td>2026-07-13 16:10</td>
+                            </tr>
+                            <tr>
+                                <td>Admin Peter</td>
+                                <td>Nairobi High</td>
+                                <td>Accounts Clerks</td>
+                                <td>2026-07-13 14:50</td>
+                            </tr>
+                            <tr>
+                                <td>Superadmin</td>
+                                <td>Sunrise Prep</td>
+                                <td>All Users</td>
+                                <td>2026-07-13 12:20</td>
+                            </tr>
+                            <tr>
+                                <td>Admin John</td>
+                                <td>Riverside Academy</td>
+                                <td>Teachers</td>
+                                <td>2026-07-13 11:05</td>
+                            </tr>
+                            <tr>
+                                <td>Admin Jane</td>
+                                <td>Westlands Academy</td>
+                                <td>Students</td>
+                                <td>2026-07-13 10:30</td>
+                            </tr>
+                            <tr>
+                                <td>System</td>
+                                <td>Nairobi High</td>
+                                <td>School Admin</td>
+                                <td>2026-07-12 17:00</td>
+                            </tr>
+                            <tr>
+                                <td>Teacher Alex</td>
+                                <td>Sunrise Prep</td>
+                                <td>Students</td>
+                                <td>2026-07-12 15:10</td>
+                            </tr>
+                            <tr>
+                                <td>Admin Peter</td>
+                                <td>Karen Primary School</td>
+                                <td>Accounts Clerks</td>
+                                <td>2026-07-12 13:05</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    <div class="mt-3 text-end">
+                        <button class="btn btn-link">See more</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Schools Page -->
+        <div class="page-section" id="schools">
+            <div class="filters">
+                <div class="filter-group">
+                    <label>Search:</label>
+                    <input type="text" placeholder="School name..." id="schoolSearch" onkeyup="filterSchools()">
+                </div>
+                <div class="filter-group">
+                    <label>Status:</label>
+                    <select id="schoolStatus" onchange="filterSchools()">
+                        <option value="all">All</option>
+                        <option value="active">Active</option>
+                        <option value="inactive">Inactive</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="chart-card" style="margin-bottom: 20px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white;">
+                <div class="chart-title" style="color: white;">Schools Management Overview</div>
+                <div class="form-card" style="padding: 20px; box-shadow: none; border: none; background: rgba(255,255,255,0.1);">
+                    <p style="margin: 0; line-height: 1.6; font-size: 14px;">
+                        Welcome to the Schools Management Dashboard. Here you can view all registered schools, manage their packages, and monitor their subscription status. 
+                        Click on any school to view detailed information or update their package assignments.
+                    </p>
+                </div>
+            </div>
+
+            <div class="chart-card" style="margin-bottom: 20px; display: none;">
+                <div class="chart-title">Register New School</div>
+                <div class="form-card" style="padding: 20px; box-shadow: none; border: 1px solid #e5e7eb;">
+                    <div class="form-group">
+                        <label>School Name</label>
+                        <input type="text" id="newSchoolName" placeholder="e.g. Riverside Academy">
+                    </div>
+                    <div class="form-group">
+                        <label>Email</label>
+                        <input type="email" id="newSchoolEmail" placeholder="school@example.com">
+                    </div>
+                    <div class="form-group">
+                        <label>Phone</label>
+                        <input type="text" id="newSchoolPhone" placeholder="e.g. +254 700 000 000">
+                    </div>
+                    <div class="form-group">
+                        <label>Package</label>
+                        <select id="newSchoolPackage">
+                            <option>Basic</option>
+                            <option>Standard</option>
+                            <option>Premium</option>
+                        </select>
+                    </div>
+                    <button class="btn btn-primary" onclick="registerSchool()">Register School</button>
+                </div>
+            </div>
+
+            <div class="table-card">
+                <div class="table-header">
+                    <h3>Manage Schools</h3>
+                </div>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>School Name</th>
+                            <th>Email</th>
+                            <th>Phone</th>
+                            <th>Status</th>
+                            <th>Created</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="schoolsPageTableBody">
+                        <tr>
+                            <td>Nairobi High School</td>
+                            <td>nairobihs@school.com</td>
+                            <td>+254 701 234567</td>
+                            <td><span class="badge badge-success">Active</span></td>
+                            <td>Jan 15, 2025</td>
+                            <td class="action-buttons">
+                                <button class="btn-edit">Edit</button>
+                                <button class="btn-delete">Delete</button>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>Westlands Academy</td>
+                            <td>westlands@school.com</td>
+                            <td>+254 702 345678</td>
+                            <td><span class="badge badge-success">Active</span></td>
+                            <td>Feb 10, 2025</td>
+                            <td class="action-buttons">
+                                <button class="btn-edit">Edit</button>
+                                <button class="btn-delete">Delete</button>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>Karen Primary School</td>
+                            <td>karen.primary@school.com</td>
+                            <td>+254 703 456789</td>
+                            <td><span class="badge badge-danger">Inactive</span></td>
+                            <td>Mar 05, 2025</td>
+                            <td class="action-buttons">
+                                <button class="btn-edit">Edit</button>
+                                <button class="btn-delete">Delete</button>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Users Page -->
+        <div class="page-section" id="users">
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-card-icon"><i class="fas fa-users"></i></div>
+                    <div class="stat-card-label">Total Users</div>
+                    <div class="stat-card-value">248</div>
+                </div>
+                <div class="stat-card success">
+                    <div class="stat-card-icon"><i class="fas fa-check-circle"></i></div>
+                    <div class="stat-card-label">Active Users</div>
+                    <div class="stat-card-value">235</div>
+                </div>
+                <div class="stat-card danger">
+                    <div class="stat-card-icon"><i class="fas fa-ban"></i></div>
+                    <div class="stat-card-label">Inactive Users</div>
+                    <div class="stat-card-value">13</div>
+                </div>
+            </div>
+
+            <div class="filters">
+                <div class="filter-group">
+                    <label>Search:</label>
+                    <input type="text" placeholder="Username, email, name..." id="userSearch" onkeyup="filterUsers()">
+                </div>
+                <div class="filter-group">
+                    <label>Role:</label>
+                    <select id="userRoleFilter" onchange="filterUsers()">
+                        <option value="all">All Roles</option>
+                        <option value="admin">Admin</option>
+                        <option value="teacher">Teacher</option>
+                        <option value="student">Student</option>
+                        <option value="staff">Staff</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label>Status:</label>
+                    <select id="userStatusFilter" onchange="filterUsers()">
+                        <option value="all">All</option>
+                        <option value="active">Active</option>
+                        <option value="inactive">Inactive</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="table-card">
+                <div class="table-header">
+                    <h3>Manage Users</h3>
+                </div>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>User</th>
+                            <th>Email</th>
+                            <th>Role</th>
+                            <th>Status</th>
+                            <th>Date Joined</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td class="user-cell">
+                                <div class="user-avatar-small">JM</div>
+                                <span>Joseph Muli</span>
+                            </td>
+                            <td>joseph@school.com</td>
+                            <td><span class="badge badge-info">Admin</span></td>
+                            <td><span class="badge badge-success">Active</span></td>
+                            <td>Jan 10, 2025</td>
+                            <td class="action-buttons">
+                                <button class="btn-view">View</button>
+                                <button class="btn-edit">Edit</button>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td class="user-cell">
+                                <div class="user-avatar-small">SK</div>
+                                <span>Sarah Kiplagat</span>
+                            </td>
+                            <td>sarah@school.com</td>
+                            <td><span class="badge badge-info">Teacher</span></td>
+                            <td><span class="badge badge-success">Active</span></td>
+                            <td>Jan 15, 2025</td>
+                            <td class="action-buttons">
+                                <button class="btn-view">View</button>
+                                <button class="btn-edit">Edit</button>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td class="user-cell">
+                                <div class="user-avatar-small">AK</div>
+                                <span>Alice Kipchoge</span>
+                            </td>
+                            <td>alice@school.com</td>
+                            <td><span class="badge badge-info">Student</span></td>
+                            <td><span class="badge badge-success">Active</span></td>
+                            <td>Jan 20, 2025</td>
+                            <td class="action-buttons">
+                                <button class="btn-view">View</button>
+                                <button class="btn-edit">Edit</button>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td class="user-cell">
+                                <div class="user-avatar-small">MK</div>
+                                <span>Moses Kemboi</span>
+                            </td>
+                            <td>moses@school.com</td>
+                            <td><span class="badge badge-info">Staff</span></td>
+                            <td><span class="badge badge-danger">Inactive</span></td>
+                            <td>Jan 25, 2025</td>
+                            <td class="action-buttons">
+                                <button class="btn-view">View</button>
+                                <button class="btn-edit">Edit</button>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Packages Page -->
+        <div class="page-section" id="packages">
+            <!-- Package Stats -->
+            <div class="stats-grid" id="packageStats">
+                <div class="stat-card">
+                    <div class="stat-card-icon"><i class="fas fa-box-open"></i></div>
+                    <div class="stat-card-label">Total Packages</div>
+                    <div class="stat-card-value" id="totalPackagesCount">0</div>
+                </div>
+                <div class="stat-card success">
+                    <div class="stat-card-icon"><i class="fas fa-school"></i></div>
+                    <div class="stat-card-label">Active Schools</div>
+                    <div class="stat-card-value" id="activeSchoolsCount">0</div>
+                </div>
+                <div class="stat-card warning">
+                    <div class="stat-card-icon"><i class="fas fa-users"></i></div>
+                    <div class="stat-card-label">Total Users</div>
+                    <div class="stat-card-value" id="totalUsersCount">0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-card-icon"><i class="fas fa-dollar-sign"></i></div>
+                    <div class="stat-card-label">Monthly Revenue</div>
+                    <div class="stat-card-value" id="monthlyRevenueCount">KSh 0</div>
+                </div>
+            </div>
+
+            <!-- Package Management Controls -->
+            <div class="filters" style="justify-content: space-between; gap: 20px;">
+                <div class="filter-group">
+                    <label>Package Type:</label>
+                    <select id="packageFilter" onchange="renderPackages()">
+                        <option value="all">All Packages</option>
+                        <option value="Basic">Basic</option>
+                        <option value="Standard">Standard</option>
+                        <option value="Premium">Premium</option>
+                    </select>
+                </div>
+                <button class="btn btn-primary" onclick="openPackageEditor(null)"><i class="fas fa-plus"></i> Create New Package</button>
+            </div>
+
+            <!-- Package Cards Grid -->
+            <div class="packages-grid" id="packagesGrid"></div>
+
+            <!-- Schools and Package Assignments Table -->
+            <div class="table-card">
+                <div class="table-header">
+                    <h3>Registered Schools and Package Assignments</h3>
+                </div>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>School</th>
+                            <th>Package</th>
+                            <th>License</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="schoolsTableBody"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Payments Page -->
+        <div class="page-section" id="payments">
+            <div class="stats-grid">
+                <div class="stat-card success">
+                    <div class="stat-card-icon"><i class="fas fa-money-bill"></i></div>
+                    <div class="stat-card-label">Total Collected</div>
+                    <div class="stat-card-value">KSh 2.1M</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-card-icon"><i class="fas fa-file-invoice"></i></div>
+                    <div class="stat-card-label">Total Invoiced</div>
+                    <div class="stat-card-value">KSh 2.55M</div>
+                </div>
+                <div class="stat-card warning">
+                    <div class="stat-card-icon"><i class="fas fa-hourglass"></i></div>
+                    <div class="stat-card-label">Pending Amount</div>
+                    <div class="stat-card-value">KSh 450K</div>
+                </div>
+            </div>
+
+            <div class="filters">
+                <div class="filter-group">
+                    <label>Search:</label>
+                    <input id="invoiceSearch" type="text" placeholder="Invoice # or Student..." onkeyup="filterInvoices()">
+                </div>
+                <div class="filter-group">
+                    <label>Status:</label>
+                    <select id="invoiceStatus" onchange="filterInvoices()">
+                        <option value="all">All</option>
+                        <option value="pending">Pending</option>
+                        <option value="paid">Paid</option>
+                        <option value="partial">Partial</option>
+                        <option value="overdue">Overdue</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label>From:</label>
+                    <input id="invoiceFrom" type="date" onchange="filterInvoices()">
+                </div>
+                <div class="filter-group">
+                    <label>To:</label>
+                    <input id="invoiceTo" type="date" onchange="filterInvoices()">
+                </div>
+            </div>
+
+            <div class="table-card">
+                <div class="table-header">
+                    <h3>Invoices & Payments</h3>
+                </div>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Invoice #</th>
+                            <th>Student</th>
+                            <th>Total Amount</th>
+                            <th>Paid</th>
+                            <th>Balance</th>
+                            <th>Status</th>
+                            <th>Due Date</th>
+                        </tr>
+                    </thead>
+                    <tbody id="paymentsTableBody">
+                        <tr>
+                            <td>#INV-2501-001</td>
+                            <td>John Kipchoge</td>
+                            <td>KSh 50,000</td>
+                            <td>KSh 50,000</td>
+                            <td>KSh 0</td>
+                            <td><span class="badge badge-success">Paid</span></td>
+                            <td>Jan 31, 2025</td>
+                        </tr>
+                        <tr>
+                            <td>#INV-2501-002</td>
+                            <td>Sarah Kiplagat</td>
+                            <td>KSh 45,000</td>
+                            <td>KSh 25,000</td>
+                            <td>KSh 20,000</td>
+                            <td><span class="badge badge-warning">Partial</span></td>
+                            <td>Feb 01, 2025</td>
+                        </tr>
+                        <tr>
+                            <td>#INV-2501-003</td>
+                            <td>Alice Kiplagat</td>
+                            <td>KSh 40,000</td>
+                            <td>KSh 0</td>
+                            <td>KSh 40,000</td>
+                            <td><span class="badge badge-danger">Pending</span></td>
+                            <td>Feb 05, 2025</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Reports Page -->
+        <div class="page-section" id="reports">
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-card-icon"><i class="fas fa-users"></i></div>
+                    <div class="stat-card-label">Total Users</div>
+                    <div class="stat-card-value">248</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-card-icon"><i class="fas fa-chalkboard-user"></i></div>
+                    <div class="stat-card-label">Teachers</div>
+                    <div class="stat-card-value">45</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-card-icon"><i class="fas fa-graduation-cap"></i></div>
+                    <div class="stat-card-label">Students</div>
+                    <div class="stat-card-value">185</div>
+                </div>
+                <div class="stat-card success">
+                    <div class="stat-card-icon"><i class="fas fa-dollar-sign"></i></div>
+                    <div class="stat-card-label">Total Revenue</div>
+                    <div class="stat-card-value">KSh 2.5M</div>
+                </div>
+            </div>
+
+            <div class="charts-grid">
+                <div class="chart-card">
+                    <div class="chart-title">Monthly Revenue Trend</div>
+                    <div class="chart-container">
+                        <canvas id="monthlyChart"></canvas>
+                    </div>
+                </div>
+                <div class="chart-card">
+                    <div class="chart-title">Monthly Breakdown</div>
+                    <table style="width: 100%;">
+                        <thead>
+                            <tr>
+                                <th>Month</th>
+                                <th>Revenue</th>
+                                <th>Growth</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>January</td>
+                                <td>KSh 180,000</td>
+                                <td><span class="badge badge-success">+12%</span></td>
+                            </tr>
+                            <tr>
+                                <td>February</td>
+                                <td>KSh 220,000</td>
+                                <td><span class="badge badge-success">+22%</span></td>
+                            </tr>
+                            <tr>
+                                <td>March</td>
+                                <td>KSh 250,000</td>
+                                <td><span class="badge badge-success">+13%</span></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="table-card">
+                <div class="table-header">
+                    <h3>Export Options</h3>
+                </div>
+                <div style="padding: 20px; display: flex; gap: 10px; flex-wrap: wrap;">
+                    <button class="btn btn-primary"><i class="fas fa-file-csv"></i> Export CSV</button>
+                    <button class="btn btn-primary"><i class="fas fa-file-pdf"></i> Export PDF</button>
+                    <button class="btn btn-primary"><i class="fas fa-file-excel"></i> Export Excel</button>
+                    <button class="btn btn-primary"><i class="fas fa-envelope"></i> Email Report</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Settings Page -->
+        <div class="page-section" id="settings">
+            <div class="form-card">
+                <h2 style="margin-bottom: 20px;">School Information</h2>
+                <form>
+                    <div class="form-group">
+                        <label>School Name</label>
+                        <input type="text" value="EduSMART" placeholder="Enter school name">
+                    </div>
+                    <div class="form-group">
+                        <label>School Email</label>
+                        <input type="email" value="info@josetech.com" placeholder="Enter school email">
+                    </div>
+                    <div class="form-group">
+                        <label>School Phone</label>
+                        <input type="tel" value="+254 701 234567" placeholder="Enter school phone">
+                    </div>
+                    <div class="form-group">
+                        <label>School Address</label>
+                        <input type="text" value="123 School Road, Nairobi" placeholder="Enter school address">
+                    </div>
+                    <div class="form-group">
+                        <label>Footer Text</label>
+                        <textarea placeholder="Enter footer text for invoices">© 2026 EduSMART. All rights reserved.</textarea>
+                    </div>
+                    <button type="button" class="btn btn-submit">Save Changes</button>
+                </form>
+            </div>
+
+            <div class="form-card" style="margin-top: 20px;">
+                <h2 style="margin-bottom: 20px;">System Information</h2>
+                <table style="width: 100%;">
+                    <tr>
+                        <td style="padding: 10px; border-bottom: 1px solid #e5e7eb;"><strong>Django Version</strong></td>
+                        <td style="padding: 10px; border-bottom: 1px solid #e5e7eb;">6.0.4</td>
+                    </tr>
+                    <tr>
+                        <td style="padding: 10px; border-bottom: 1px solid #e5e7eb;"><strong>Python Version</strong></td>
+                        <td style="padding: 10px; border-bottom: 1px solid #e5e7eb;">3.14.5</td>
+                    </tr>
+                    <tr>
+                        <td style="padding: 10px; border-bottom: 1px solid #e5e7eb;"><strong>Database</strong></td>
+                        <td style="padding: 10px; border-bottom: 1px solid #e5e7eb;">PostgreSQL 13</td>
+                    </tr>
+                    <tr>
+                        <td style="padding: 10px;"><strong>Environment</strong></td>
+                        <td style="padding: 10px;">Production</td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function showPage(page, event) {
+            // Hide all pages
+            document.querySelectorAll('.page-section').forEach(el => el.classList.remove('active'));
+            
+            // Show selected page
+            document.getElementById(page).classList.add('active');
+
+            // Update active nav item
+            document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+            if (event) {
+                event.target.closest('.nav-item').classList.add('active');
+            }
+
+            // Update title
+            const titles = {
+                dashboard: 'Dashboard',
+                schools: 'Schools Management',
+                users: 'Users Management',
+                packages: 'Package Management',
+                payments: 'Payments & Invoices',
+                reports: 'Reports',
+                settings: 'System Settings'
+            };
+            document.getElementById('pageTitle').textContent = titles[page];
+        }
+
+        function logout() {
+            localStorage.removeItem('adminLoggedIn');
+            window.location.href = 'login.html';
+        }
+
+        function toggleSidebar() {
+            const sidebar = document.querySelector('.sidebar');
+            const navbar = document.querySelector('.navbar');
+            const mainContent = document.querySelector('.main-content');
+            if (sidebar) {
+                sidebar.classList.toggle('collapsed');
+            }
+            if (navbar) {
+                navbar.classList.toggle('collapsed');
+            }
+            if (mainContent) {
+                mainContent.classList.toggle('collapsed');
+            }
+        }
+
+        // Initialize Charts
+        function initCharts() {
+            // Revenue Chart
+            const revenueCtx = document.getElementById('revenueChart');
+            if (revenueCtx) {
+                new Chart(revenueCtx, {
+                    type: 'line',
+                    data: {
+                        labels: ['Day 1', 'Day 5', 'Day 10', 'Day 15', 'Day 20', 'Day 25', 'Day 30'],
+                        datasets: [{
+                            label: 'Revenue (KSh)',
+                            data: [50000, 75000, 100000, 120000, 150000, 180000, 210000],
+                            borderColor: '#2563eb',
+                            backgroundColor: 'rgba(37, 99, 235, 0.1)',
+                            fill: true,
+                            tension: 0.4
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                display: false
+                            }
+                        },
+                        scales: {
+                            y: {
+                                beginAtZero: true
+                            }
+                        }
+                    }
+                });
+            }
+
+            // User Distribution Chart
+            const userCtx = document.getElementById('userChart');
+            if (userCtx) {
+                new Chart(userCtx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: ['Students', 'Teachers', 'Admin', 'Staff', 'HOD', 'Accounts'],
+                        datasets: [{
+                            data: [185, 45, 5, 8, 3, 2],
+                            backgroundColor: ['#2563eb', '#10b981', '#f59e0b', '#06b6d4', '#8b5cf6', '#ec4899']
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                position: 'bottom'
+                            }
+                        }
+                    }
+                });
+            }
+
+            // Monthly Revenue Chart
+            const monthlyCtx = document.getElementById('monthlyChart');
+            if (monthlyCtx) {
+                new Chart(monthlyCtx, {
+                    type: 'bar',
+                    data: {
+                        labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'],
+                        datasets: [{
+                            label: 'Monthly Revenue',
+                            data: [180000, 220000, 250000, 280000, 300000, 320000],
+                            backgroundColor: '#2563eb'
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                display: false
+                            }
+                        },
+                        scales: {
+                            y: {
+                                beginAtZero: true
+                            }
+                        }
+                    }
+                });
+            }
+        }
+
+        const packageData = [
+            {
+                id: 1,
+                name: 'Basic',
+                price: 'KSh 9,999',
+                description: 'Starter package for small schools',
+                features: ['5 active users', 'Basic invoicing', 'Student profiles', 'Email support']
+            },
+            {
+                id: 2,
+                name: 'Standard',
+                price: 'KSh 24,999',
+                description: 'Ideal for growing schools and departments',
+                features: ['25 active users', 'Advanced invoicing', 'Attendance tracking', 'SMS notifications']
+            },
+            {
+                id: 3,
+                name: 'Premium',
+                price: 'KSh 49,999',
+                description: 'Full-service package for enterprise-ready schools',
+                features: ['Unlimited users', 'Custom branding', 'Analytics dashboard', 'Priority support']
+            }
+        ];
+
+        const schoolData = [
+            { name: 'Nairobi High School', email: 'nairobihs@school.com', phone: '+254 701 234567', package: 'Premium', status: 'Active' },
+            { name: 'Westlands Academy', email: 'westlands@school.com', phone: '+254 702 345678', package: 'Standard', status: 'Active' },
+            { name: 'Karen Primary School', email: 'karen.primary@school.com', phone: '+254 703 456789', package: 'Basic', status: 'Inactive' }
+        ];
+
+        function normalizeText(value) {
+            return String(value || '').trim().toLowerCase();
+        }
+
+        function parseDateString(value) {
+            const parsed = Date.parse(value);
+            return isNaN(parsed) ? null : new Date(parsed);
+        }
+
+        function filterSchools() {
+            const search = normalizeText(document.getElementById('schoolSearch')?.value);
+            const status = normalizeText(document.getElementById('schoolStatus')?.value || 'all');
+            const tbody = document.getElementById('schoolsPageTableBody');
+            if (!tbody) return;
+
+            tbody.querySelectorAll('tr').forEach(row => {
+                const cells = row.querySelectorAll('td');
+                if (cells.length < 4) return;
+
+                const name = normalizeText(cells[0].textContent);
+                const email = normalizeText(cells[1].textContent);
+                const phone = normalizeText(cells[2].textContent);
+                const rowStatus = normalizeText(cells[3].textContent);
+
+                const matchesSearch = !search || name.includes(search) || email.includes(search) || phone.includes(search);
+                const matchesStatus = status === 'all' || rowStatus === status;
+                row.style.display = matchesSearch && matchesStatus ? '' : 'none';
+            });
+        }
+
+        function filterUsers() {
+            const search = normalizeText(document.getElementById('userSearch')?.value);
+            const roleFilter = normalizeText(document.getElementById('userRoleFilter')?.value || 'all');
+            const statusFilter = normalizeText(document.getElementById('userStatusFilter')?.value || 'all');
+            const tbody = document.getElementById('usersTable');
+            if (!tbody) return;
+
+            tbody.querySelectorAll('tr').forEach(row => {
+                const cells = row.querySelectorAll('td');
+                if (cells.length < 4) return;
+
+                const name = normalizeText(cells[0].textContent);
+                const email = normalizeText(cells[1].textContent);
+                const roleText = normalizeText(cells[2].textContent);
+                const statusText = normalizeText(cells[3].textContent);
+
+                const matchesSearch = !search || name.includes(search) || email.includes(search) || roleText.includes(search);
+                const matchesRole = roleFilter === 'all' || roleText.includes(roleFilter);
+                const matchesStatus = statusFilter === 'all' || statusText === statusFilter;
+
+                row.style.display = matchesSearch && matchesRole && matchesStatus ? '' : 'none';
+            });
+        }
+
+        function filterInvoices() {
+            const search = normalizeText(document.getElementById('invoiceSearch')?.value);
+            const statusFilter = normalizeText(document.getElementById('invoiceStatus')?.value || 'all');
+            const fromDate = document.getElementById('invoiceFrom')?.value ? new Date(document.getElementById('invoiceFrom').value) : null;
+            const toDate = document.getElementById('invoiceTo')?.value ? new Date(document.getElementById('invoiceTo').value) : null;
+            const tbody = document.getElementById('paymentsTableBody');
+            if (!tbody) return;
+
+            tbody.querySelectorAll('tr').forEach(row => {
+                const cells = row.querySelectorAll('td');
+                if (cells.length < 7) return;
+
+                const invoiceNumber = normalizeText(cells[0].textContent);
+                const studentName = normalizeText(cells[1].textContent);
+                const statusText = normalizeText(cells[5].textContent);
+                const dueDate = parseDateString(cells[6].textContent);
+
+                const matchesSearch = !search || invoiceNumber.includes(search) || studentName.includes(search);
+                const matchesStatus = statusFilter === 'all' || statusText.includes(statusFilter);
+                const matchesFrom = !fromDate || (dueDate && dueDate >= fromDate);
+                const matchesTo = !toDate || (dueDate && dueDate <= toDate);
+
+                row.style.display = matchesSearch && matchesStatus && matchesFrom && matchesTo ? '' : 'none';
+            });
+        }
+
+        function renderSchoolsTable() {
+            const tbody = document.getElementById('schoolsTableBody');
+            tbody.innerHTML = '';
+            schoolData.forEach((school, index) => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${school.name}</td>
+                    <td>${school.package}</td>
+                    <td>License ${String(index + 1).padStart(3, '0')}</td>
+                    <td><span class="badge ${school.status === 'Active' ? 'badge-success' : 'badge-danger'}">${school.status}</span></td>
+                    <td class="action-buttons">
+                        <button class="btn-view" onclick="editSchool(${index})">Edit</button>
+                        <button class="btn-delete" onclick="toggleSchoolStatus(${index})">${school.status === 'Active' ? 'Deactivate' : 'Activate'}</button>
+                    </td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+
+        function renderPackages() {
+            const grid = document.getElementById('packagesGrid');
+            const filter = document.getElementById('packageFilter').value;
+            grid.innerHTML = '';
+            
+            const filteredPackages = packageData.filter(pkg => filter === 'all' || pkg.name === filter);
+            
+            filteredPackages.forEach((pkg, index) => {
+                const card = document.createElement('div');
+                const packageClass = pkg.name.toLowerCase();
+                card.className = `package-card ${packageClass}`;
+                card.innerHTML = `
+                    <div class="package-card-header">
+                        <h3 class="package-card-title">${pkg.name}</h3>
+                        <div class="package-card-price">${pkg.price}</div>
+                    </div>
+                    <p class="package-card-description">${pkg.description}</p>
+                    <ul class="package-card-features">
+                        ${pkg.features.map(feature => `<li>${feature}</li>`).join('')}
+                    </ul>
+                    <div class="package-card-actions">
+                        <button class="btn-edit" onclick="openPackageEditor(${pkg.id})"><i class="fas fa-edit"></i> Edit</button>
+                        <button class="btn-delete" onclick="deletePackage(${pkg.id})"><i class="fas fa-trash"></i> Delete</button>
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+
+            updatePackageStats();
+        }
+
+        function updatePackageStats() {
+            // Update package statistics
+            const totalPackages = packageData.length;
+            const activeSchools = schoolData.filter(s => s.status === 'Active').length;
+            const totalUsers = 248; // This would come from server
+            const monthlyRevenue = packageData.reduce((sum, pkg) => {
+                const numStr = pkg.price.replace(/[^\d]/g, '');
+                const activeSchoolsWithPackage = schoolData.filter(s => s.package === pkg.name && s.status === 'Active').length;
+                return sum + (parseInt(numStr) * activeSchoolsWithPackage);
+            }, 0);
+
+            document.getElementById('totalPackagesCount').textContent = totalPackages;
+            document.getElementById('activeSchoolsCount').textContent = activeSchools;
+            document.getElementById('totalUsersCount').textContent = totalUsers;
+            document.getElementById('monthlyRevenueCount').textContent = `KSh ${(monthlyRevenue).toLocaleString()}`;
+        }
+
+        function deletePackage(packageId) {
+            if (confirm('Are you sure you want to delete this package? This cannot be undone.')) {
+                const index = packageData.findIndex(p => p.id === packageId);
+                if (index > -1) {
+                    packageData.splice(index, 1);
+                    renderPackages();
+                    alert('Package deleted successfully.');
+                }
+            }
+        }
+
+        function registerSchool() {
+            const name = document.getElementById('newSchoolName').value.trim();
+            const email = document.getElementById('newSchoolEmail').value.trim();
+            const phone = document.getElementById('newSchoolPhone').value.trim();
+            const pkg = document.getElementById('newSchoolPackage').value;
+
+            if (!name || !email || !phone) {
+                alert('Please complete all fields before registering the school.');
+                return;
+            }
+
+            schoolData.push({ name, email, phone, package: pkg, status: 'Active' });
+            document.getElementById('newSchoolName').value = '';
+            document.getElementById('newSchoolEmail').value = '';
+            document.getElementById('newSchoolPhone').value = '';
+            document.getElementById('newSchoolPackage').value = 'Basic';
+            renderSchoolsTable();
+            updatePackageStats();
+            alert('School registered successfully.');
+        }
+
+        function editSchool(index) {
+            const school = schoolData[index];
+            const updatedName = prompt('Edit school name:', school.name);
+            if (updatedName === null) return;
+            const updatedPackage = prompt('Edit package (Basic, Standard, Premium):', school.package);
+            if (updatedPackage === null) return;
+            schoolData[index].name = updatedName;
+            schoolData[index].package = updatedPackage;
+            renderSchoolsTable();
+            updatePackageStats();
+            alert('School details updated.');
+        }
+
+        function toggleSchoolStatus(index) {
+            schoolData[index].status = schoolData[index].status === 'Active' ? 'Inactive' : 'Active';
+            renderSchoolsTable();
+            updatePackageStats();
+        }
+
+        function openPackageEditor(packageId) {
+            const isNew = packageId === null;
+            const pkg = packageData.find(p => p.id === packageId) || { name: '', price: '', description: '', features: [] };
+            const name = prompt('Package name:', pkg.name);
+            if (name === null) return;
+            const price = prompt('Package price:', pkg.price);
+            if (price === null) return;
+            const description = prompt('Package description:', pkg.description);
+            if (description === null) return;
+            const features = prompt('Comma-separated features:', pkg.features.join(', '));
+            if (features === null) return;
+
+            const newPackage = { id: isNew ? packageData.length + 1 : pkg.id, name, price, description, features: features.split(',').map(feature => feature.trim()).filter(Boolean) };
+            if (isNew) {
+                packageData.push(newPackage);
+            } else {
+                const index = packageData.findIndex(p => p.id === packageId);
+                packageData[index] = newPackage;
+            }
+            renderPackages();
+            renderSchoolsTable();
+            alert(isNew ? 'New package created.' : 'Package updated successfully.');
+        }
+
+        // Initialize on page load
+        window.addEventListener('DOMContentLoaded', () => {
+            if (ensureLoggedIn()) {
+                initCharts();
+                renderPackages();
+                renderSchoolsTable();
+            }
+        });
+
+        function ensureLoggedIn() {
+            if (!localStorage.getItem('adminLoggedIn')) {
+                window.location.href = 'login.html';
+                return false;
+            }
+            return true;
+        }
+    </script>
+</body>
+</html>

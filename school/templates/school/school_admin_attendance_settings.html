@@ -1,0 +1,145 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ branding_name|default:school_name|default:'EduSMART' }}</title>
+    {% if school_favicon_url %}<link rel="icon" href="{{ school_favicon_url }}" type="image/png">{% else %}<link rel="icon" href="{% static 'edusmart-logo.svg' %}" type="image/svg+xml">{% endif %}
+    <style>:root { --school-primary: {{ school_primary_color|default:'#244A86' }}; --school-on-primary: {{ school_on_primary|default:'#FFFFFF' }}; } .sidebar { background: linear-gradient(155deg, var(--school-primary), color-mix(in srgb, var(--school-primary) 72%, #101827)); color: var(--school-on-primary); }</style>
+    <link rel="stylesheet" href="{% static 'style.css' %}">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body class="dashboard-body">
+    <div class="dashboard-wrapper">
+        <!-- Sidebar -->
+        <button id="sidebarToggle" class="sidebar-toggle-btn" type="button" aria-label="Toggle sidebar">
+            <i class="fas fa-bars"></i>
+        </button>
+        <div class="sidebar">
+            <div class="sidebar-header">
+                <div class="sidebar-logo">
+                    {% if is_site_admin %}
+                        <i class="fas fa-shield-alt"></i>
+                    {% elif school_logo_url %}
+                        <img src="{{ school_logo_url }}" alt="School Logo" style="max-width: 60px; max-height: 60px; border-radius: 8px;">
+                    {% else %}
+                        <i class="fas fa-school"></i>
+                    {% endif %}
+                </div>
+                <h3>{{ branding_name|default:'School Portal' }}</h3>
+                <p>{{ branding_tagline|default:'Dashboard System' }}</p>
+            </div>
+            <div class="sidebar-menu" id="sidebarMenu">
+                <!-- Menu items will be populated by JavaScript based on user role -->
+            </div>
+        </div>
+        
+        <!-- Main Content -->
+        <div class="main-content">
+            <div class="top-bar">
+                <div class="page-title">
+                    <h2 id="pageTitle">Attendance Settings</h2>
+                    <p id="pageSubtitle">Configure attendance frequency and submission requirements</p>
+                </div>
+                <div class="top-actions">
+                    <a href="{% url 'clear_notifications' %}" class="notification-bell" title="Notifications">
+                        <i class="fas fa-bell"></i>
+                        {% if user_notifications %}
+                            <span class="notification-count">{{ user_notifications|length }}</span>
+                        {% endif %}
+                    </a>
+                    <div class="user-menu">
+                        <a href="{% url 'logout' %}" aria-label="Logout"><i class="fas fa-sign-out-alt logout-icon" id="logoutBtn" title="Logout"></i></a>
+                        <div class="user-info">
+                            <div class="user-name" id="userName">{{ user.get_full_name }}</div>
+                            <div class="user-role" id="userRole">{{ user.get_role_display }}</div>
+                        </div>
+                        <div class="user-avatar" id="userAvatar">{{ user.first_name|first }}</div>
+                    </div>
+                </div>
+            </div>
+            
+            <div id="dynamicContent">
+                <div class="card" style="margin: 20px;">
+                    <div class="card-header">
+                        <h3><i class="fas fa-cogs"></i> Attendance Configuration</h3>
+                    </div>
+                    <div class="card-body">
+                        {% if messages %}
+                            {% for message in messages %}
+                                <div class="alert alert-{{ message.tags }}" style="padding: 12px 16px; margin-bottom: 16px; border-radius: 8px; {% if message.tags == 'error' %}background: #fee2e2; color: #991b1b; border: 1px solid #fecaca;{% elif message.tags == 'success' %}background: #dcfce7; color: #166534; border: 1px solid #bbf7d0;{% endif %}">
+                                    {{ message }}
+                                </div>
+                            {% endfor %}
+                        {% endif %}
+
+                        <form method="post" style="max-width: 600px;">
+                            {% csrf_token %}
+                            <div style="margin-bottom: 24px;">
+                                <label style="display: block; font-weight: 600; color: #2c3e50; margin-bottom: 8px;">
+                                    <i class="fas fa-clock"></i> Attendance Frequency Per Day
+                                </label>
+                                <select name="attendance_frequency_per_day" style="width: 100%; padding: 12px; border: 1px solid #e1e8f0; border-radius: 8px; font-size: 14px; background: white;">
+                                    <option value="1" {% if settings.attendance_frequency_per_day == 1 %}selected{% endif %}>Once per day</option>
+                                    <option value="2" {% if settings.attendance_frequency_per_day == 2 %}selected{% endif %}>Twice per day (Morning & Afternoon)</option>
+                                    <option value="3" {% if settings.attendance_frequency_per_day == 3 %}selected{% endif %}>Three times per day (Morning, Midday & Afternoon)</option>
+                                </select>
+                                <p style="font-size: 13px; color: #64748b; margin-top: 8px;">
+                                    Select how many times teachers should take attendance each day.
+                                </p>
+                            </div>
+
+                            <button type="submit" style="padding: 12px 24px; background: #3498db; color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 14px;" onmouseover="this.style.background='#2980b9';" onmouseout="this.style.background='#3498db';">
+                                <i class="fas fa-save"></i> Save Settings
+                            </button>
+                        </form>
+
+                        <div style="margin-top: 32px; padding: 20px; background: #f8fafb; border-radius: 8px; border-left: 4px solid #3498db;">
+                            <h4 style="color: #2c3e50; margin-bottom: 12px;"><i class="fas fa-info-circle"></i> Current Configuration</h4>
+                            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px;">
+                                <div>
+                                    <div style="font-size: 13px; color: #64748b; margin-bottom: 4px;">Frequency</div>
+                                    <div style="font-size: 16px; font-weight: 600; color: #2c3e50;">
+                                        {% if settings.attendance_frequency_per_day == 1 %}
+                                            Once per day
+                                        {% elif settings.attendance_frequency_per_day == 2 %}
+                                            Twice per day
+                                        {% elif settings.attendance_frequency_per_day == 3 %}
+                                            Three times per day
+                                        {% else %}
+                                            Not configured
+                                        {% endif %}
+                                    </div>
+                                </div>
+                                <div>
+                                    <div style="font-size: 13px; color: #64748b; margin-bottom: 4px;">Last Updated</div>
+                                    <div style="font-size: 16px; font-weight: 600; color: #2c3e50;">
+                                        {% if settings.updated_at %}
+                                            {{ settings.updated_at|date:"d M Y, H:i" }}
+                                        {% else %}
+                                            Never
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        window.currentUser = {
+            id: {{ user.id }},
+            username: '{{ user.username }}',
+            fullName: '{{ user.get_full_name }}',
+            role: '{{ user.role }}',
+            firstName: '{{ user.first_name }}'
+        };
+    </script>
+    <script src="{% static 'script.js' %}?v={% now 'YmdHis' %}"></script>
+</body>
+</html>

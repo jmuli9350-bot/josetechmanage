@@ -1,0 +1,46 @@
+{% extends 'base.html' %}
+{% block page_title %}Select Class{% endblock %}
+{% block page_subtitle %}Choose a class to view analytics or merit list{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row g-4">
+        <div class="col-lg-6 offset-lg-3">
+            <div class="card shadow-sm border-0">
+                <div class="card-body p-5">
+                    <h5 class="mb-4">Select Class</h5>
+                    <p class="text-muted mb-4">Choose a class to view detailed analytics or merit rankings.</p>
+                    
+                    <div class="list-group">
+                        {% if student_classes %}
+                            {% for class_name in student_classes %}
+                                {% if section == 'class_analytics' %}
+                                    <a href="{% url 'hod_class_analytics' %}?class_name={{ class_name }}" class="list-group-item list-group-item-action">
+                                        <div class="d-flex w-100 justify-content-between align-items-center">
+                                            <h6 class="mb-0">{{ class_name }}</h6>
+                                            <i class="fas fa-arrow-right text-primary"></i>
+                                        </div>
+                                    </a>
+                                {% elif section == 'class_merit' %}
+                                    <a href="{% url 'hod_class_merit' %}?class_name={{ class_name }}" class="list-group-item list-group-item-action">
+                                        <div class="d-flex w-100 justify-content-between align-items-center">
+                                            <h6 class="mb-0">{{ class_name }}</h6>
+                                            <i class="fas fa-arrow-right text-primary"></i>
+                                        </div>
+                                    </a>
+                                {% endif %}
+                            {% endfor %}
+                        {% else %}
+                            <div class="alert alert-info">No classes available yet.</div>
+                        {% endif %}
+                    </div>
+                    
+                    <div class="mt-4">
+                        <a href="{% url 'hod_actions' %}" class="btn btn-outline-secondary w-100">Back to Actions</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

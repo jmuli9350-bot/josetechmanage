@@ -1,0 +1,106 @@
+{% extends 'base.html' %}
+
+{% block title %}Settings{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <div>
+                <h3>System Settings</h3>
+                <p class="text-muted">Manage core platform settings.</p>
+            </div>
+        </div>
+
+        <form method="post" action="{% url 'superadmin_admin_settings' %}">
+            {% csrf_token %}
+
+            <div class="card p-4" style="max-width: 960px; margin: 0 auto;">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <div class="form-group mb-3">
+                            <label>Platform Name</label>
+                            <input type="text" class="form-control" value="EduSMART" readonly>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-group mb-3">
+                            <label>Version</label>
+                            <input type="text" class="form-control" value="1.0.0" readonly>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-group mb-3">
+                            <label>WhatsApp Support</label>
+                            <input type="tel" name="support_whatsapp" class="form-control" value="{{ school_settings.support_whatsapp }}" placeholder="+254 712 345 678">
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-group mb-3">
+                            <label>Phone</label>
+                            <input type="tel" name="school_phone" class="form-control" value="{{ school_settings.support_phone }}" placeholder="+254 700 000 000">
+                        </div>
+                    </div>
+                    <div class="col-12">
+                        <div class="form-group mb-3">
+                            <label>Contact Email</label>
+                            <input type="email" name="school_email" class="form-control" value="{{ school_settings.support_email }}" placeholder="admin@josetech.com">
+                        </div>
+                    </div>
+                    <div class="col-12">
+                        <div class="form-group mb-3">
+                            <label>Footer Text</label>
+                            <textarea name="footer_text" class="form-control" rows="2" placeholder="Enter footer text">{{ school_settings.footer_text }}</textarea>
+                        </div>
+                    </div>
+                    <div class="col-12">
+                        <div class="form-group mb-3">
+                            <label>Notification expiry (days)</label>
+                            <input type="number" name="notification_expiry_days" class="form-control" value="{{ school_settings.notification_expiry_days }}" min="0" placeholder="0 for never expire">
+                            <small class="text-muted">Notifications will disappear after this many days.</small>
+                        </div>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-primary btn-lg mt-2">Save Settings</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<style>
+    .form-control {
+        border-radius: 8px;
+        border: 1px solid #e0e0e0;
+        padding: 10px 15px;
+    }
+
+    .form-control:focus {
+        border-color: #667eea;
+        box-shadow: 0 0 0 0.2rem rgba(102, 126, 234, 0.25);
+    }
+
+    .card {
+        border: none;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+        border-radius: 12px;
+        margin-bottom: 20px;
+    }
+
+    .btn {
+        border-radius: 8px;
+        padding: 10px 20px;
+        font-weight: 500;
+    }
+
+    .btn-primary {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border: none;
+    }
+
+    .btn-primary:hover {
+        background: linear-gradient(135deg, #5a67d8 0%, #6b46c1 100%);
+        color: white;
+    }
+</style>
+{% endblock %}

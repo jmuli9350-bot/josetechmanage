@@ -1,0 +1,1023 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>School Admin Dashboard - EduSMART</title>
+    <link rel="icon" href="/static/edusmart-logo.svg" type="image/svg+xml">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f5f7fa;
+            color: #2c3e50;
+        }
+
+        :root {
+            --primary: #2563eb;
+            --primary-dark: #1e40af;
+            --primary-light: #3b82f6;
+            --success: #10b981;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+            --info: #06b6d4;
+            --dark: #1f2937;
+            --light: #f3f4f6;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            position: fixed;
+            left: 0;
+            top: 0;
+            width: 280px;
+            height: 100vh;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            color: white;
+            padding: 20px;
+            overflow-y: auto;
+            z-index: 1000;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 20px;
+            font-size: 18px;
+            font-weight: bold;
+        }
+
+        .school-info {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 30px;
+            font-size: 12px;
+            line-height: 1.6;
+        }
+
+        .school-info-label {
+            opacity: 0.8;
+            font-size: 11px;
+        }
+
+        .school-info-value {
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        .nav-item {
+            padding: 12px 15px;
+            margin: 8px 0;
+            border-radius: 8px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            transition: all 0.3s ease;
+            color: rgba(255, 255, 255, 0.8);
+        }
+
+        .nav-item:hover, .nav-item.active {
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+        }
+
+        .nav-item i {
+            width: 20px;
+        }
+
+        /* Top Navigation */
+        .navbar {
+            position: fixed;
+            top: 0;
+            left: 280px;
+            right: 0;
+            height: 70px;
+            background: white;
+            border-bottom: 1px solid #e5e7eb;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 30px;
+            z-index: 500;
+        }
+
+        .navbar-title {
+            font-size: 20px;
+            font-weight: 600;
+            color: var(--dark);
+        }
+
+        .navbar-right {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .sidebar-toggle-btn {
+            border: none;
+            background: rgba(255,255,255,0.14);
+            color: white;
+            width: 44px;
+            height: 44px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 12px;
+            margin-right: 16px;
+            cursor: pointer;
+            transition: background 0.2s ease;
+        }
+
+        .sidebar-toggle-btn:hover {
+            background: rgba(255,255,255,0.25);
+        }
+
+        .sidebar.collapsed {
+            width: 80px;
+        }
+
+        .sidebar.collapsed .logo div,
+        .sidebar.collapsed .school-info,
+        .sidebar.collapsed .nav-item span {
+            display: none;
+        }
+
+        .sidebar.collapsed .logo {
+            justify-content: center;
+        }
+
+        .main-content {
+            margin-left: 280px;
+            margin-top: 70px;
+            padding: 30px;
+            min-height: calc(100vh - 70px);
+            transition: margin-left 0.3s ease;
+        }
+
+        .main-content.collapsed {
+            margin-left: 80px;
+        }
+
+        .navbar.collapsed {
+            left: 80px;
+        }
+
+        .user-profile {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            cursor: pointer;
+        }
+
+        .user-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--primary), var(--primary-light));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+        }
+
+        /* Main Content */
+        .main-content {
+            margin-left: 280px;
+            margin-top: 70px;
+            padding: 30px;
+            min-height: calc(100vh - 70px);
+        }
+
+        /* Page Sections */
+        .page-section {
+            display: none;
+        }
+
+        .page-section.active {
+            display: block;
+        }
+
+        /* Stat Cards */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+            border-left: 4px solid var(--primary);
+        }
+
+        .stat-card.success {
+            border-left-color: var(--success);
+        }
+
+        .stat-card.warning {
+            border-left-color: var(--warning);
+        }
+
+        .stat-card-icon {
+            font-size: 32px;
+            margin-bottom: 10px;
+            color: var(--primary);
+        }
+
+        .stat-card.success .stat-card-icon {
+            color: var(--success);
+        }
+
+        .stat-card.warning .stat-card-icon {
+            color: var(--warning);
+        }
+
+        .stat-card-label {
+            font-size: 14px;
+            color: #6b7280;
+            margin-bottom: 8px;
+        }
+
+        .stat-card-value {
+            font-size: 28px;
+            font-weight: bold;
+            color: var(--dark);
+        }
+
+        /* Quick Actions */
+        .quick-actions {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        .action-card {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: 2px solid transparent;
+        }
+
+        .action-card:hover {
+            border-color: var(--primary);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.2);
+        }
+
+        .action-icon {
+            font-size: 32px;
+            margin-bottom: 10px;
+            color: var(--primary);
+        }
+
+        .action-title {
+            font-weight: 600;
+            color: var(--dark);
+            font-size: 14px;
+        }
+
+        .action-desc {
+            font-size: 12px;
+            color: #6b7280;
+            margin-top: 5px;
+        }
+
+        /* Tables */
+        .table-card {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+        }
+
+        .table-header {
+            padding: 20px;
+            border-bottom: 1px solid #e5e7eb;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .table-header h3 {
+            font-size: 16px;
+            font-weight: 600;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th {
+            background: #f9fafb;
+            padding: 12px 20px;
+            text-align: left;
+            font-weight: 600;
+            font-size: 13px;
+            color: #6b7280;
+            border-bottom: 1px solid #e5e7eb;
+        }
+
+        td {
+            padding: 15px 20px;
+            border-bottom: 1px solid #f3f4f6;
+        }
+
+        tr:hover {
+            background: #f9fafb;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .badge-success {
+            background: #d1fae5;
+            color: #065f46;
+        }
+
+        .badge-danger {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .badge-info {
+            background: #cffafe;
+            color: #164e63;
+        }
+
+        .badge-warning {
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        .user-cell {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .user-avatar-small {
+            width: 35px;
+            height: 35px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--primary), var(--primary-light));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            font-size: 14px;
+        }
+
+        /* Forms */
+        .form-card {
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+            margin-bottom: 20px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: var(--dark);
+        }
+
+        .form-group input, .form-group select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #d1d5db;
+            border-radius: 6px;
+            font-size: 14px;
+        }
+
+        .form-group input:focus, .form-group select:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+            width: 100%;
+        }
+
+        .btn-primary:hover {
+            background: var(--primary-dark);
+        }
+
+        .btn-small {
+            padding: 4px 8px;
+            font-size: 12px;
+        }
+
+        .btn-edit, .btn-delete, .btn-view {
+            background: var(--info);
+            color: white;
+            padding: 4px 10px;
+            font-size: 12px;
+        }
+
+        .btn-delete {
+            background: var(--danger);
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 8px;
+        }
+
+        .filters {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .filter-group {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .filter-group label {
+            font-weight: 600;
+            color: #6b7280;
+        }
+
+        input, select {
+            padding: 8px 12px;
+            border: 1px solid #d1d5db;
+            border-radius: 6px;
+            font-size: 14px;
+        }
+
+        .user-type-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        .user-type-card {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: 2px solid transparent;
+        }
+
+        .user-type-card:hover {
+            border-color: var(--primary);
+            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.2);
+        }
+
+        .user-type-icon {
+            font-size: 40px;
+            margin-bottom: 10px;
+            color: var(--primary);
+        }
+
+        .user-type-name {
+            font-weight: 600;
+            color: var(--dark);
+        }
+
+        .user-type-count {
+            font-size: 12px;
+            color: #6b7280;
+            margin-top: 5px;
+        }
+
+        @media (max-width: 768px) {
+            .sidebar {
+                transform: translateX(-100%);
+                transition: transform 0.3s ease;
+            }
+
+            .main-content {
+                margin-left: 0;
+            }
+
+            .navbar {
+                left: 0;
+            }
+
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Sidebar -->
+    <div class="sidebar">
+        <div class="logo">
+            <i class="fas fa-school"></i>
+            <div>School Admin</div>
+        </div>
+        
+        <div class="school-info">
+            <div class="school-info-label">SCHOOL NAME</div>
+            <div class="school-info-value" id="schoolName">Nairobi High School</div>
+            <div class="school-info-label" style="margin-top: 10px;">PACKAGE</div>
+            <div class="school-info-value" id="schoolPackage">Premium</div>
+        </div>
+
+        <div class="nav-item active" onclick="showPage('dashboard', event)">
+            <i class="fas fa-chart-line"></i>
+            <span>Dashboard</span>
+        </div>
+        <div class="nav-item" onclick="showPage('register', event)">
+            <i class="fas fa-user-plus"></i>
+            <span>Register Users</span>
+        </div>
+        <div class="nav-item" onclick="showPage('manage', event)">
+            <i class="fas fa-users"></i>
+            <span>Manage Users</span>
+        </div>
+        <div class="nav-item" onclick="showPage('settings', event)">
+            <i class="fas fa-cog"></i>
+            <span>Settings</span>
+        </div>
+    </div>
+
+    <!-- Top Navigation -->
+    <div class="navbar">
+        <button id="sidebarToggle" class="sidebar-toggle-btn" onclick="toggleSidebar()" aria-label="Toggle sidebar">
+            <i class="fas fa-bars"></i>
+        </button>
+        <div class="navbar-title" id="pageTitle">Dashboard</div>
+        <div class="navbar-right">
+            <div class="user-profile">
+                <div class="user-avatar">P</div>
+                <div>Principal</div>
+            </div>
+            <button class="btn btn-primary btn-small" onclick="logout()">Logout</button>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="main-content">
+        <!-- Dashboard Page -->
+        <div class="page-section active" id="dashboard">
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-card-icon"><i class="fas fa-users"></i></div>
+                    <div class="stat-card-label">Total Users</div>
+                    <div class="stat-card-value" id="totalUsers">0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-card-icon"><i class="fas fa-chalkboard-user"></i></div>
+                    <div class="stat-card-label">Teachers</div>
+                    <div class="stat-card-value" id="totalTeachers">0</div>
+                </div>
+                <div class="stat-card success">
+                    <div class="stat-card-icon"><i class="fas fa-graduation-cap"></i></div>
+                    <div class="stat-card-label">Students</div>
+                    <div class="stat-card-value" id="totalStudents">0</div>
+                </div>
+                <div class="stat-card warning">
+                    <div class="stat-card-icon"><i class="fas fa-user-tie"></i></div>
+                    <div class="stat-card-label">Staff</div>
+                    <div class="stat-card-value" id="totalStaff">0</div>
+                </div>
+            </div>
+
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(400px, 1fr)); gap: 20px; margin-bottom: 30px;">
+                <div class="table-card">
+                    <div class="table-header">
+                        <h3>Recent Users Registered</h3>
+                    </div>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Name</th>
+                                <th>Role</th>
+                                <th>Date</th>
+                            </tr>
+                        </thead>
+                        <tbody id="recentUsers"></tbody>
+                    </table>
+                </div>
+                <div class="table-card">
+                    <div class="table-header">
+                        <h3>Quick Stats</h3>
+                    </div>
+                    <div style="padding: 20px;">
+                        <div style="display: flex; justify-content: space-between; margin-bottom: 15px;">
+                            <span style="color: #6b7280;">Active Users:</span>
+                            <strong id="activeCount">0</strong>
+                        </div>
+                        <div style="display: flex; justify-content: space-between; margin-bottom: 15px;">
+                            <span style="color: #6b7280;">Inactive Users:</span>
+                            <strong id="inactiveCount">0</strong>
+                        </div>
+                        <div style="display: flex; justify-content: space-between; margin-bottom: 15px;">
+                            <span style="color: #6b7280;">User Limit:</span>
+                            <strong id="userLimit">Unlimited</strong>
+                        </div>
+                        <div style="display: flex; justify-content: space-between;">
+                            <span style="color: #6b7280;">Status:</span>
+                            <strong style="color: #10b981;">Active ✓</strong>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="table-card">
+                <div class="table-header">
+                    <h3>Quick Actions</h3>
+                </div>
+                <div style="padding: 20px; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px;">
+                    <button class="btn btn-primary" onclick="showPage('register', event)" style="background: var(--primary); margin: 0;">Register Teacher</button>
+                    <button class="btn btn-primary" onclick="showPage('register', event)" style="background: var(--success); margin: 0;">Register Student</button>
+                    <button class="btn btn-primary" onclick="showPage('manage', event)" style="background: var(--info); margin: 0;">View All Users</button>
+                    <button class="btn btn-primary" onclick="showPage('settings', event)" style="background: var(--warning); margin: 0;">Settings</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Register Users Page -->
+        <div class="page-section" id="register">
+            <div class="user-type-grid">
+                <div class="user-type-card" onclick="selectUserType('teacher')">
+                    <div class="user-type-icon"><i class="fas fa-chalkboard-user"></i></div>
+                    <div class="user-type-name">Teacher</div>
+                    <div class="user-type-count">Teaching Staff</div>
+                </div>
+                <div class="user-type-card" onclick="selectUserType('student')">
+                    <div class="user-type-icon"><i class="fas fa-graduation-cap"></i></div>
+                    <div class="user-type-name">Student</div>
+                    <div class="user-type-count">Learner</div>
+                </div>
+                <div class="user-type-card" onclick="selectUserType('accounts')">
+                    <div class="user-type-icon"><i class="fas fa-calculator"></i></div>
+                    <div class="user-type-name">Accounts Clerk</div>
+                    <div class="user-type-count">Finance Staff</div>
+                </div>
+                <div class="user-type-card" onclick="selectUserType('hod_academics')">
+                    <div class="user-type-icon"><i class="fas fa-book"></i></div>
+                    <div class="user-type-name">HOD Academics</div>
+                    <div class="user-type-count">Department Head</div>
+                </div>
+                <div class="user-type-card" onclick="selectUserType('hod_sports')">
+                    <div class="user-type-icon"><i class="fas fa-trophy"></i></div>
+                    <div class="user-type-name">HOD Sports</div>
+                    <div class="user-type-count">Sports Head</div>
+                </div>
+                <div class="user-type-card" onclick="selectUserType('hod_counselling')">
+                    <div class="user-type-icon"><i class="fas fa-heart"></i></div>
+                    <div class="user-type-name">HOD Counselling</div>
+                    <div class="user-type-count">Support Staff</div>
+                </div>
+            </div>
+
+            <div class="form-card" id="registrationForm" style="display: none;">
+                <h2 style="margin-bottom: 20px;" id="formTitle">Register Teacher</h2>
+                
+                <div class="form-group">
+                    <label>Full Name *</label>
+                    <input type="text" id="fullName" placeholder="e.g. John Kipchoge" required>
+                </div>
+
+                <div class="form-group">
+                    <label>Email *</label>
+                    <input type="email" id="email" placeholder="e.g. john.kipchoge@school.com" required>
+                </div>
+
+                <div class="form-group">
+                    <label>Phone Number</label>
+                    <input type="tel" id="phone" placeholder="+254 700 000 000">
+                </div>
+
+                <div class="form-group">
+                    <label>Username *</label>
+                    <input type="text" id="username" placeholder="e.g. jkipchoge" required>
+                </div>
+
+                <div class="form-group">
+                    <label>Password *</label>
+                    <input type="password" id="password" placeholder="Minimum 8 characters" required>
+                </div>
+
+                <div id="additionalFields"></div>
+
+                <button class="btn btn-primary" onclick="registerUser()">Register User</button>
+                <button class="btn btn-primary" onclick="resetForm()" style="background: #6b7280; margin-top: 10px;">Cancel</button>
+            </div>
+        </div>
+
+        <!-- Manage Users Page -->
+        <div class="page-section" id="manage">
+            <div class="filters">
+                <div class="filter-group">
+                    <label>Role:</label>
+                    <select id="roleFilter" onchange="filterUsers()">
+                        <option value="">All Roles</option>
+                        <option value="teacher">Teacher</option>
+                        <option value="student">Student</option>
+                        <option value="accounts">Accounts Clerk</option>
+                        <option value="hod_academics">HOD Academics</option>
+                        <option value="hod_sports">HOD Sports</option>
+                        <option value="hod_counselling">HOD Counselling</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label>Status:</label>
+                    <select onchange="filterUsers()">
+                        <option>All</option>
+                        <option>Active</option>
+                        <option>Inactive</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="table-card">
+                <div class="table-header">
+                    <h3>School Users</h3>
+                </div>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Email</th>
+                            <th>Role</th>
+                            <th>Status</th>
+                            <th>Joined</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="usersTable"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Settings Page -->
+        <div class="page-section" id="settings">
+            <div class="form-card">
+                <h2 style="margin-bottom: 20px;">School Settings</h2>
+                
+                <div class="form-group">
+                    <label>School Name</label>
+                    <input type="text" id="settingSchoolName" placeholder="School name">
+                </div>
+
+                <div class="form-group">
+                    <label>School Email</label>
+                    <input type="email" id="settingSchoolEmail" placeholder="contact@school.com">
+                </div>
+
+                <div class="form-group">
+                    <label>School Phone</label>
+                    <input type="tel" id="settingSchoolPhone" placeholder="+254 700 000 000">
+                </div>
+
+                <div class="form-group">
+                    <label>Principal Name</label>
+                    <input type="text" id="principalName" placeholder="Principal/Head">
+                </div>
+
+                <button class="btn btn-primary" onclick="saveSettings()">Save Settings</button>
+            </div>
+
+            <div class="form-card" style="margin-top: 20px;">
+                <h2 style="margin-bottom: 20px;">Account & Subscription</h2>
+                <table style="width: 100%;">
+                    <tr>
+                        <td style="padding: 10px; border-bottom: 1px solid #e5e7eb;"><strong>Package</strong></td>
+                        <td style="padding: 10px; border-bottom: 1px solid #e5e7eb;" id="packageInfo">Premium</td>
+                    </tr>
+                    <tr>
+                        <td style="padding: 10px; border-bottom: 1px solid #e5e7eb;"><strong>License Number</strong></td>
+                        <td style="padding: 10px; border-bottom: 1px solid #e5e7eb;">LICENSE-2025-001</td>
+                    </tr>
+                    <tr>
+                        <td style="padding: 10px; border-bottom: 1px solid #e5e7eb;"><strong>Active Users</strong></td>
+                        <td style="padding: 10px; border-bottom: 1px solid #e5e7eb;">Unlimited</td>
+                    </tr>
+                    <tr>
+                        <td style="padding: 10px; border-bottom: 1px solid #e5e7eb;"><strong>Support Level</strong></td>
+                        <td style="padding: 10px; border-bottom: 1px solid #e5e7eb;"><span class="badge badge-success">Priority</span></td>
+                    </tr>
+                    <tr>
+                        <td style="padding: 10px;"><strong>Status</strong></td>
+                        <td style="padding: 10px;"><span class="badge badge-success">Active</span></td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const userRoles = {
+            teacher: { title: 'Teacher', icon: 'fas fa-chalkboard-user', fields: ['department'] },
+            student: { title: 'Student', icon: 'fas fa-graduation-cap', fields: ['admissionNumber', 'class'] },
+            accounts: { title: 'Accounts Clerk', icon: 'fas fa-calculator', fields: [] },
+            hod_academics: { title: 'HOD Academics', icon: 'fas fa-book', fields: ['department'] },
+            hod_sports: { title: 'HOD Sports', icon: 'fas fa-trophy', fields: [] },
+            hod_counselling: { title: 'HOD Counselling', icon: 'fas fa-heart', fields: [] }
+        };
+
+        let users = [
+            { name: 'Jane Kiplagat', email: 'jane@school.com', role: 'teacher', status: 'Active', date: '2025-01-15' },
+            { name: 'Alice Kipchoge', email: 'alice@school.com', role: 'student', status: 'Active', date: '2025-01-18' },
+            { name: 'Moses Kemboi', email: 'moses@school.com', role: 'accounts', status: 'Active', date: '2025-01-20' }
+        ];
+
+        let selectedUserType = null;
+
+        function selectUserType(userType) {
+            selectedUserType = userType;
+            const role = userRoles[userType];
+            document.getElementById('formTitle').textContent = `Register ${role.title}`;
+            document.getElementById('registrationForm').style.display = 'block';
+            
+            let additionalHTML = '';
+            if (userType === 'teacher') {
+                additionalHTML = '<div class="form-group"><label>Department</label><input type="text" id="department" placeholder="e.g. Mathematics"></div>';
+            } else if (userType === 'student') {
+                additionalHTML = `
+                    <div class="form-group"><label>Admission Number</label><input type="text" id="admissionNumber" placeholder="e.g. ADM/2025/001"></div>
+                    <div class="form-group"><label>Class</label><select id="class"><option>Form 1</option><option>Form 2</option><option>Form 3</option><option>Form 4</option></select></div>
+                `;
+            } else if (userType === 'hod_academics' || userType === 'hod_sports') {
+                additionalHTML = '<div class="form-group"><label>Department</label><input type="text" id="department" placeholder="e.g. Science"></div>';
+            }
+            document.getElementById('additionalFields').innerHTML = additionalHTML;
+        }
+
+        function registerUser() {
+            const fullName = document.getElementById('fullName').value.trim();
+            const email = document.getElementById('email').value.trim();
+            const username = document.getElementById('username').value.trim();
+            const password = document.getElementById('password').value.trim();
+
+            if (!fullName || !email || !username || !password) {
+                alert('Please complete all required fields.');
+                return;
+            }
+
+            users.push({
+                name: fullName,
+                email: email,
+                role: selectedUserType,
+                status: 'Active',
+                date: new Date().toISOString().split('T')[0]
+            });
+
+            resetForm();
+            renderUsersTable();
+            updateStats();
+            alert('User registered successfully!');
+        }
+
+        function resetForm() {
+            document.getElementById('fullName').value = '';
+            document.getElementById('email').value = '';
+            document.getElementById('phone').value = '';
+            document.getElementById('username').value = '';
+            document.getElementById('password').value = '';
+            document.getElementById('additionalFields').innerHTML = '';
+            document.getElementById('registrationForm').style.display = 'none';
+            selectedUserType = null;
+        }
+
+        function renderUsersTable() {
+            const tbody = document.getElementById('usersTable');
+            tbody.innerHTML = '';
+            users.forEach((user, index) => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td class="user-cell"><div class="user-avatar-small">${user.name.charAt(0)}</div>${user.name}</td>
+                    <td>${user.email}</td>
+                    <td><span class="badge badge-info">${userRoles[user.role]?.title || user.role}</span></td>
+                    <td><span class="badge badge-success">${user.status}</span></td>
+                    <td>${user.date}</td>
+                    <td class="action-buttons">
+                        <button class="btn-view" onclick="editUser(${index})">Edit</button>
+                        <button class="btn-delete" onclick="deleteUser(${index})">Delete</button>
+                    </td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+
+        function updateStats() {
+            document.getElementById('totalUsers').textContent = users.length;
+            document.getElementById('totalTeachers').textContent = users.filter(u => u.role === 'teacher').length;
+            document.getElementById('totalStudents').textContent = users.filter(u => u.role === 'student').length;
+            document.getElementById('totalStaff').textContent = users.filter(u => ['accounts', 'hod_academics', 'hod_sports', 'hod_counselling'].includes(u.role)).length;
+            document.getElementById('activeCount').textContent = users.filter(u => u.status === 'Active').length;
+            document.getElementById('inactiveCount').textContent = users.filter(u => u.status === 'Inactive').length;
+
+            const tbody = document.getElementById('recentUsers');
+            tbody.innerHTML = users.slice(-3).reverse().map(u => `
+                <tr>
+                    <td>${u.name}</td>
+                    <td>${userRoles[u.role]?.title || u.role}</td>
+                    <td>${u.date}</td>
+                </tr>
+            `).join('');
+        }
+
+        function editUser(index) {
+            alert('Edit functionality for: ' + users[index].name);
+        }
+
+        function deleteUser(index) {
+            if (confirm('Delete user: ' + users[index].name + '?')) {
+                users.splice(index, 1);
+                renderUsersTable();
+                updateStats();
+            }
+        }
+
+        function filterUsers() {
+            renderUsersTable();
+        }
+
+        function showPage(page, event) {
+            document.querySelectorAll('.page-section').forEach(el => el.classList.remove('active'));
+            document.getElementById(page).classList.add('active');
+            
+            document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+            if (event) event.target.closest('.nav-item').classList.add('active');
+
+            const titles = {
+                dashboard: 'Dashboard',
+                register: 'Register Users',
+                manage: 'Manage Users',
+                settings: 'Settings'
+            };
+            document.getElementById('pageTitle').textContent = titles[page];
+        }
+
+        function toggleSidebar() {
+            document.querySelector('.sidebar').classList.toggle('collapsed');
+            document.querySelector('.main-content').classList.toggle('collapsed');
+            document.querySelector('.navbar').classList.toggle('collapsed');
+        }
+
+        function saveSettings() {
+            alert('Settings saved successfully!');
+        }
+
+        function logout() {
+            localStorage.removeItem('schoolAdminLoggedIn');
+            window.location.href = 'school_login.html';
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            updateStats();
+            renderUsersTable();
+        });
+    </script>
+</body>
+</html>

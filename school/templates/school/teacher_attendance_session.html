@@ -1,0 +1,37 @@
+{% extends 'base.html' %}
+{% block page_title %}Attendance Session{% endblock %}
+{% block page_subtitle %}Attendance details for {{ session.class_name }} on {{ session.date }}{% endblock %}
+{% block content %}
+<div class="container">
+    <div class="card shadow-sm">
+        <div class="card-body">
+            <h4 class="card-title">Attendance Session</h4>
+            <p class="text-muted">Status: <strong>{{ session.status|capfirst }}</strong> · Submitted at: {{ session.submitted_at|default:'Not submitted' }}</p>
+            <div class="table-responsive">
+                <table class="table table-striped align-middle">
+                    <thead>
+                        <tr>
+                            <th>Student</th>
+                            <th>Admission No.</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for record in records %}
+                            <tr>
+                                <td>{{ record.student.get_full_name }}</td>
+                                <td>{{ record.student.admission_number|default:'N/A' }}</td>
+                                <td>{{ record.get_status_display }}</td>
+                            </tr>
+                        {% empty %}
+                            <tr>
+                                <td colspan="3">No attendance records found.</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

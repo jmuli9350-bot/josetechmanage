@@ -1,0 +1,60 @@
+{% extends 'base.html' %}
+{% block title %}Register School{% endblock %}
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="card p-4">
+            <h3 class="mb-3">Register a New School</h3>
+            <p class="text-muted">Add a new school to the EduSMART management system.</p>
+            <form method="post" enctype="multipart/form-data" class="mt-4">
+                {% csrf_token %}
+                <div class="row gx-3 gy-3">
+                    <div class="col-md-6">
+                        <label class="form-label">School Name</label>
+                        <input type="text" name="name" class="form-control" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Email</label>
+                        <input type="email" name="email" class="form-control">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Phone</label>
+                        <input type="text" name="phone" class="form-control">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Website</label>
+                        <input type="text" name="website" class="form-control">
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label">Address</label>
+                        <textarea name="address" class="form-control" rows="3"></textarea>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Upload Logo</label>
+                        <input type="file" name="logo" accept="image/*" class="form-control">
+                        <div class="form-text">Upload a school logo image. This will take priority over the fallback URL.</div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Logo URL</label>
+                        <input type="text" name="logo_url" class="form-control" placeholder="Optional fallback image URL">
+                        <div class="form-text">Optional fallback if no logo file is uploaded.</div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Select Package</label>
+                        <select name="package" class="form-select">
+                            <option value="">No package selected</option>
+                            {% for pkg in packages %}
+                                <option value="{{ pkg.id }}">{{ pkg.name }} - Ksh {{ pkg.price }} / {{ pkg.duration_days }} days</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+                <div class="mt-4">
+                    <button type="submit" class="btn btn-primary">Register School</button>
+                    <a href="{% url 'admin_panel_school_list' %}" class="btn btn-outline-secondary ms-2">Back to Registered Schools</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,255 @@
+{% extends 'base.html' %}
+
+{% block sidebar %}{% endblock %}
+{% block title %}Academic Form Editor{% endblock %}
+{% block page_title %}Academic Form Editor{% endblock %}
+{% block page_subtitle %}Prepare each learner's academic form before printing.{% endblock %}
+
+{% block extra_css %}
+<style>
+    #report-list { display: none; }
+    [contenteditable].editable-field { display: inline-block !important; min-width: 32px; outline: 2px solid transparent; border-radius: 3px; }
+    [contenteditable].editable-field:hover, [contenteditable].editable-field:focus { outline-color: #93c5fd; background: #eff6ff; }
+    .editor-toolbar { display: flex !important; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px; flex-wrap: wrap; }
+    .filter-panel { background: #fff; border: 1px solid #dfe7f3; border-radius: 12px; padding: 16px; margin-bottom: 22px; }
+    .filter-panel .form-label { font-size: .78rem; font-weight: 700; color: #475569; margin-bottom: 6px; }
+    .learner-table { background: #fff; border: 1px solid #dbe3ee; box-shadow: 0 8px 22px rgba(15, 23, 42, .06); margin-bottom: 24px; }
+    .learner-table th { background: #edf3fb; color: #244a86; font-size: .78rem; text-transform: uppercase; }
+    .learner-table th, .learner-table td { padding: 13px 15px; vertical-align: middle; }
+    .learner-table tbody tr[hidden] { display: none; }
+    .select-column { width: 48px; text-align: center; }
+    .select-column input { width: 18px; height: 18px; }
+    .print-actions { display: flex; justify-content: space-between; align-items: center; gap: 14px; margin: 18px 0 24px; }
+    .print-action-buttons { display: flex; align-items: center; gap: 10px; }
+    .report-modal-overlay { position: fixed; inset: 0; z-index: 3000; display: none; align-items: center; justify-content: center; padding: 24px; background: rgba(15, 23, 42, .62); }
+    .report-modal-overlay.show { display: flex; }
+    .report-modal { width: min(1040px, 100%); max-height: 92vh; overflow: auto; background: #f5f7fb; border-radius: 14px; }
+    .report-modal-header { position: sticky; top: 0; z-index: 1; display: flex; justify-content: space-between; align-items: center; padding: 14px 18px; background: #fff; border-bottom: 1px solid #dbe3ee; }
+    .report-modal-body .report-paper { margin: 0; max-width: none; border: 0; box-shadow: none; }
+    .report-paper { width: 210mm; min-height: 297mm; max-width: 100%; box-sizing: border-box; margin: 0 auto 28px; padding: 14mm 13mm; background: #fff; border: 1px solid #cbd5e1; box-shadow: 0 12px 30px rgba(15, 23, 42, .08); color: #172033; font-family: Arial, Helvetica, sans-serif; font-size: 9.5pt; }
+    .report-paper + .report-paper { break-before: page; }
+    .report-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 28px; border-bottom: 2px solid #1e3a5f; padding-bottom: 14px; }
+    .school-branding { display: flex; align-items: flex-start; gap: 10px; }
+    .school-logo { width: 54px; height: 54px; object-fit: contain; border: 1px solid #cbd5e1; padding: 3px; }
+    .school-name { font-size: 15pt; font-weight: 800; color: #1e3a5f; text-transform: uppercase; }
+    .document-title { margin: 12px 0 3px; font-size: 13pt; font-weight: 800; color: #172033; text-transform: uppercase; }
+    .report-meta { min-width: 180px; text-align: right; color: #475569; font-size: 8.5pt; }
+    .learner-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; margin: 12px 0; border: 1px solid #94a3b8; }
+    .learner-field { border-right: 1px solid #cbd5e1; padding: 5px 7px; background: #f8fafc; line-height: 1.15; }
+    .learner-field:nth-child(4n) { border-right: 0; }
+    .learner-field label { display: inline; margin-right: 4px; color: #64748b; font-size: 6.5pt; font-weight: 700; text-transform: uppercase; }
+    .learner-field label::after { content: ':'; }
+    .report-section { margin-top: 16px; }
+    .report-section h3 { border-left: 4px solid #2f6b9a; background: #eef4f8; padding: 6px 9px; font-size: 10pt; font-weight: 800; margin-bottom: 7px; color: #1e3a5f; }
+    .report-table { width: 100%; border-collapse: collapse; }
+    .report-table { table-layout: fixed; }
+    .report-table col.subject-column { width: 30%; }
+    .report-table col.assessment-column { width: 14%; }
+    .report-table col.score-column { width: 16%; }
+    .report-table col.teacher-column { width: 16%; }
+    .report-table col.comment-column { width: 24%; }
+    .report-table th, .report-table td { border: 1px solid #94a3b8; padding: 6px 7px; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+    .report-table th { background: #dbe7f3; color: #1e3a5f; font-size: 7pt; text-transform: uppercase; }
+    .report-table td { height: 27px; font-size: 8.5pt; }
+    .report-table tbody tr:nth-child(even) { background: #f8fafc; }
+    .report-table td[contenteditable] { display: table-cell !important; min-width: 0; }
+    .interpretation-box { border: 1px solid #94a3b8; padding: 12px; margin-top: 18px; min-height: 68px; }
+    .interpretation-box strong { display: block; color: #1e3a5f; font-size: 7.5pt; text-transform: uppercase; margin-bottom: 7px; }
+    .summary-heading { margin-top: 16px; border-bottom: 2px solid #1e3a5f; padding-bottom: 5px; color: #1e3a5f; font-size: 10pt; font-weight: 800; text-transform: uppercase; }
+    .report-footer { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-top: 20px; padding-top: 12px; border-top: 1px solid #94a3b8; font-size: 7.5pt; color: #475569; }
+    .empty-state { padding: 18px; border: 1px dashed #cbd5e1; color: #64748b; text-align: center; }
+    @media (max-width: 768px) {
+        .main-content { padding-left: 12px; padding-right: 12px; }
+        .report-paper { padding: 26px 20px; }
+        .report-header, .report-footer { display: block; }
+        .report-meta { margin-top: 14px; text-align: left; }
+        .learner-grid { grid-template-columns: repeat(2, 1fr); }
+        .learner-field:nth-child(2n) { border-right: 0; }
+    }
+    @media print {
+        @page { size: A4 portrait; margin: 0; }
+        .sidebar, .top-bar, .editor-toolbar, .filter-panel, .learner-table, .print-actions, .site-loader, .messages, .report-modal-overlay { display: none !important; }
+        #report-list { display: block !important; }
+        .main-content { margin: 0 !important; padding: 0 !important; }
+        .report-paper { width: 210mm; height: 297mm; min-height: 0; max-width: none; margin: 0; padding: 8mm 10mm; background: #fff; border: 0; box-shadow: none; color: #172033; font-family: Arial, Helvetica, sans-serif; font-size: 8pt; overflow: hidden; page-break-after: auto; break-after: auto; page-break-inside: avoid; break-inside: avoid; }
+        .report-header { gap: 18px; padding-bottom: 8px; }
+        .school-logo { width: 42px; height: 42px; }
+        .school-branding { gap: 7px; }
+        .school-name { font-size: 12pt; }
+        .document-title { margin: 7px 0 2px; font-size: 10.5pt; }
+        .report-meta { min-width: 140px; font-size: 7pt; }
+        .learner-grid { margin: 7px 0; }
+        .learner-field { padding: 3px 5px; }
+        .learner-field label { font-size: 5.5pt; }
+        .report-section { margin-top: 9px; }
+        .report-section h3 { padding: 4px 7px; font-size: 8pt; margin-bottom: 4px; }
+        .report-table th, .report-table td { padding: 3px 4px; }
+        .report-table th { font-size: 6pt; }
+        .report-table td { height: 19px; font-size: 7pt; }
+        .interpretation-box { padding: 7px; margin-top: 9px; min-height: 42px; }
+        .interpretation-box strong { font-size: 6pt; margin-bottom: 4px; }
+        .summary-heading { margin-top: 9px; padding-bottom: 3px; font-size: 8pt; }
+        .report-footer { gap: 10px; margin-top: 10px; padding-top: 7px; font-size: 6.5pt; }
+        .report-paper.print-selected { page-break-after: always; break-after: page; }
+        .report-paper.print-last { page-break-after: auto; break-after: auto; }
+        .report-paper:not(.print-selected) { display: none !important; }
+        [contenteditable].editable-field { outline: 0 !important; background: transparent !important; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="editor-toolbar no-print">
+    <div><strong>Academic form workspace</strong><div class="text-muted small">Click any blue-highlighted field to edit it. Submitted comments are loaded into each learner's form.</div></div>
+</div>
+
+<div class="filter-panel no-print">
+    <div class="row g-3 align-items-end">
+        <div class="col-md-4"><label class="form-label" for="filter-name">Learner</label><input id="filter-name" type="text" class="form-control" placeholder="Search learner name"></div>
+        <div class="col-md-4"><label class="form-label" for="filter-class">Class / Grade</label><select id="filter-class" class="form-select"><option value="">All classes / grades</option>{% for class_name in class_options %}<option value="{{ class_name }}">{{ class_name }}</option>{% endfor %}</select></div>
+        <div class="col-md-4"><label class="form-label" for="filter-pathway">Pathway</label><select id="filter-pathway" class="form-select"><option value="">All pathways</option>{% for pathway in pathway_options %}<option value="{{ pathway }}">{{ pathway }}</option>{% endfor %}</select></div>
+    </div>
+</div>
+
+<div class="table-responsive learner-table no-print">
+    <table class="table table-hover mb-0">
+        <thead><tr><th class="select-column"><input type="checkbox" id="select-all" aria-label="Select all learners"></th><th>Name</th><th>Grade / Class</th><th>Pathway</th><th>Submitted Subjects</th><th>Action</th></tr></thead>
+        <tbody>
+        {% for row in student_rows %}
+        <tr class="learner-index-row" data-name="{{ row.student.get_full_name|lower }}" data-class="{{ row.class_name|lower }}" data-pathway="{{ row.pathway|lower }}">
+            <td class="select-column"><input type="checkbox" class="learner-checkbox" value="{{ row.student.id }}" aria-label="Select {{ row.student.get_full_name }}"></td>
+            <td><strong>{{ row.student.get_full_name }}</strong><div class="small text-muted">{{ row.student.admission_number|default:'Admission not set' }}</div></td>
+            <td>{{ row.class_name }}</td>
+            <td>{{ row.pathway }}</td>
+            <td>{{ row.subject_count }}</td>
+            <td><button type="button" class="btn btn-sm btn-primary view-report-btn" data-report-id="report-{{ row.student.id }}"><i class="fas fa-eye me-1"></i>View</button></td>
+        </tr>
+        {% empty %}<tr><td colspan="6" class="text-center text-muted py-4">No students available for academic forms.</td></tr>{% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<div class="print-actions no-print">
+    <span class="text-muted small" id="selection-count">0 learners selected</span>
+    <div class="print-action-buttons">
+        <a href="{% url 'hod_careers' %}" class="btn btn-outline-secondary"><i class="fas fa-arrow-left me-2"></i>Back</a>
+        <button type="button" class="btn btn-primary" id="print-selected"><i class="fas fa-print me-2"></i>Print selected forms</button>
+    </div>
+</div>
+
+<div id="report-list">
+{% for row in student_rows %}
+<article id="report-{{ row.student.id }}" class="report-paper learner-report" hidden data-name="{{ row.student.get_full_name|lower }}" data-class="{{ row.class_name|lower }}" data-pathway="{{ row.pathway|lower }}" data-student-id="{{ row.student.id }}">
+    <header class="report-header">
+        <div>
+            <div class="school-branding">
+                {% if school_logo_url %}<img class="school-logo" src="{{ school_logo_url }}" alt="School logo">{% endif %}
+                <div><div class="school-name editable-field" contenteditable="true" spellcheck="true">{{ school_name|default:'School Name' }}</div><div class="editable-field text-muted" contenteditable="true" spellcheck="true">{{ school_address|default:'School address' }}</div><div class="editable-field text-muted" contenteditable="true" spellcheck="true">{{ school_phone|default:'School phone' }} | {{ school_email|default:'School email' }}{% if school_website %} | {{ school_website }}{% endif %}</div></div>
+            </div>
+            <h1 class="document-title editable-field" contenteditable="true" spellcheck="true">Academic Performance Report</h1>
+            <div class="editable-field text-muted" contenteditable="true" spellcheck="true">Term report and learner progress summary</div>
+        </div>
+        <div class="report-meta"><div><strong>Report date</strong><br><span class="editable-field" contenteditable="true">{% now 'F j, Y' %}</span></div><div class="mt-3"><strong>Prepared by</strong><br><span class="editable-field" contenteditable="true">HOD Academics</span></div></div>
+    </header>
+
+    <section class="learner-grid">
+        <div class="learner-field"><label>Learner name</label><span>{{ row.student.get_full_name }}</span></div>
+        <div class="learner-field"><label>Admission number</label><span>{{ row.student.admission_number|default:'Not set' }}</span></div>
+        <div class="learner-field"><label>Class / grade</label><span>{{ row.class_name }}</span></div>
+        {% if row.pathway %}<div class="learner-field"><label>Pathway</label><span class="editable-field" contenteditable="true" spellcheck="true">{{ row.pathway }}</span></div>{% endif %}
+        <div class="learner-field"><label>Date of birth</label><span>{{ row.student.date_of_birth|date:'d M Y'|default:'Not set' }}</span></div>
+        <div class="learner-field"><label>Gender</label><span>{{ row.student.gender|default:'Not set' }}</span></div>
+        <div class="learner-field"><label>Parent / guardian</label><span>{{ row.student.parent_name|default:'Not set' }}</span></div>
+        <div class="learner-field"><label>Parent contact</label><span>{{ row.student.phone_number|default:'Not set' }}</span></div>
+    </section>
+
+    <section class="report-section">
+        <h3 class="editable-field" contenteditable="true">Learning areas and achievement record</h3>
+        <table class="report-table"><colgroup><col class="subject-column"><col class="assessment-column"><col class="score-column"><col class="teacher-column"><col class="comment-column"></colgroup><thead><tr><th>Learning area / subject</th><th>Assessment</th><th>Achievement / score</th><th>Teacher</th><th>Teacher comment</th></tr></thead><tbody>
+            {% for item in row.report_items %}<tr><td><span class="editable-field" contenteditable="true">{{ item.subject }}</span></td><td><span class="editable-field" contenteditable="true">{{ item.assessment_type }}</span></td><td><span class="editable-field" contenteditable="true">{{ item.score }}</span></td><td><span>{{ item.teacher }}</span></td><td><span class="editable-field" contenteditable="true" spellcheck="true">{{ item.remarks }}</span></td></tr>{% endfor %}
+        </tbody></table>
+    </section>
+
+    <section class="report-section learner-summary"><div class="summary-heading">Overall achievement and recommendations</div><div class="learner-field"><label>Overall average</label><span>{{ row.average_score|default:'N/A' }}{% if row.average_score is not None %}%{% endif %}</span></div><div class="interpretation-box"><strong>Teacher / HOD interpretation and recommendations</strong><div class="editable-field" contenteditable="true" spellcheck="true">Add the learner's overall comment, competency observation, recommendation, attendance note, or any other report detail here.</div></div></section>
+    <footer class="report-footer"><span class="editable-field" contenteditable="true">Class teacher: ____________________</span><span class="editable-field" contenteditable="true">HOD / school stamp: ____________________</span><span class="editable-field" contenteditable="true">Parent / guardian: ____________________</span></footer>
+</article>
+{% empty %}<div class="empty-state">No students available for academic forms.</div>{% endfor %}
+</div>
+
+<div class="report-modal-overlay" id="report-modal" role="dialog" aria-modal="true" aria-hidden="true">
+    <div class="report-modal">
+        <div class="report-modal-header no-print"><strong>Learner academic form</strong><button type="button" class="btn btn-sm btn-outline-secondary" id="close-report-modal" aria-label="Close"><i class="fas fa-times"></i></button></div>
+        <div class="report-modal-body" id="report-modal-body"></div>
+    </div>
+</div>
+
+<script>
+function filterReports() {
+    const name = document.getElementById('filter-name').value.toLowerCase().trim();
+    const className = document.getElementById('filter-class').value.toLowerCase();
+    const pathway = document.getElementById('filter-pathway').value.toLowerCase();
+    document.querySelectorAll('.learner-index-row').forEach(function (row) {
+        row.hidden = !(!name || row.dataset.name.includes(name)) || !!className && row.dataset.class !== className || !!pathway && row.dataset.pathway !== pathway;
+    });
+}
+
+document.addEventListener('DOMContentLoaded', function () {
+    ['filter-name', 'filter-class', 'filter-pathway'].forEach(function (id) {
+        document.getElementById(id).addEventListener('input', filterReports);
+        document.getElementById(id).addEventListener('change', filterReports);
+    });
+    document.querySelectorAll('.view-report-btn').forEach(function (button) {
+        button.addEventListener('click', function () {
+            const report = document.getElementById(button.dataset.reportId);
+            const modal = document.getElementById('report-modal');
+            const body = document.getElementById('report-modal-body');
+            if (!report || !modal || !body) return;
+            body.appendChild(report);
+            report.hidden = false;
+            modal.classList.add('show');
+            modal.setAttribute('aria-hidden', 'false');
+        });
+    });
+    const modal = document.getElementById('report-modal');
+    const modalBody = document.getElementById('report-modal-body');
+    function closeReportModal() {
+        const report = modalBody.querySelector('.learner-report');
+        if (report) {
+            report.hidden = true;
+            document.getElementById('report-list').appendChild(report);
+        }
+        modal.classList.remove('show');
+        modal.setAttribute('aria-hidden', 'true');
+    }
+    document.getElementById('close-report-modal').addEventListener('click', closeReportModal);
+    modal.addEventListener('click', function (event) { if (event.target === modal) closeReportModal(); });
+
+    const checkboxes = document.querySelectorAll('.learner-checkbox');
+    const selectionCount = document.getElementById('selection-count');
+    function updateSelectionCount() {
+        const count = document.querySelectorAll('.learner-checkbox:checked').length;
+        selectionCount.textContent = count + (count === 1 ? ' learner selected' : ' learners selected');
+    }
+    checkboxes.forEach(function (checkbox) { checkbox.addEventListener('change', updateSelectionCount); });
+    document.getElementById('select-all').addEventListener('change', function (event) {
+        checkboxes.forEach(function (checkbox) { checkbox.checked = event.target.checked; });
+        updateSelectionCount();
+    });
+    document.getElementById('print-selected').addEventListener('click', function () {
+        const selectedIds = Array.from(document.querySelectorAll('.learner-checkbox:checked')).map(function (checkbox) { return checkbox.value; });
+        if (!selectedIds.length) return;
+        if (modal.classList.contains('show')) closeReportModal();
+        const selectedReports = Array.from(document.querySelectorAll('.learner-report')).filter(function (report) { return selectedIds.includes(report.dataset.studentId); });
+        selectedReports.forEach(function (report, index) {
+            report.classList.add('print-selected');
+            report.classList.toggle('print-last', index === selectedReports.length - 1);
+            report.hidden = false;
+        });
+        window.print();
+    });
+    window.addEventListener('afterprint', function () {
+        document.querySelectorAll('.learner-report').forEach(function (report) { report.classList.remove('print-selected', 'print-last'); report.hidden = true; });
+    });
+});
+</script>
+{% endblock %}

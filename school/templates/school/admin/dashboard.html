@@ -1,0 +1,346 @@
+{% extends "school/admin/base.html" %}
+{% block title %}Dashboard{% endblock %}
+
+{% block extra_css %}
+<style>
+    .chart-container {
+        position: relative;
+        height: 300px;
+        margin-bottom: 20px;
+    }
+
+    .recent-item {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 15px;
+        border-bottom: 1px solid #f3f4f6;
+    }
+
+    .recent-item:last-child {
+        border-bottom: none;
+    }
+
+    .recent-item-title {
+        font-weight: 600;
+        color: var(--dark);
+    }
+
+    .recent-item-desc {
+        font-size: 13px;
+        color: #999;
+        margin-top: 5px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1><i class="fas fa-chart-line"></i> Dashboard</h1>
+    <p>Welcome back! Here's an overview of your system.</p>
+</div>
+
+<!-- Statistics Cards -->
+<div class="stats-grid">
+    <div class="stat-card primary">
+        <div class="stat-card-icon">
+            <i class="fas fa-school"></i>
+        </div>
+        <div class="stat-card-label">Total Schools</div>
+        <div class="stat-card-value">{{ total_schools }}</div>
+        <div class="stat-card-change">
+            <i class="fas fa-arrow-up"></i> {{ active_schools }} Active
+        </div>
+    </div>
+
+    <div class="stat-card info">
+        <div class="stat-card-icon">
+            <i class="fas fa-users"></i>
+        </div>
+        <div class="stat-card-label">Total Users</div>
+        <div class="stat-card-value">{{ total_users }}</div>
+        <div class="stat-card-change">
+            <i class="fas fa-arrow-up"></i> Active Users
+        </div>
+    </div>
+
+    <div class="stat-card success">
+        <div class="stat-card-icon">
+            <i class="fas fa-credit-card"></i>
+        </div>
+        <div class="stat-card-label">Total Revenue</div>
+        <div class="stat-card-value">KSh {{ total_revenue|floatformat:0 }}</div>
+        <div class="stat-card-change">
+            <i class="fas fa-arrow-up"></i> Last 30 days
+        </div>
+    </div>
+
+    <div class="stat-card warning">
+        <div class="stat-card-icon">
+            <i class="fas fa-file-invoice"></i>
+        </div>
+        <div class="stat-card-label">Pending Payments</div>
+        <div class="stat-card-value">{{ pending_payments }}</div>
+        <div class="stat-card-change">
+            <i class="fas fa-arrow-right"></i> {{ total_invoices }} Total Invoices
+        </div>
+    </div>
+</div>
+
+<!-- Charts and Content -->
+<div class="row">
+    <!-- Payment Chart -->
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="fas fa-chart-area"></i> Revenue Trend (Last 30 Days)</h5>
+            </div>
+            <div class="card-body">
+                <div class="chart-container">
+                    <canvas id="revenueChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- User Distribution -->
+    <div class="col-lg-4">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="fas fa-chart-pie"></i> User Distribution</h5>
+            </div>
+            <div class="card-body">
+                <div class="chart-container">
+                    <canvas id="userChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Activity -->
+<div class="row">
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="fas fa-history"></i> Recent Payments</h5>
+            </div>
+            <div class="card-body" style="padding: 0;">
+                {% if recent_payments %}
+                    {% for payment in recent_payments %}
+                    <div class="recent-item">
+                        <div>
+                            <div class="recent-item-title">{{ payment.payer_name }}</div>
+                            <div class="recent-item-desc">
+                                KSh {{ payment.amount }} - {{ payment.payment_method|title }}
+                            </div>
+                        </div>
+                        <div>
+                            <span class="badge bg-success">Completed</span>
+                        </div>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <div class="recent-item">
+                        <p class="text-muted mb-0">No recent payments</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="fas fa-user-plus"></i> Recent Users</h5>
+            </div>
+            <div class="card-body" style="padding: 0;">
+                {% if recent_users %}
+                    {% for user in recent_users %}
+                    <div class="recent-item">
+                        <div>
+                            <div class="recent-item-title">{{ user.get_full_name|default:user.username }}</div>
+                            <div class="recent-item-desc">
+                                {{ user.get_role_display }} - {{ user.email }}
+                            </div>
+                        </div>
+                        <div>
+                            {% if user.is_active %}
+                                <span class="badge bg-success">Active</span>
+                            {% else %}
+                                <span class="badge bg-danger">Inactive</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <div class="recent-item">
+                        <p class="text-muted mb-0">No recent users</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Quick Actions -->
+<div class="card">
+    <div class="card-header">
+        <h5><i class="fas fa-lightning-bolt"></i> Quick Actions</h5>
+    </div>
+    <div class="card-body">
+        <div class="row">
+            <div class="col-6 col-md-3 mb-3">
+                <a href="{% url 'admin_manage_schools' %}" class="btn btn-outline-primary w-100">
+                    <i class="fas fa-plus"></i> Manage Schools
+                </a>
+            </div>
+            <div class="col-6 col-md-3 mb-3">
+                <a href="{% url 'admin_manage_users' %}" class="btn btn-outline-primary w-100">
+                    <i class="fas fa-user-plus"></i> Manage Users
+                </a>
+            </div>
+            <div class="col-6 col-md-3 mb-3">
+                <a href="{% url 'admin_manage_payments' %}" class="btn btn-outline-primary w-100">
+                    <i class="fas fa-file-invoice"></i> View Payments
+                </a>
+            </div>
+            <div class="col-6 col-md-3 mb-3">
+                <a href="{% url 'admin_reports' %}" class="btn btn-outline-primary w-100">
+                    <i class="fas fa-file-chart-line"></i> View Reports
+                </a>
+            </div>
+            <div class="col-6 col-md-3 mb-3">
+                <a href="{% url 'superadmin_sms_hub' %}" class="btn btn-outline-success w-100">
+                    <i class="fas fa-sms"></i> SMS Management
+                </a>
+            </div>
+            <div class="col-6 col-md-3 mb-3">
+                <a href="{% url 'sms_wallet_recharge_requests' %}" class="btn btn-outline-info w-100">
+                    <i class="fas fa-credit-card"></i> Recharge Requests
+                </a>
+            </div>
+            <div class="col-6 col-md-3 mb-3">
+                <a href="{% url 'manage_packages' %}" class="btn btn-outline-secondary w-100">
+                    <i class="fas fa-box-open"></i> Manage Packages
+                </a>
+            </div>
+            <div class="col-6 col-md-3 mb-3">
+                <a href="{% url 'superadmin_activation_codes' %}" class="btn btn-outline-secondary w-100">
+                    <i class="fas fa-key"></i> Activation Codes
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Revenue Chart
+    const revenueCtx = document.getElementById('revenueChart').getContext('2d');
+    new Chart(revenueCtx, {
+        type: 'line',
+        data: {
+            labels: [{% for data in payment_data %}'{{ data.date }}'{{ not forloop.last|yesno:"," }}{% endfor %}],
+            datasets: [{
+                label: 'Revenue (KSh)',
+                data: [{% for data in payment_data %}{{ data.amount|default:0 }}{{ not forloop.last|yesno:"," }}{% endfor %}],
+                borderColor: '#2563eb',
+                backgroundColor: 'rgba(37, 99, 235, 0.1)',
+                tension: 0.4,
+                fill: true,
+                pointBackgroundColor: '#2563eb',
+                pointBorderColor: '#fff',
+                pointBorderWidth: 2,
+                pointRadius: 5,
+                pointHoverRadius: 7
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    display: true,
+                    labels: {
+                        usePointStyle: true,
+                        padding: 15,
+                        font: {
+                            size: 12,
+                            weight: '600'
+                        }
+                    }
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    grid: {
+                        color: '#f3f4f6',
+                        drawBorder: false
+                    },
+                    ticks: {
+                        callback: function(value) {
+                            return 'KSh ' + value.toLocaleString();
+                        },
+                        font: {
+                            size: 12
+                        }
+                    }
+                },
+                x: {
+                    grid: {
+                        display: false,
+                        drawBorder: false
+                    },
+                    ticks: {
+                        font: {
+                            size: 12
+                        }
+                    }
+                }
+            }
+        }
+    });
+
+    // User Distribution Chart
+    const userCtx = document.getElementById('userChart').getContext('2d');
+    new Chart(userCtx, {
+        type: 'doughnut',
+        data: {
+            labels: [{% for dist in user_distribution %}'{{ dist.role|upper }}'{{ not forloop.last|yesno:"," }}{% endfor %}],
+            datasets: [{
+                data: [{% for dist in user_distribution %}{{ dist.count }}{{ not forloop.last|yesno:"," }}{% endfor %}],
+                backgroundColor: [
+                    '#2563eb',
+                    '#10b981',
+                    '#f59e0b',
+                    '#ef4444',
+                    '#06b6d4',
+                    '#8b5cf6'
+                ],
+                borderColor: '#fff',
+                borderWidth: 2
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: 'bottom',
+                    labels: {
+                        usePointStyle: true,
+                        padding: 15,
+                        font: {
+                            size: 12,
+                            weight: '600'
+                        }
+                    }
+                }
+            }
+        }
+    });
+</script>
+{% endblock %}

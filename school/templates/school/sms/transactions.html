@@ -1,0 +1,10 @@
+{% extends 'base.html' %}
+{% block title %}SMS Transactions{% endblock %}
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4"><div><h2>SMS Transactions</h2><p class="text-muted mb-0">Every wallet recharge for your school.</p></div><a href="{% url 'admin_sms_hub' %}" class="btn btn-outline-primary">Back to SMS Hub</a></div>
+    <div class="card shadow-sm"><div class="table-responsive"><table class="table table-hover align-middle mb-0"><thead class="table-light"><tr><th>Date</th><th>Time</th><th>Amount</th><th>SMS Received</th><th>Rate at Purchase</th><th>Payment Method</th><th>Status</th><th>Transaction</th></tr></thead><tbody>
+    {% for transaction in transactions %}<tr><td>{{ transaction.created_at|date:'M d, Y' }}</td><td>{{ transaction.created_at|date:'H:i:s' }}</td><td>KES {{ transaction.amount|floatformat:2 }}</td><td>{{ transaction.sms_credits }}</td><td>KES {{ transaction.rate_per_sms|floatformat:4 }}</td><td>{{ transaction.get_payment_method_display }}</td><td><span class="badge {% if transaction.status == 'completed' %}bg-success{% elif transaction.status == 'failed' %}bg-danger{% elif transaction.status == 'pending' %}bg-warning text-dark{% else %}bg-secondary{% endif %}">{{ transaction.get_status_display }}</span></td><td><code>{{ transaction.transaction_id }}</code></td></tr>{% empty %}<tr><td colspan="8" class="text-center text-muted py-5">No SMS transactions yet.</td></tr>{% endfor %}
+    </tbody></table></div></div>
+</div>
+{% endblock %}

@@ -1,0 +1,165 @@
+{% extends 'base.html' %}
+{% block title %}Registered Schools{% endblock %}
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <div>
+                <h3>Registered Schools</h3>
+                <p class="text-muted">View and the schools you registered.</p>
+            </div>
+            <a href="{% url 'register_school' %}" class="btn btn-primary">Register New School</a>
+        </div>
+        <div class="card p-3">
+            <form id="superadminSchoolFiltersForm" method="get" class="row gx-3 gy-3 mb-4">
+                <div class="col-md-2">
+                    <label class="form-label" style="font-size: 13px; font-weight: 600;">Status</label>
+                    <select name="status" class="form-select">
+                        <option value="all" {% if status == 'all' %}selected{% endif %}>All</option>
+                        <option value="active" {% if status == 'active' %}selected{% endif %}>Active</option>
+                        <option value="inactive" {% if status == 'inactive' %}selected{% endif %}>Inactive</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label" style="font-size: 13px; font-weight: 600;">Package</label>
+                    <input type="text" name="package" class="form-control" value="{{ package_filter|default:'' }}" placeholder="Filter by package">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label" style="font-size: 13px; font-weight: 600;">Address</label>
+                    <input type="text" name="address" class="form-control" value="{{ address_filter|default:'' }}" placeholder="Filter by address">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label" style="font-size: 13px; font-weight: 600;">Search</label>
+                    <input type="text" name="q" class="form-control" value="{{ query }}" placeholder="Name, email or phone">
+                </div>
+                {% if status or package_filter or address_filter or query %}
+                <div class="col-md-1" style="display: flex; align-items: flex-end;">
+                    <a href="{% url 'admin_panel_school_list' %}" class="btn btn-outline-secondary btn-sm"><i class="fas fa-times"></i></a>
+                </div>
+                {% endif %}
+            </form>
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>Logo</th>
+                            <th>Name</th>
+                            <th>Email</th>
+                            <th>Phone</th>
+                            <th>Package</th>
+                            <th>Package Expiry</th>
+                            <th>Status</th>
+                            <th>Created</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for school in schools %}
+                            <tr>
+                                <td style="width: 80px;">
+                                    {% if school.logo %}
+                                        <img src="{{ school.logo.url }}" alt="{{ school.name }} logo" style="max-width: 60px; max-height: 60px; border-radius: 8px; object-fit: contain;">
+                                    {% elif school.logo_url %}
+                                        <img src="{{ school.logo_url }}" alt="{{ school.name }} logo" style="max-width: 60px; max-height: 60px; border-radius: 8px; object-fit: contain;">
+                                    {% else %}
+                                        <div style="width:60px; height:60px; border-radius:8px; background:#f1f5f9; display:flex; align-items:center; justify-content:center; color:#6b7280; font-size:0.8rem;">Logo</div>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <strong>{{ school.name }}</strong><br>
+                                    <small class="text-muted">{{ school.address|default:'-' }}</small>
+                                </td>
+                                <td>{{ school.email }}</td>
+                                <td>{{ school.phone }}</td>
+                                <td>
+                                    {% with latest_sub=school.subscriptions.all|first %}
+                                        {% if latest_sub %}
+                                            <span class="badge bg-primary">{{ latest_sub.package.name }}</span>
+                                        {% else %}
+                                            <span class="badge bg-secondary">No Package</span>
+                                        {% endif %}
+                                    {% endwith %}
+                                </td>
+                                <td>
+                                    {% with latest_sub=school.subscriptions.all|first %}
+                                        {% if latest_sub %}
+                                            {% if latest_sub.is_expired %}
+                                                <span style="color: red; font-weight: bold;">EXPIRED</span><br>
+                                                <small class="text-muted">{{ latest_sub.end_date|date:'M d, Y' }}</small>
+                                            {% else %}
+                                                {{ latest_sub.end_date|date:'M d, Y' }}<br>
+                                                <small class="text-muted">{{ latest_sub.end_date|timeuntil }} remaining</small>
+                                            {% endif %}
+                                        {% else %}
+                                            <span class="text-muted">-</span>
+                                        {% endif %}
+                                    {% endwith %}
+                                </td>
+                                <td>
+                                    {% if school.is_active %}
+                                        <span class="badge bg-success">Active</span>
+                                    {% else %}
+                                        <span class="badge bg-danger">Inactive</span>
+                                    {% endif %}
+                                </td>
+                                <td>{{ school.created_at|date:'Y-m-d' }}</td>
+                                <td>
+                                    <a href="{% url 'superadmin_school_detail' school.id %}" class="btn btn-sm btn-outline-secondary">Open</a>
+                                    {% if school.is_active %}
+                                        <form method="post" action="{% url 'suspend_school' school.id %}" style="display:inline-block; margin:0 4px;">
+                                            {% csrf_token %}
+                                            <button type="submit" class="btn btn-sm btn-outline-warning">Suspend</button>
+                                        </form>
+                                    {% else %}
+                                        <form method="post" action="{% url 'unsuspend_school' school.id %}" style="display:inline-block; margin:0 4px;">
+                                            {% csrf_token %}
+                                            <button type="submit" class="btn btn-sm btn-outline-success">Reactivate</button>
+                                        </form>
+                                    {% endif %}
+                                    <a href="{% url 'delete_school_confirm' school.id %}" class="btn btn-sm btn-outline-danger">Delete</a>
+                                </td>
+                            </tr>
+                        {% empty %}
+                            <tr><td colspan="8" class="text-center">No schools found.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Auto-filtering for superadmin schools
+document.addEventListener('DOMContentLoaded', function() {
+    const filterForm = document.getElementById('superadminSchoolFiltersForm');
+    if (filterForm) {
+        const filterInputs = filterForm.querySelectorAll('input, select');
+        
+        filterInputs.forEach(function(input) {
+            input.addEventListener('change', function() {
+                if (input.type === 'text') {
+                    clearTimeout(input.filterTimeout);
+                    input.filterTimeout = setTimeout(function() {
+                        filterForm.submit();
+                    }, 500);
+                } else {
+                    filterForm.submit();
+                }
+            });
+            
+            if (input.type === 'text') {
+                input.addEventListener('input', function() {
+                    clearTimeout(input.filterTimeout);
+                    input.filterTimeout = setTimeout(function() {
+                        filterForm.submit();
+                    }, 500);
+                });
+            }
+        });
+    }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,55 @@
+{% extends 'base.html' %}
+{% block title %}Send Notification{% endblock %}
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="card p-4">
+            <h3>Send Notification to School</h3>
+            <p class="text-muted">Send a notification message to an active school.</p>
+            <form method="post" class="mt-4">
+                {% csrf_token %}
+                <div class="row gx-3 gy-3">
+                    <div class="col-md-12">
+                        <label class="form-label">Select School</label>
+                        <select name="school_id" class="form-select" required>
+                            <option value="">-- Choose a school --</option>
+                            {% for school in schools %}
+                                <option value="{{ school.id }}">{{ school.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-12">
+                        <label class="form-label">Receiver</label>
+                        <select name="receiver_group" class="form-select" required>
+                            <option value="school_admins">School Administrators</option>
+                            <option value="all_users">All Users</option>
+                            <option value="teachers">Teachers</option>
+                            <option value="students">Students</option>
+                            <option value="accounts_clerks">Accounts Clerks</option>
+                        </select>
+                    </div>
+                    <div class="col-md-12">
+                        <label class="form-label">Subject</label>
+                        <input type="text" name="subject" class="form-control" placeholder="Notification subject" required>
+                    </div>
+                    <div class="col-md-12">
+                        <label class="form-label">Message</label>
+                        <textarea name="message_body" class="form-control" rows="6" placeholder="Write your notification message here..." required></textarea>
+                    </div>
+                    <div class="col-md-12">
+                        <label class="form-label">Delivery Method</label>
+                        <select name="delivery_method" class="form-select">
+                            <option value="email">Email</option>
+                            <option value="sms">SMS</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="mt-4">
+                    <button type="submit" class="btn btn-primary">Send Notification</button>
+                    <a href="{% url 'superadmin_dashboard' %}" class="btn btn-outline-secondary ms-2">Back to Dashboard</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,275 @@
+{% extends 'base.html' %}
+
+{% block title %}School Structure{% endblock %}
+{% block page_title %}School Structure Management{% endblock %}
+{% block page_subtitle %}Set up the classes, pathways, subjects, and departments used across your school{% endblock %}
+
+{% block sidebar %}
+    <a href="{% url 'dashboard' %}" class="menu-item">
+        <i class="fas fa-chart-line"></i>
+        <span>Dashboard Overview</span>
+    </a>
+    {% if request.user.role in 'site_admin,school_admin' %}
+    <a href="{% url 'user_management' %}" class="menu-item">
+        <i class="fas fa-users"></i>
+        <span>User Management</span>
+    </a>
+    <a href="{% url 'register_user_select' %}" class="menu-item">
+        <i class="fas fa-user-plus"></i>
+        <span>Create Account</span>
+    </a>
+    <a href="{% url 'system_settings' %}" class="menu-item">
+        <i class="fas fa-cog"></i>
+        <span>System Settings</span>
+    </a>
+    <a href="{% url 'fee_management' %}" class="menu-item">
+        <i class="fas fa-money-bill"></i>
+        <span>Fee Management</span>
+    </a>
+    <a href="{% url 'registration_requirements' %}" class="menu-item">
+        <i class="fas fa-clipboard-list"></i>
+        <span>Requirements</span>
+    </a>
+    <a href="{% url 'school_admin_subscription' %}" class="menu-item">
+        <i class="fas fa-file-invoice-dollar"></i>
+        <span>Subscription</span>
+    </a>
+    {% endif %}
+{% endblock %}
+
+{% block content %}
+<div class="structure-page">
+    <div class="structure-hero">
+        <div>
+            <span class="eyebrow"><i class="fas fa-sliders"></i> School configuration</span>
+            <h3>Build your academic structure</h3>
+            <p>Register each option once. These records will appear in student and teacher registration, attendance, and academic workflows.</p>
+        </div>
+        <div class="hero-icon"><i class="fas fa-sitemap"></i></div>
+    </div>
+
+    {% if request.user.role == 'school_admin' and school_settings.school %}
+    <section class="theme-panel">
+        <div>
+            <span class="eyebrow">School identity</span>
+            <h4>Dress your workspace in school colours</h4>
+            <p>Choose the visual language that feels like your uniform, classrooms, and campus. This choice belongs only to {{ school_settings.school_name }}.</p>
+        </div>
+        <form method="post" class="theme-options">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="save_theme">
+            <details class="theme-option">
+                <summary><span class="swatches"><i style="background:{{ school_settings.primary_color }}"></i></span><strong>Main school colour</strong><small>Used for navigation and primary actions</small></summary>
+                <div class="color-scroll-list">
+                <select name="primary_color" class="color-dropdown" size="7" aria-label="Main school colour">
+                    <option value="#244A86" {% if school_settings.primary_color == '#244A86' %}selected{% endif %}>Blue - Heritage default</option>
+                    <option value="#176B58" {% if school_settings.primary_color == '#176B58' %}selected{% endif %}>Green - Garden</option>
+                    <option value="#000000" {% if school_settings.primary_color == '#000000' %}selected{% endif %}>Black - Formal</option>
+                    <option value="#7A1F2B" {% if school_settings.primary_color == '#7A1F2B' %}selected{% endif %}>Maroon - Distinctive</option>
+                    <option value="#6B4F2A" {% if school_settings.primary_color == '#6B4F2A' %}selected{% endif %}>Brown - Earth</option>
+                    <option value="#6D28D9" {% if school_settings.primary_color == '#6D28D9' %}selected{% endif %}>Violet - Creative</option>
+                    <option value="#FFFFFF" {% if school_settings.primary_color == '#FFFFFF' %}selected{% endif %}>White - Light</option>
+                </select>
+                </div>
+            </details>
+            <details class="theme-option">
+                <summary><span class="swatches"><i style="background:{{ school_settings.accent_color }}"></i></span><strong>Accent colour</strong><small>Used for highlights and supporting details</small></summary>
+                <div class="color-scroll-list">
+                <select name="accent_color" class="color-dropdown" size="7" aria-label="Accent colour">
+                    <option value="#D6A928" {% if school_settings.accent_color == '#D6A928' %}selected{% endif %}>Gold - Heritage default</option>
+                    <option value="#E56B4F" {% if school_settings.accent_color == '#E56B4F' %}selected{% endif %}>Coral - Garden</option>
+                    <option value="#FFFFFF" {% if school_settings.accent_color == '#FFFFFF' %}selected{% endif %}>White - Clean</option>
+                    <option value="#000000" {% if school_settings.accent_color == '#000000' %}selected{% endif %}>Black - Formal</option>
+                    <option value="#F59E0B" {% if school_settings.accent_color == '#F59E0B' %}selected{% endif %}>Amber - Bright</option>
+                    <option value="#0EA5A4" {% if school_settings.accent_color == '#0EA5A4' %}selected{% endif %}>Teal - Fresh</option>
+                    <option value="#F1F5F9" {% if school_settings.accent_color == '#F1F5F9' %}selected{% endif %}>Silver - Soft</option>
+                </select>
+                </div>
+            </details>
+            <input type="hidden" name="school_theme" value="heritage">
+            <div class="theme-actions">
+                <button type="submit" class="btn btn-primary theme-save"><i class="fas fa-palette"></i> Apply school theme</button>
+                <button type="submit" name="reset_theme" value="1" class="btn btn-outline-secondary theme-reset"><i class="fas fa-rotate-left"></i> Restore defaults</button>
+            </div>
+        </form>
+    </section>
+    {% endif %}
+
+            <div class="structure-grid setup-grid">
+                <div class="structure-card">
+                    <h6>Register Class</h6>
+                    <form method="post">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="add_class">
+                        <div class="mb-3">
+                            <label class="form-label">Class Name <span style="color: red;">*</span></label>
+                            <input list="class_list" name="class_name" class="form-control" placeholder="Type or select a class" required>
+                            <datalist id="class_list">
+                                {% for option in default_class_names %}
+                                    <option value="{{ option }}">{{ option }}</option>
+                                {% endfor %}
+                                {% for class_item in school_classes %}
+                                    <option value="{{ class_item.name }}">{{ class_item.name }}</option>
+                                {% endfor %}
+                            </datalist>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Stream Name</label>
+                            <input type="text" name="stream_name" class="form-control" placeholder="Optional stream name">
+                        </div>
+                        <button type="submit" class="btn btn-primary">Add Class</button>
+                    </form>
+                </div>
+
+                <div class="structure-card">
+                    <h6>Register Department</h6>
+                    <form method="post">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="add_department">
+                        <div class="mb-3">
+                            <label class="form-label">Department Name</label>
+                            <input type="text" name="department_name" class="form-control" placeholder="e.g. Mathematics">
+                        </div>
+                        <button type="submit" class="btn btn-primary">Add Department</button>
+                    </form>
+                </div>
+                <div class="structure-card">
+                    <h6>Register Pathway</h6>
+                    <form method="post">{% csrf_token %}<input type="hidden" name="action" value="add_pathway"><div class="mb-3"><label class="form-label">Pathway Name</label><input type="text" name="pathway_name" class="form-control" placeholder="e.g. STEM or Arts" required></div><button type="submit" class="btn btn-primary">Add Pathway</button></form>
+                </div>
+                <div class="structure-card accent-card">
+                    <div class="card-kicker"><i class="fas fa-book-open"></i> Academics</div>
+                    <h6>Register Subject</h6>
+                    <form method="post">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="add_subject">
+                        <div class="mb-3"><label class="form-label">Subject Name</label><input type="text" name="subject_name" class="form-control" placeholder="e.g. Mathematics" required></div>
+                        <button type="submit" class="btn btn-primary"><i class="fas fa-plus me-1"></i> Add Subject</button>
+                    </form>
+                </div>
+            </div>
+
+            <div class="section-heading"><div><span class="eyebrow">Your catalogue</span><h5>Registered resources</h5></div><span class="section-note">{{ school_classes|length }} classes &middot; {{ subjects|length }} subjects</span></div>
+            <div class="structure-grid resource-grid">
+                <div class="structure-card">
+                    <div class="resource-heading"><h6><i class="fas fa-book-open"></i> Subjects</h6><span class="count-badge">{{ subjects|length }}</span></div>
+                    <div class="resource-list">{% for subject in subjects %}<div class="resource-row"><span>{{ subject.name }}</span><form method="post" onsubmit="return confirm('Delete {{ subject.name|escapejs }}? Existing marks for this subject may also be removed.');">{% csrf_token %}<input type="hidden" name="action" value="delete_subject"><input type="hidden" name="subject_id" value="{{ subject.id }}"><button type="submit" class="icon-delete" title="Delete subject" aria-label="Delete {{ subject.name }}"><i class="fas fa-trash"></i></button></form></div>{% empty %}<div class="empty-state">No subjects registered yet.</div>{% endfor %}</div>
+                </div>
+                <div class="structure-card">
+                    <div class="resource-heading"><h6><i class="fas fa-route"></i> Pathways</h6><span class="count-badge">{{ pathways|length }}</span></div>
+                    <ul class="list-group list-group-flush">{% for pathway in pathways %}<li class="list-group-item">{{ pathway.name }}</li>{% empty %}<li class="list-group-item">No pathways registered yet.</li>{% endfor %}</ul>
+                </div>
+                <div class="structure-card">
+                    <div class="resource-heading"><h6><i class="fas fa-building"></i> Departments</h6><span class="count-badge">{{ departments|length }}</span></div>
+                    <ul class="list-group list-group-flush">
+                        {% for department in departments %}
+                            <li class="list-group-item d-flex justify-content-between align-items-center">
+                                <span>{{ department.name }}</span>
+                                <form method="post" style="margin: 0;">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="action" value="delete_department">
+                                    <input type="hidden" name="department_id" value="{{ department.id }}">
+                                    <button type="submit" class="btn btn-sm btn-danger">Delete</button>
+                                </form>
+                            </li>
+                        {% empty %}
+                            <li class="list-group-item">No departments registered yet.</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+                <div class="structure-card">
+                    <div class="resource-heading"><h6><i class="fas fa-layer-group"></i> Streams</h6><span class="count-badge">{{ streams|length }}</span></div>
+                    <ul class="list-group list-group-flush">
+                        {% for stream in streams %}
+                            <li class="list-group-item d-flex justify-content-between align-items-center">
+                                <span>{{ stream.name }} {% if stream.school_class %}&mdash; {{ stream.school_class.name }}{% endif %}</span>
+                                <form method="post" style="margin: 0;">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="action" value="delete_stream">
+                                    <input type="hidden" name="stream_id" value="{{ stream.id }}">
+                                    <button type="submit" class="btn btn-sm btn-danger">Delete</button>
+                                </form>
+                            </li>
+                        {% empty %}
+                            <li class="list-group-item">No streams registered yet.</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+                <div class="structure-card">
+                    <div class="resource-heading"><h6><i class="fas fa-users-rectangle"></i> Classes</h6><span class="count-badge">{{ school_classes|length }}</span></div>
+                    <ul class="list-group list-group-flush">
+                        {% for class_item in school_classes %}
+                            <li class="list-group-item d-flex justify-content-between align-items-center">
+                                <span>
+                                    {{ class_item.name }}
+                                    {% if class_item.department %} &mdash; {{ class_item.department.name }}{% endif %}
+                                </span>
+                                <form method="post" style="margin: 0;">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="action" value="delete_class">
+                                    <input type="hidden" name="class_id" value="{{ class_item.id }}">
+                                    <button type="submit" class="btn btn-sm btn-danger">Delete</button>
+                                </form>
+                            </li>
+                        {% empty %}
+                            <li class="list-group-item">No classes registered yet.</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .structure-page { max-width: 1280px; margin: 0 auto; }
+    .theme-panel { display:grid; grid-template-columns:minmax(240px, .8fr) minmax(420px, 1.6fr); gap:24px; align-items:center; padding:24px 28px; margin-bottom:24px; background:linear-gradient(120deg, #fff, var(--school-soft)); border:1px solid color-mix(in srgb, var(--school-primary) 16%, white); border-radius:18px; box-shadow:0 12px 28px rgba(15,23,42,.07); }
+    .theme-panel h4 { margin:6px 0; color:#172b4d; }
+    .theme-panel p { margin:0; color:#64748b; line-height:1.55; }
+    .theme-options { display:grid; grid-template-columns:1fr 1fr auto; gap:12px; align-items:start; }
+    .theme-option { min-width:0; background:#fff; border:2px solid #e5eaf1; border-radius:12px; transition:.2s ease; }
+    .theme-option:hover, .theme-option[open] { border-color:var(--school-primary); box-shadow:0 8px 18px rgba(15,23,42,.09); }
+    .theme-option summary { display:flex; flex-direction:column; gap:5px; padding:14px; cursor:pointer; list-style:none; }
+    .theme-option summary::-webkit-details-marker { display:none; }
+    .theme-option summary:after { content:'+'; align-self:flex-end; margin-top:-28px; color:#718096; font-weight:700; }
+    .theme-option[open] summary:after { content:'-'; }
+    .theme-option small { color:#718096; font-size:11px; }
+    .swatches { display:flex; gap:5px; margin-bottom:7px; }
+    .swatches i { width:24px; height:10px; border-radius:99px; }
+    .color-scroll-list { max-height:190px; overflow-y:auto; padding:0 8px 8px; }
+    .color-dropdown { width:100%; min-height:176px; border:1px solid #d8e0eb; border-radius:8px; color:#172b4d; background:#fbfdff; }
+    .color-dropdown option { padding:8px; font-weight:600; }
+    .theme-actions { display:flex; flex-direction:column; gap:8px; align-items:stretch; align-self:center; }
+    .theme-save, .theme-reset { white-space:nowrap; }
+    .structure-hero { display:flex; justify-content:space-between; align-items:center; gap:24px; padding:28px 32px; margin-bottom:24px; color:#fff; background:linear-gradient(120deg,#153e75,#247ba0); border-radius:18px; box-shadow:0 14px 30px rgba(21,62,117,.18); }
+    .structure-hero h3 { margin:8px 0 6px; font-size:26px; font-weight:700; }
+    .structure-hero p { max-width:720px; margin:0; color:rgba(255,255,255,.8); }
+    .eyebrow { color:#5b6b83; font-size:11px; font-weight:800; letter-spacing:.1em; text-transform:uppercase; }
+    .structure-hero .eyebrow { color:#bde8f5; }
+    .hero-icon { width:70px; height:70px; display:grid; place-items:center; flex:none; color:#153e75; background:#fff; border-radius:18px; font-size:28px; }
+    .structure-grid { display:grid; gap:18px; }
+    .setup-grid { grid-template-columns:repeat(4,minmax(0,1fr)); }
+    .resource-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .structure-card { min-width:0; padding:22px; background:#fff; border:1px solid #e5eaf1; border-radius:14px; box-shadow:0 8px 22px rgba(15,23,42,.05); }
+    .structure-card h6 { margin:7px 0 18px; color:#172b4d; font-size:16px; font-weight:700; }
+    .card-kicker { color:#247ba0; font-size:12px; font-weight:700; }
+    .accent-card { border-top:3px solid #247ba0; }
+    .section-heading { display:flex; justify-content:space-between; align-items:end; margin:34px 0 14px; }
+    .section-heading h5 { margin:5px 0 0; color:#172b4d; font-size:20px; }
+    .section-note { color:#718096; font-size:13px; }
+    .resource-heading { display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; }
+    .resource-heading h6 { margin:0; }
+    .resource-heading i { margin-right:7px; color:#247ba0; }
+    .count-badge { min-width:28px; padding:4px 8px; color:#247ba0; background:#e7f6fa; border-radius:999px; font-size:12px; font-weight:700; text-align:center; }
+    .resource-list { max-height:300px; overflow:auto; }
+    .resource-row { display:flex; justify-content:space-between; align-items:center; padding:11px 2px; border-bottom:1px solid #edf1f5; color:#334155; font-size:14px; }
+    .resource-row form { margin:0; }
+    .icon-delete { border:0; background:transparent; color:#c24157; padding:5px 7px; border-radius:6px; cursor:pointer; }
+    .icon-delete:hover { background:#fff1f2; color:#9f1239; }
+    .empty-state { padding:18px 2px; color:#94a3b8; font-size:14px; }
+    .list-group-item { padding:11px 2px; border-color:#edf1f5; background:transparent; }
+    @media (max-width:1000px) { .setup-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+    @media (max-width:850px) { .theme-panel { grid-template-columns:1fr; } .theme-options { grid-template-columns:1fr 1fr; } .theme-actions { grid-column:1 / -1; flex-direction:row; } }
+    @media (max-width:650px) { .structure-hero { padding:22px; } .hero-icon { display:none; } .setup-grid,.resource-grid,.theme-options { grid-template-columns:1fr; } .section-heading { align-items:start; flex-direction:column; gap:6px; } .theme-actions { grid-column:auto; flex-direction:column; } }
+</style>
+{% endblock %}

@@ -1,0 +1,219 @@
+{% extends 'base.html' %}
+{% block title %}Send Attendance SMS{% endblock %}
+
+{% block content %}
+<div class="content">
+  <div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <div>
+        <h1 class="page-title mb-1">Attendance Reminder SMS</h1>
+        <p class="text-muted mb-0">Filter learners by class, attendance percentage, term, and session duration.</p>
+      </div>
+      <a href="{% url 'admin_sms_hub' %}" class="btn btn-outline-secondary">Back to SMS Hub</a>
+    </div>
+
+    <div class="card mb-4">
+      <div class="card-body">
+        <form method="get" class="row g-3 align-items-end" id="attendanceFilterForm">
+          <div class="col-md-3">
+            <label class="form-label">Class / Grade</label>
+            <select name="class" class="form-select" id="attendanceClassFilter">
+              <option value="">All classes</option>
+              {% for class_item in classes %}
+                <option value="{{ class_item }}" {% if class_name == class_item %}selected{% endif %}>{{ class_item }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="col-md-2">
+            <label class="form-label">Min %</label>
+            <input type="number" name="min_percentage" value="{{ min_percentage }}" class="form-control" id="attendanceMinPercentage" min="0" max="100" step="0.1" placeholder="e.g. 75">
+          </div>
+          <div class="col-md-2">
+            <label class="form-label">Term</label>
+            <select name="term" class="form-select" id="attendanceTermFilter">
+              {% for term_option in terms %}
+                <option value="{{ term_option }}" {% if term == term_option %}selected{% endif %}>{{ term_option }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="col-md-2">
+            <label class="form-label">Duration</label>
+            <input type="number" name="duration_days" value="{{ duration_days }}" class="form-control" id="attendanceDuration" min="1" placeholder="Sessions">
+          </div>
+          <div class="col-md-3">
+            <label class="form-label">Search</label>
+            <input type="text" name="search" value="{{ search_query }}" class="form-control" id="attendanceSearch" placeholder="Student name or admission">
+          </div>
+          <div class="col-12 d-flex justify-content-end gap-2">
+            <button type="submit" class="btn btn-primary">Filter</button>
+            <a href="{% url 'admin_send_attendance' %}" class="btn btn-outline-secondary">Reset</a>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <form method="post" id="attendanceSmsForm">
+      {% csrf_token %}
+      <div class="table-responsive">
+        <table class="table table-sm table-hover">
+          <thead>
+            <tr>
+              {% if not is_status_view %}<th style="width:36px;"><input type="checkbox" id="selectAll"></th>{% endif %}
+              <th>Name</th>
+              <th>Admission No.</th>
+              <th>Class / Grade</th>
+              <th>Class Teacher</th>
+              <th>Term</th>
+              <th>Attendance %</th>
+              <th>Present / Total</th>
+              <th>Parent Phone</th>
+              {% if is_status_view %}<th>Status</th>{% endif %}
+            </tr>
+          </thead>
+          <tbody>
+            {% for s in students %}
+            <tr>
+              {% if not is_status_view %}<td><input type="checkbox" name="student_ids" value="{{ s.id }}" class="student-checkbox"></td>{% endif %}
+              <td>{{ s.name }}</td>
+              <td>{{ s.admission_number }}</td>
+              <td>{{ s.class_name }}</td>
+              <td>{{ s.class_teacher }}</td>
+              <td>{{ s.term }}</td>
+              <td>{{ s.attendance_percentage|floatformat:2 }}%</td>
+              <td>{{ s.present_sessions }}/{{ s.total_sessions }}</td>
+              <td>{{ s.parent_phone|default:'-' }}</td>
+              {% if is_status_view %}<td><span class="badge {% if s.status == 'completed' %}bg-success{% elif s.status == 'waiting' %}bg-warning text-dark{% else %}bg-danger{% endif %}">{{ s.status_label }}</span></td>{% endif %}
+            </tr>
+            {% empty %}
+            <tr><td colspan="{% if is_status_view %}10{% else %}9{% endif %}" class="text-muted">No learners match the selected filters.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      {% if not is_status_view %}
+      <div class="d-flex justify-content-between align-items-center mt-3">
+        <div class="flex-grow-1 me-3">
+          <label class="form-label">Preview format</label>
+          <input id="previewFormatInput" type="text" name="preview" class="form-control" value="{{ preview_template }}">
+          <small class="text-muted">Use placeholders: {parent_name}, {student_name}, {attendance_percentage}, {present_sessions}, {total_sessions}, {term}, {class_name}, {school_name}, {reply_notice}</small>
+        </div>
+        <div class="text-end d-flex gap-2 align-items-end">
+          <button type="button" class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#attendanceFormatModal">Format</button>
+          <a href="{{ status_url }}" class="btn btn-outline-secondary">Status</a>
+          <a href="{% url 'admin_sms_hub' %}" class="btn btn-outline-secondary">Cancel</a>
+          <button type="submit" class="btn btn-primary">Send</button>
+        </div>
+      </div>
+      {% else %}
+      <div class="d-flex justify-content-end mt-3 gap-2">
+        <a href="{{ send_url }}" class="btn btn-primary">Send</a>
+        <a href="{{ status_url }}" class="btn btn-outline-secondary">Status</a>
+      </div>
+      {% endif %}
+    </form>
+
+  </div>
+</div>
+
+<div class="modal fade" id="attendanceFormatModal" tabindex="-1" aria-labelledby="attendanceFormatModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="attendanceFormatModalLabel">Customize Attendance SMS Format</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Attendance formula</label>
+          <textarea id="attendanceFormulaInput" class="form-control" rows="4">present_sessions / total_sessions * 100</textarea>
+          <small class="text-muted">Use: present_sessions / total_sessions * 100. The app will extract the submitted present count and total count to calculate the percentage.</small>
+        </div>
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Final SMS template</label>
+          <textarea id="finalTemplateInput" class="form-control" rows="5">Dear {parent_name}, your child {student_name} has attendance of {attendance_percentage}% in {term}. Present: {present_sessions}/{total_sessions}. Kindly review and support attendance improvement. {school_name}. {reply_notice}</textarea>
+        </div>
+        <div class="row g-2">
+          <div class="col-md-6">
+            <label class="form-check-label d-flex align-items-center gap-2">
+              <input id="includePercentageToggle" type="checkbox" class="form-check-input" checked>
+              Include percentage
+            </label>
+          </div>
+          <div class="col-md-6">
+            <label class="form-check-label d-flex align-items-center gap-2">
+              <input id="includeCountsToggle" type="checkbox" class="form-check-input" checked>
+              Include present/total count
+            </label>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button>
+        <button type="button" id="applyFormatBtn" class="btn btn-primary">Apply Format</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const attendanceFilterForm = document.getElementById('attendanceFilterForm');
+  if (attendanceFilterForm) {
+    const autoSubmitAttendanceFilters = () => {
+      attendanceFilterForm.submit();
+    };
+
+    attendanceFilterForm.querySelectorAll('select, input').forEach((field) => {
+      field.addEventListener('change', autoSubmitAttendanceFilters);
+      if (field.tagName === 'INPUT') {
+        field.addEventListener('input', autoSubmitAttendanceFilters);
+      }
+    });
+  }
+
+  document.getElementById('selectAll')?.addEventListener('change', function () {
+    const checked = this.checked;
+    document.querySelectorAll('.student-checkbox').forEach(cb => cb.checked = checked);
+  });
+
+  const previewInput = document.getElementById('previewFormatInput');
+  const formulaInput = document.getElementById('attendanceFormulaInput');
+  const finalTemplateInput = document.getElementById('finalTemplateInput');
+  const applyFormatBtn = document.getElementById('applyFormatBtn');
+
+  const defaultFormula = 'present_sessions / total_sessions * 100';
+  const defaultFinalTemplate = 'Dear {parent_name}, your child {student_name} has attendance of {attendance_percentage}% in {term}. Present: {present_sessions}/{total_sessions}. Kindly review and support attendance improvement. {school_name}. {reply_notice}';
+
+  if (formulaInput && !formulaInput.value.trim()) {
+    formulaInput.value = defaultFormula;
+  }
+
+  if (finalTemplateInput && !finalTemplateInput.value.trim()) {
+    finalTemplateInput.value = previewInput ? previewInput.value : defaultFinalTemplate;
+  }
+
+  applyFormatBtn?.addEventListener('click', function () {
+    let finalTemplate = finalTemplateInput.value.trim() || defaultFinalTemplate;
+    const includePercentage = document.getElementById('includePercentageToggle')?.checked;
+    const includeCounts = document.getElementById('includeCountsToggle')?.checked;
+
+    if (includePercentage === false && finalTemplate.includes('{attendance_percentage}')) {
+      finalTemplate = finalTemplate.replace(/\s*attendance of\s*\{attendance_percentage\}%/gi, '');
+    }
+    if (includeCounts === false && finalTemplate.includes('{present_sessions}')) {
+      finalTemplate = finalTemplate.replace(/\s*Present:\s*\{present_sessions\}\/\{total_sessions\}\.*/gi, '');
+    }
+
+    if (includePercentage && !finalTemplate.includes('{attendance_percentage}')) {
+      finalTemplate = `${finalTemplate} Attendance: {attendance_percentage}%.`;
+    }
+    if (includeCounts && !finalTemplate.includes('{present_sessions}')) {
+      finalTemplate = `${finalTemplate} Present: {present_sessions}/{total_sessions}.`;
+    }
+
+    previewInput.value = finalTemplate.trim();
+    const modal = bootstrap.Modal.getInstance(document.getElementById('attendanceFormatModal'));
+    modal?.hide();
+  });
+</script>
+{% endblock %}

@@ -1,0 +1,464 @@
+{% extends 'base.html' %}
+
+{% block page_title %}Teacher Gradebook{% endblock %}
+{% block page_subtitle %}Record and submit student marks{% endblock %}
+
+{% block content %}
+<style>
+    @keyframes marksPanelReveal {
+        from { opacity: 0; transform: translateY(18px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+
+    .marks-entry-panel {
+        animation: marksPanelReveal 0.45s ease-out both;
+    }
+</style>
+
+<div class="container">
+    {% if not open_results_view and not open_record_view %}
+    <div class="card mb-4">
+        <div class="card-header"><h4>Teacher marks hub</h4></div>
+        <div class="card-body">
+            <div class="row g-4">
+                <div class="col-md-4">
+                    <a href="{% url 'teacher_marks' %}?mode=record" class="btn btn-primary btn-lg w-100 h-100 d-flex flex-column justify-content-center align-items-center p-4 text-decoration-none">
+                        <i class="fas fa-edit fa-2x mb-3"></i>
+                        <span class="fw-semibold">Record results</span>
+                        <small class="mt-2 text-white-50">Enter marks manually for each learner</small>
+                    </a>
+                </div>
+                <div class="col-md-4">
+                    <a href="#" data-bs-toggle="modal" data-bs-target="#downloadCsvModal" role="button" class="btn btn-outline-secondary btn-lg w-100 h-100 d-flex flex-column justify-content-center align-items-center p-4 text-decoration-none" aria-label="Download CSV">
+                        <i class="fas fa-download fa-2x mb-3"></i>
+                        <span class="fw-semibold">Download CSV</span>
+                        <small class="mt-2 text-muted">Generate the learner template for a class</small>
+                    </a>
+                </div>
+                <div class="col-md-4">
+                    <a href="{% url 'teacher_marks' %}?mode=view" class="btn btn-outline-info btn-lg w-100 h-100 d-flex flex-column justify-content-center align-items-center p-4 text-decoration-none">
+                        <i class="fas fa-eye fa-2x mb-3"></i>
+                        <span class="fw-semibold">View results</span>
+                        <small class="mt-2 text-muted">Check recorded assessments and statuses</small>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <div class="modal fade" id="downloadCsvModal" tabindex="-1" aria-labelledby="downloadCsvModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="downloadCsvModalLabel">Download results CSV</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <form method="get" action="{% url 'teacher_marks' %}">
+                    <input type="hidden" name="download_csv" value="1" />
+                    <div class="modal-body">
+                        <div class="alert alert-info mb-3">
+                            Choose the assessment type, class and subject to prepare the correct learner CSV.
+                        </div>
+                        <div class="row g-3">
+                            <div class="col-md-4">
+                                <label class="form-label">Assessment Type</label>
+                                <select name="assessment_type" class="form-select" required>
+                                    <option value="">Select assessment type</option>
+                                    {% for assessment_type in assessment_types %}
+                                        <option value="{{ assessment_type }}" {% if selected_assessment_type == assessment_type %}selected{% endif %}>{{ assessment_type }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Class</label>
+                                <select name="class_name" class="form-select" required>
+                                    <option value="">Select class</option>
+                                    {% for class_name in student_classes %}
+                                        <option value="{{ class_name }}" {% if selected_class == class_name %}selected{% endif %}>{{ class_name }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Subject</label>
+                                <select name="subject_id" class="form-select" required>
+                                    <option value="">Select subject</option>
+                                    {% for subject in subjects %}
+                                        <option value="{{ subject.id }}" {% if selected_subject_id == subject.id %}selected{% endif %}>{{ subject.name }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                        </div>
+                        <div class="mt-3 small text-muted">
+                            CSV columns: <strong>admission_number, student_name, score, remarks, class_name, subject</strong>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button>
+                        <button type="submit" class="btn btn-primary">Proceed to CSV</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    {% if not cards_only %}
+    {% if not selected_class or not selected_subject_id %}
+    <div class="card mb-4">
+        <div class="card-header"><h4>Choose class and subject</h4></div>
+        <div class="card-body">
+            {% if teacher.role == 'teacher' %}
+                <div class="alert alert-info">
+                    <strong>Subjects assigned to you:</strong>
+                    {% if teacher_allowed_subjects %}
+                        {{ teacher_allowed_subjects|join:", " }}
+                    {% else %}
+                        No subjects assigned
+                    {% endif %}
+                </div>
+            {% endif %}
+            <form method="get" class="row g-3">
+                    {% if open_record_view %}
+                        <input type="hidden" name="mode" value="record" />
+                    {% endif %}
+                    <div class="col-md-4 text-center">
+                        <label class="form-label d-block">Assessment Type</label>
+                        <select name="assessment_type" class="form-select text-center">
+                            <option value="">Select assessment type</option>
+                            {% for assessment_type in assessment_types %}
+                                <option value="{{ assessment_type }}" {% if selected_assessment_type == assessment_type %}selected{% endif %}>{{ assessment_type }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Class</label>
+                        <select name="class_name" class="form-select">
+                            <option value="">Select class</option>
+                            {% for class_name in student_classes %}
+                                <option value="{{ class_name }}" {% if selected_class == class_name %}selected{% endif %}>{{ class_name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Subject</label>
+                        <select name="subject_id" class="form-select">
+                            <option value="">Select subject</option>
+                            {% for subject in subjects %}
+                                <option value="{{ subject.id }}" {% if selected_subject_id == subject.id %}selected{% endif %}>{{ subject.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-2 d-flex align-items-end">
+                        <button type="submit" class="btn btn-primary w-100">Load students</button>
+                    </div>
+                    {% if selected_assessment %}
+                        <input type="hidden" name="assessment_id" value="{{ selected_assessment.id }}" />
+                    {% endif %}
+            </form>
+        </div>
+    </div>
+    {% endif %}
+    {% endif %}
+    {% if show_results_table %}
+    <div class="card mb-4" id="results-overview" {% if open_results_view %}data-open-results="true"{% endif %}>
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <h4 class="mb-0">My recorded results</h4>
+            <span class="badge bg-primary rounded-pill">{{ teacher_assessments|length }} records</span>
+        </div>
+        <div class="card-body">
+            <div class="row g-3 mb-3">
+                <div class="col-md-3">
+                    <label class="form-label">Filter by class</label>
+                    <select id="resultFilterClass" class="form-select">
+                        <option value="">All classes</option>
+                        {% for class_name in student_classes %}
+                            <option value="{{ class_name }}">{{ class_name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Filter by subject</label>
+                    <select id="resultFilterSubject" class="form-select">
+                        <option value="">All subjects</option>
+                        {% for subject in subjects %}
+                            <option value="{{ subject.name }}">{{ subject.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Filter by assessment</label>
+                    <select id="resultFilterAssessment" class="form-select">
+                        <option value="">All assessments</option>
+                        {% for item in assessment_types %}
+                            <option value="{{ item }}">{{ item }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Filter by status</label>
+                    <select id="resultFilterStatus" class="form-select">
+                        <option value="">All statuses</option>
+                        <option value="kept">Kept</option>
+                        <option value="submitted">Submitted</option>
+                    </select>
+                </div>
+            </div>
+
+            {% if teacher_assessments %}
+                <div class="table-responsive">
+                    <table class="table table-striped table-hover align-middle mb-0" id="teacherResultsTable">
+                        <thead>
+                            <tr>
+                                <th>Class</th>
+                                <th>Subject</th>
+                                <th>Assessment</th>
+                                <th>Status</th>
+                                <th>Updated</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for assessment in teacher_assessments %}
+                                <tr data-class="{{ assessment.class_name }}" data-subject="{{ assessment.subject.name }}" data-assessment="{{ assessment.assessment_type }}" data-status="{{ assessment.status }}">
+                                    <td>{{ assessment.class_name }}</td>
+                                    <td>{{ assessment.subject.name }}</td>
+                                    <td>{{ assessment.assessment_type }}</td>
+                                    <td><span class="badge {% if assessment.status == 'kept' %}bg-secondary{% else %}bg-success{% endif %}">{{ assessment.get_status_display }}</span></td>
+                                    <td>{{ assessment.updated_at|date:'d M Y, H:i' }}</td>
+                                    <td>
+                                        <a href="{% url 'teacher_marks' %}?assessment_id={{ assessment.id }}" class="btn btn-sm btn-primary">Open</a>
+                                        {% if assessment.status == 'kept' %}
+                                            <button type="submit" form="submit-assessment-{{ assessment.id }}" name="action" value="submit" class="btn btn-sm btn-success ms-1">Send to HOD</button>
+                                            <form id="submit-assessment-{{ assessment.id }}" method="post" style="display:none;">
+                                                {% csrf_token %}
+                                                <input type="hidden" name="class_name" value="{{ assessment.class_name }}" />
+                                                <input type="hidden" name="subject_id" value="{{ assessment.subject.id }}" />
+                                                <input type="hidden" name="assessment_id" value="{{ assessment.id }}" />
+                                                <input type="hidden" name="assessment_type" value="{{ assessment.assessment_type }}" />
+                                                <input type="hidden" name="action" value="submit" />
+                                            </form>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <p class="text-muted mb-0">No results have been recorded yet.</p>
+            {% endif %}
+        </div>
+    </div>
+    {% endif %}
+
+    {% if selected_class and selected_subject_id %}
+        <div class="card mb-4 marks-entry-panel {% if selected_assessment and selected_assessment.status == 'submitted' %}border-success bg-light{% endif %}">
+            <div class="card-header d-flex justify-content-between align-items-center {% if selected_assessment and selected_assessment.status == 'submitted' %}bg-success bg-opacity-10{% endif %}">
+                <div>
+                    <h5 class="mb-0">Marks for {{ selected_class }}</h5>
+                    <small class="text-muted">Subject: {{ selected_subject_name }}</small>
+                </div>
+                <div class="d-flex gap-2 align-items-center">
+                    {% if selected_assessment %}
+                        {% if selected_assessment.status == 'kept' %}
+                            <span class="badge bg-secondary">{{ selected_assessment.get_status_display }}</span>
+                        {% else %}
+                            <span class="badge bg-success">{{ selected_assessment.get_status_display }}</span>
+                        {% endif %}
+                    {% endif %}
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="alert alert-secondary d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+                    <div>
+                        <strong>Bulk upload:</strong> use the CSV template for this class, then upload it here. Remarks/comments are optional.
+                    </div>
+                    <form method="post" enctype="multipart/form-data" class="d-flex flex-wrap gap-2 align-items-center">
+                        {% csrf_token %}
+                        <input type="hidden" name="class_name" value="{{ selected_class }}" />
+                        <input type="hidden" name="subject_id" value="{{ selected_subject_id }}" />
+                        {% if selected_assessment %}
+                            <input type="hidden" name="assessment_id" value="{{ selected_assessment.id }}" />
+                        {% endif %}
+                        <input type="hidden" name="assessment_type" value="{{ selected_assessment_type|default:'Class Assessment' }}" />
+                        <input type="file" name="csv_file" accept=".csv,text/csv" class="form-control form-control-sm" required />
+                        <button type="submit" name="action" value="upload_csv" class="btn btn-primary btn-sm">Upload CSV results</button>
+                    </form>
+                </div>
+
+                <form method="post" data-offline-sync="true">
+                    {% csrf_token %}
+                    <input type="hidden" name="class_name" value="{{ selected_class }}" />
+                    <input type="hidden" name="subject_id" value="{{ selected_subject_id }}" />
+                    {% if selected_assessment %}
+                        <input type="hidden" name="assessment_id" value="{{ selected_assessment.id }}" />
+                    {% endif %}
+
+                    <div class="row g-3">
+                        <div class="col-md-12">
+                            <div class="mb-3">
+                                <label class="form-label">Assessment Type</label>
+                                <select name="assessment_type" class="form-select" {% if selected_assessment and selected_assessment.status == 'submitted' %}disabled{% endif %}>
+                                    {% for a_type in assessment_types %}
+                                        <option value="{{ a_type }}" {% if selected_assessment and selected_assessment.assessment_type == a_type %}selected{% elif not selected_assessment and selected_assessment_type == a_type %}selected{% endif %}>{{ a_type }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                    {% if selected_assessment and selected_assessment.status == 'submitted' %}
+                        <div class="alert alert-info py-2">
+                            This assessment has already been submitted and is displayed in read-only mode.
+                        </div>
+                    {% endif %}
+
+                    {% if student_rows %}
+                        <div class="table-responsive">
+                            <table class="table table-striped">
+                                <thead>
+                                    <tr>
+                                        <th>Student</th>
+                                        <th>Admission #</th>
+                                        <th>Score</th>
+                                        <th>Remarks</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for row in student_rows %}
+                                        <tr>
+                                            <td>{{ row.student.get_full_name }}</td>
+                                            <td>{{ row.student.admission_number }}</td>
+                                            <td>
+                                                <input type="hidden" name="student_id_{{ row.student.id }}" value="{{ row.student.id }}" />
+                                                <input type="number" step="0.01" min="0" name="score_{{ row.student.id }}" class="form-control" value="{% if row.mark %}{{ row.mark.score }}{% endif %}" {% if selected_assessment and selected_assessment.status == 'submitted' %}disabled{% endif %} />
+                                            </td>
+                                            <td>
+                                                <input type="text" name="remarks_{{ row.student.id }}" class="form-control" value="{% if row.mark %}{{ row.mark.remarks }}{% endif %}" {% if selected_assessment and selected_assessment.status == 'submitted' %}disabled{% endif %} />
+                                            </td>
+                                        </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <div class="d-flex gap-2 mt-3">
+                            <button type="submit" name="action" value="keep" class="btn btn-outline-primary" {% if selected_assessment and selected_assessment.status == 'submitted' %}disabled{% endif %}>Keep</button>
+                            <button type="submit" name="action" value="submit" class="btn btn-success" {% if selected_assessment and selected_assessment.status == 'submitted' %}disabled{% endif %}>Submit to HOD</button>
+                        </div>
+                    {% else %}
+                        <p class="text-muted">No students found in {{ selected_class }}.</p>
+                    {% endif %}
+                </form>
+            </div>
+        </div>
+    {% endif %}
+
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const downloadModalElement = document.getElementById('downloadCsvModal');
+        if (downloadModalElement && {{ show_download_modal|yesno:"true,false" }}) {
+            const downloadModal = bootstrap.Modal.getOrCreateInstance(downloadModalElement);
+            downloadModal.show();
+        }
+
+        if ({{ open_results_view|yesno:"true,false" }}) {
+            const overview = document.getElementById('results-overview');
+            if (overview) {
+                overview.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+            const chooserCard = document.querySelector('.card.mb-4');
+            if (chooserCard) {
+                chooserCard.style.display = 'none';
+            }
+        }
+
+        const uploadTrigger = document.getElementById('uploadCsvTrigger');
+        const uploadInput = document.getElementById('csvUploadInput');
+        const form = document.querySelector('#manual-entry-panel form');
+
+        if (uploadTrigger && uploadInput) {
+            uploadTrigger.addEventListener('click', function () {
+                if (!form) {
+                    window.location.href = '{% url "teacher_marks" %}';
+                    return;
+                }
+                const hiddenUploadForm = document.createElement('form');
+                hiddenUploadForm.method = 'post';
+                hiddenUploadForm.enctype = 'multipart/form-data';
+                hiddenUploadForm.action = '{% url "teacher_marks" %}';
+
+                const csrf = document.createElement('input');
+                csrf.type = 'hidden';
+                csrf.name = 'csrfmiddlewaretoken';
+                csrf.value = '{{ csrf_token }}';
+                hiddenUploadForm.appendChild(csrf);
+
+                const classInput = document.createElement('input');
+                classInput.type = 'hidden';
+                classInput.name = 'class_name';
+                classInput.value = '{{ selected_class|default:"" }}';
+                hiddenUploadForm.appendChild(classInput);
+
+                const subjectInput = document.createElement('input');
+                subjectInput.type = 'hidden';
+                subjectInput.name = 'subject_id';
+                subjectInput.value = '{{ selected_subject_id|default:"" }}';
+                hiddenUploadForm.appendChild(subjectInput);
+
+                const assessmentInput = document.createElement('input');
+                assessmentInput.type = 'hidden';
+                assessmentInput.name = 'assessment_type';
+                assessmentInput.value = '{{ selected_assessment_type|default:"Class Assessment" }}';
+                hiddenUploadForm.appendChild(assessmentInput);
+
+                const actionInput = document.createElement('input');
+                actionInput.type = 'hidden';
+                actionInput.name = 'action';
+                actionInput.value = 'upload_csv';
+                hiddenUploadForm.appendChild(actionInput);
+
+                const fileInput = document.createElement('input');
+                fileInput.type = 'file';
+                fileInput.name = 'csv_file';
+                fileInput.accept = '.csv,text/csv';
+                fileInput.required = true;
+                hiddenUploadForm.appendChild(fileInput);
+                document.body.appendChild(hiddenUploadForm);
+                fileInput.click();
+                fileInput.addEventListener('change', function () {
+                    if (fileInput.files.length) {
+                        hiddenUploadForm.submit();
+                    }
+                });
+            });
+        }
+
+        const filterClass = document.getElementById('resultFilterClass');
+        const filterSubject = document.getElementById('resultFilterSubject');
+        const filterAssessment = document.getElementById('resultFilterAssessment');
+        const filterStatus = document.getElementById('resultFilterStatus');
+        const rows = Array.from(document.querySelectorAll('#teacherResultsTable tbody tr'));
+
+        function applyResultFilters() {
+            const selectedClass = filterClass ? filterClass.value : '';
+            const selectedSubject = filterSubject ? filterSubject.value : '';
+            const selectedAssessment = filterAssessment ? filterAssessment.value : '';
+            const selectedStatus = filterStatus ? filterStatus.value : '';
+
+            rows.forEach(function (row) {
+                const matchesClass = !selectedClass || row.dataset.class === selectedClass;
+                const matchesSubject = !selectedSubject || row.dataset.subject === selectedSubject;
+                const matchesAssessment = !selectedAssessment || row.dataset.assessment === selectedAssessment;
+                const matchesStatus = !selectedStatus || row.dataset.status === selectedStatus;
+                row.style.display = (matchesClass && matchesSubject && matchesAssessment && matchesStatus) ? '' : 'none';
+            });
+        }
+
+        [filterClass, filterSubject, filterAssessment, filterStatus].forEach(function (filter) {
+            if (filter) filter.addEventListener('change', applyResultFilters);
+        });
+    });
+</script>
+{% endblock %}

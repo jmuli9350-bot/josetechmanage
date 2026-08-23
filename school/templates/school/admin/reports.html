@@ -1,0 +1,273 @@
+{% extends "school/admin/base.html" %}
+{% block title %}Reports{% endblock %}
+
+{% block extra_css %}
+<style>
+    .report-section {
+        margin-bottom: 30px;
+    }
+
+    .stat-grid-2 {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+        gap: 15px;
+        margin-top: 15px;
+    }
+
+    .mini-stat {
+        background: var(--light);
+        padding: 15px;
+        border-radius: 8px;
+        border-left: 4px solid var(--primary);
+    }
+
+    .mini-stat-label {
+        font-size: 12px;
+        color: #999;
+        text-transform: uppercase;
+        margin-bottom: 5px;
+    }
+
+    .mini-stat-value {
+        font-size: 22px;
+        font-weight: 700;
+        color: var(--dark);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1><i class="fas fa-file-chart-line"></i> System Reports</h1>
+    <p>Comprehensive analytics and system reports.</p>
+</div>
+
+<!-- User Reports -->
+<div class="report-section">
+    <div class="card">
+        <div class="card-header">
+            <h5><i class="fas fa-users"></i> User Statistics</h5>
+        </div>
+        <div class="card-body">
+            <div class="stat-grid-2">
+                <div class="mini-stat">
+                    <div class="mini-stat-label">Total Users</div>
+                    <div class="mini-stat-value">{{ user_stats.total }}</div>
+                </div>
+                <div class="mini-stat">
+                    <div class="mini-stat-label">Administrators</div>
+                    <div class="mini-stat-value">{{ user_stats.admins }}</div>
+                </div>
+                <div class="mini-stat" style="border-left-color: var(--success);">
+                    <div class="mini-stat-label">Teachers</div>
+                    <div class="mini-stat-value">{{ user_stats.teachers }}</div>
+                </div>
+                <div class="mini-stat" style="border-left-color: var(--warning);">
+                    <div class="mini-stat-label">Students</div>
+                    <div class="mini-stat-value">{{ user_stats.students }}</div>
+                </div>
+                <div class="mini-stat" style="border-left-color: var(--info);">
+                    <div class="mini-stat-label">Staff</div>
+                    <div class="mini-stat-value">{{ user_stats.staff }}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Financial Reports -->
+<div class="report-section">
+    <div class="card">
+        <div class="card-header">
+            <h5><i class="fas fa-credit-card"></i> Financial Statistics</h5>
+        </div>
+        <div class="card-body">
+            <div class="stat-grid-2">
+                <div class="mini-stat" style="border-left-color: var(--success);">
+                    <div class="mini-stat-label">Total Revenue</div>
+                    <div class="mini-stat-value">KSh {{ finance_stats.total_revenue|floatformat:0 }}</div>
+                </div>
+                <div class="mini-stat" style="border-left-color: var(--primary);">
+                    <div class="mini-stat-label">Total Invoiced</div>
+                    <div class="mini-stat-value">KSh {{ finance_stats.total_invoiced|floatformat:0 }}</div>
+                </div>
+                <div class="mini-stat" style="border-left-color: var(--info);">
+                    <div class="mini-stat-label">Collected</div>
+                    <div class="mini-stat-value">KSh {{ finance_stats.total_collected|floatformat:0 }}</div>
+                </div>
+                <div class="mini-stat" style="border-left-color: var(--warning);">
+                    <div class="mini-stat-label">Pending</div>
+                    <div class="mini-stat-value">{{ finance_stats.pending_payments }}</div>
+                </div>
+            </div>
+            <div class="mt-4">
+                <h6>Collection Rate:</h6>
+                <div class="progress" style="height: 30px;">
+                    <div class="progress-bar bg-success" role="progressbar" 
+                         style="width: {{ finance_stats.collection_rate|floatformat:0 }}%"
+                         aria-valuenow="{{ finance_stats.total_collected }}" aria-valuemin="0" aria-valuemax="{{ finance_stats.total_invoiced }}">
+                        {{ finance_stats.collection_rate|floatformat:1 }}%
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- School Reports -->
+<div class="report-section">
+    <div class="card">
+        <div class="card-header">
+            <h5><i class="fas fa-school"></i> School Statistics</h5>
+        </div>
+        <div class="card-body">
+            <div class="stat-grid-2">
+                <div class="mini-stat">
+                    <div class="mini-stat-label">Total Schools</div>
+                    <div class="mini-stat-value">{{ school_stats.total }}</div>
+                </div>
+                <div class="mini-stat" style="border-left-color: var(--success);">
+                    <div class="mini-stat-label">Active</div>
+                    <div class="mini-stat-value">{{ school_stats.active }}</div>
+                </div>
+                <div class="mini-stat" style="border-left-color: var(--danger);">
+                    <div class="mini-stat-label">Inactive</div>
+                    <div class="mini-stat-value">{{ school_stats.inactive }}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Monthly Revenue Chart -->
+<div class="report-section">
+    <div class="card">
+        <div class="card-header">
+            <h5><i class="fas fa-chart-line"></i> Monthly Revenue Trend</h5>
+        </div>
+        <div class="card-body">
+            <div style="position: relative; height: 300px; margin-bottom: 20px;">
+                <canvas id="monthlyRevenueChart"></canvas>
+            </div>
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Month</th>
+                        <th>Revenue</th>
+                        <th>Growth</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for revenue in monthly_revenue %}
+                    <tr>
+                        <td>{{ revenue.month|date:"F Y" }}</td>
+                        <td>KSh {{ revenue.amount|floatformat:2 }}</td>
+                        <td><span class="badge bg-success"><i class="fas fa-arrow-up"></i> 12%</span></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Export Options -->
+<div class="report-section">
+    <div class="card">
+        <div class="card-header">
+            <h5><i class="fas fa-download"></i> Export Reports</h5>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-3 mb-3">
+                    <button class="btn btn-outline-primary w-100">
+                        <i class="fas fa-file-csv"></i> Export CSV
+                    </button>
+                </div>
+                <div class="col-md-3 mb-3">
+                    <button class="btn btn-outline-danger w-100">
+                        <i class="fas fa-file-pdf"></i> Export PDF
+                    </button>
+                </div>
+                <div class="col-md-3 mb-3">
+                    <button class="btn btn-outline-success w-100">
+                        <i class="fas fa-file-excel"></i> Export Excel
+                    </button>
+                </div>
+                <div class="col-md-3 mb-3">
+                    <button class="btn btn-outline-secondary w-100">
+                        <i class="fas fa-envelope"></i> Email Report
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Monthly Revenue Chart
+    const monthlyCtx = document.getElementById('monthlyRevenueChart').getContext('2d');
+    new Chart(monthlyCtx, {
+        type: 'bar',
+        data: {
+            labels: [{% for revenue in monthly_revenue %}'{{ revenue.month|date:"M Y" }}'{% if not forloop.last %},{% endif %}{% endfor %}],
+            datasets: [{
+                label: 'Revenue (KSh)',
+                data: [{% for revenue in monthly_revenue %}{{ revenue.amount|default:0 }}{% if not forloop.last %},{% endif %}{% endfor %}],
+                backgroundColor: 'rgba(37, 99, 235, 0.8)',
+                borderColor: '#2563eb',
+                borderWidth: 2,
+                borderRadius: 8,
+                hoverBackgroundColor: '#1e40af'
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    display: true,
+                    labels: {
+                        usePointStyle: true,
+                        padding: 15,
+                        font: {
+                            size: 12,
+                            weight: '600'
+                        }
+                    }
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    grid: {
+                        color: '#f3f4f6',
+                        drawBorder: false
+                    },
+                    ticks: {
+                        callback: function(value) {
+                            return 'KSh ' + value.toLocaleString();
+                        },
+                        font: {
+                            size: 12
+                        }
+                    }
+                },
+                x: {
+                    grid: {
+                        display: false,
+                        drawBorder: false
+                    },
+                    ticks: {
+                        font: {
+                            size: 12
+                        }
+                    }
+                }
+            }
+        }
+    });
+</script>
+{% endblock %}

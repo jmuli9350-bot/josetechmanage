@@ -1,0 +1,146 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}SMS Rate Management{% endblock %}
+
+{% block content %}
+<div class="content">
+    <div class="container-fluid">
+        <div class="page-header">
+            <h1 class="page-title">
+                <i class="fas fa-tag"></i> SMS Rate Management
+            </h1>
+        </div>
+
+        <div class="row">
+            <div class="col-md-8">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="card-title mb-0">Set SMS Rate</h5>
+                    </div>
+                    <div class="card-body">
+                        <form method="post" action="{% url 'superadmin_sms_rate' %}">
+                            {% csrf_token %}
+                            <div class="mb-3">
+                                <label for="{{ form.rate_per_sms.id_for_label }}" class="form-label">Cost per SMS (KES) *</label>
+                                {{ form.rate_per_sms }}
+                                <small class="form-text text-muted">e.g., 1.50 means KES 1.50 per SMS</small>
+                                {% if form.rate_per_sms.errors %}
+                                    <div class="alert alert-danger">{{ form.rate_per_sms.errors }}</div>
+                                {% endif %}
+                            </div>
+
+                            <div class="mb-3">
+                                <label for="{{ form.minimum_recharge.id_for_label }}" class="form-label">Minimum Recharge (KES) *</label>
+                                {{ form.minimum_recharge }}
+                                <small class="form-text text-muted">Minimum amount schools can recharge</small>
+                                {% if form.minimum_recharge.errors %}
+                                    <div class="alert alert-danger">{{ form.minimum_recharge.errors }}</div>
+                                {% endif %}
+                            </div>
+
+                            <div class="mb-3">
+                                <label for="{{ form.maximum_recharge.id_for_label }}" class="form-label">Maximum Recharge (KES) *</label>
+                                {{ form.maximum_recharge }}
+                                <small class="form-text text-muted">Maximum amount schools can recharge at once</small>
+                                {% if form.maximum_recharge.errors %}
+                                    <div class="alert alert-danger">{{ form.maximum_recharge.errors }}</div>
+                                {% endif %}
+                            </div>
+
+                            <div class="mb-3 form-check">
+                                <input type="checkbox" class="form-check-input" 
+                                       id="{{ form.is_active.id_for_label }}" name="is_active"
+                                       {% if form.is_active.value %}checked{% endif %}>
+                                <label class="form-check-label" for="{{ form.is_active.id_for_label }}">
+                                    Active Rate
+                                </label>
+                            </div>
+
+                            {% if rate %}
+                            <div class="mb-3 form-check">
+                                <input type="checkbox" class="form-check-input" id="create_new" name="create_new">
+                                <label class="form-check-label" for="create_new">
+                                    Create New Version (will deactivate current rate)
+                                </label>
+                            </div>
+                            {% endif %}
+
+                            <div class="mb-3">
+                                <label for="{{ form.notes.id_for_label }}" class="form-label">Notes</label>
+                                {{ form.notes }}
+                                {% if form.notes.errors %}
+                                    <div class="alert alert-danger">{{ form.notes.errors }}</div>
+                                {% endif %}
+                            </div>
+
+                            <div class="d-flex gap-2">
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="fas fa-save"></i> Save Rate
+                                </button>
+                                <a href="{% url 'superadmin_sms_hub' %}" class="btn btn-secondary">Cancel</a>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="card-title mb-0">Rate History</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="list-group">
+                            {% for h_rate in rate_history %}
+                                <div class="list-group-item">
+                                    <div class="d-flex w-100 justify-content-between align-items-start">
+                                        <div>
+                                            <h6 class="mb-1">KES {{ h_rate.rate_per_sms }} per SMS</h6>
+                                            <small class="text-muted">
+                                                Created: {{ h_rate.created_at|date:"M d, Y" }}
+                                            </small>
+                                        </div>
+                                        {% if h_rate.is_active %}
+                                            <span class="badge bg-success">Active</span>
+                                        {% else %}
+                                            <span class="badge bg-secondary">Inactive</span>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            {% empty %}
+                                <p class="text-muted">No rate history</p>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="card-title mb-0">Rate Calculator</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="mb-2">
+                            <label class="form-label">Amount (KES):</label>
+                            <input type="number" id="calcAmount" class="form-control" placeholder="100" value="100">
+                        </div>
+                        <button type="button" class="btn btn-sm btn-outline-primary" onclick="calculateSMS()">Calculate</button>
+                        <div class="mt-2 p-2 bg-light rounded" id="calcResult" style="display:none;">
+                            <strong id="calcSMS"></strong>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function calculateSMS() {
+    const amount = parseFloat(document.getElementById('calcAmount').value);
+    const rate = {{ current_rate.rate_per_sms|default:1 }};
+    const sms = Math.floor(amount / rate);
+    document.getElementById('calcSMS').textContent = `SMS Credits: ${sms}`;
+    document.getElementById('calcResult').style.display = 'block';
+}
+</script>
+{% endblock %}

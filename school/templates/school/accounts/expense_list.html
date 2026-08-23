@@ -1,0 +1,391 @@
+{% extends 'school/accounts/base.html' %}
+{% load static %}
+
+{% block title %}Expenses{% endblock %}
+{% block page_title %}Expenses{% endblock %}
+{% block page_subtitle %}Track all school expenses and payments{% endblock %}
+
+{% block extra_css %}
+<style>
+    .expenses-page {
+        background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+        min-height: 100vh;
+        padding: 30px 0;
+    }
+
+    .expenses-wrapper {
+        max-width: 1400px;
+        margin: 0 auto;
+        padding: 0 20px;
+    }
+
+    .page-header {
+        background: white;
+        padding: 30px;
+        border-radius: 15px;
+        margin-bottom: 30px;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.08);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 20px;
+    }
+
+    .header-title h1 {
+        font-size: 36px;
+        font-weight: 800;
+        color: #333;
+        margin: 0;
+    }
+
+    .header-title p {
+        color: #999;
+        font-size: 14px;
+        margin: 5px 0 0 0;
+    }
+
+    .total-box {
+        background: linear-gradient(135deg, #ef4444 0%, #991b1b 100%);
+        color: white;
+        padding: 20px 30px;
+        border-radius: 15px;
+        text-align: center;
+        min-width: 250px;
+    }
+
+    .total-label {
+        font-size: 12px;
+        text-transform: uppercase;
+        opacity: 0.9;
+        margin-bottom: 5px;
+    }
+
+    .total-amount {
+        font-size: 32px;
+        font-weight: 800;
+    }
+
+    .action-btn {
+        background: linear-gradient(135deg, #ef4444 0%, #991b1b 100%);
+        color: white;
+        padding: 12px 25px;
+        border: none;
+        border-radius: 10px;
+        cursor: pointer;
+        font-weight: 600;
+        transition: all 0.3s ease;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .action-btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(239, 68, 68, 0.4);
+    }
+
+    .filters {
+        display: none;
+    }
+
+    .filter-select {
+        padding: 10px 15px;
+        border: 2px solid #e0e0e0;
+        border-radius: 10px;
+        cursor: pointer;
+        transition: all 0.3s ease;
+    }
+
+    .filter-select:focus {
+        outline: none;
+        border-color: #667eea;
+    }
+
+    .expenses-table {
+        background: white;
+        border-radius: 15px;
+        overflow: hidden;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.08);
+    }
+
+    table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+
+    thead tr {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+    }
+
+    th {
+        padding: 18px 20px;
+        text-align: left;
+        font-weight: 700;
+        font-size: 13px;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+
+    td {
+        padding: 16px 20px;
+        border-bottom: 1px solid #f0f0f0;
+    }
+
+    tbody tr:hover {
+        background: #f9f9f9;
+    }
+
+    .expense-type {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+
+    .type-icon {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-weight: 700;
+    }
+
+    .type-icon.salary {
+        background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
+    }
+
+    .type-icon.utilities {
+        background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+    }
+
+    .type-icon.maintenance {
+        background: linear-gradient(135deg, #8b5cf6 0%, #6d28d9 100%);
+    }
+
+    .type-icon.supplies {
+        background: linear-gradient(135deg, #ec4899 0%, #be185d 100%);
+    }
+
+    .type-icon.transport {
+        background: linear-gradient(135deg, #06b6d4 0%, #0891b2 100%);
+    }
+
+    .type-icon.other {
+        background: linear-gradient(135deg, #6b7280 0%, #4b5563 100%);
+    }
+
+    .expense-details h4 {
+        margin: 0;
+        font-size: 14px;
+        font-weight: 600;
+        color: #333;
+    }
+
+    .expense-details p {
+        margin: 3px 0 0 0;
+        font-size: 12px;
+        color: #999;
+    }
+
+    .expense-amount {
+        font-weight: 700;
+        font-size: 16px;
+        color: #ef4444;
+    }
+
+    .empty-state {
+        text-align: center;
+        padding: 60px 20px;
+    }
+
+    .empty-state i {
+        font-size: 60px;
+        color: #ddd;
+        margin-bottom: 20px;
+    }
+
+    .empty-state p {
+        color: #999;
+        font-size: 16px;
+    }
+
+    @media (max-width: 768px) {
+        .page-header {
+            flex-direction: column;
+            align-items: stretch;
+        }
+
+        .filters {
+            flex-direction: column;
+        }
+
+        .filter-select {
+            width: 100%;
+        }
+
+        .total-box {
+            width: 100%;
+        }
+
+        th, td {
+            padding: 12px 10px;
+            font-size: 12px;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="expenses-page">
+    <div class="expenses-wrapper">
+        <div class="page-header">
+            <div>
+                <h1><i class="fas fa-receipt"></i> Expenses</h1>
+                <p>Track all school expenses and payments</p>
+            </div>
+                <div style="display: flex; gap: 20px; align-items: center; flex-wrap: wrap;">
+                <div class="total-box">
+                    <div class="total-label">Total Expenses</div>
+                    <div class="total-amount">Ksh {{ total_expenses }}</div>
+                </div>
+            </div>
+        </div>
+
+        {# Record form embedded on the same page #}
+        <div id="record-expense-form" style="margin-bottom: 30px;">
+            {% if can_record %}
+            <div class="form-card" style="background:white;border-radius:20px;padding:30px;box-shadow:0 20px 60px rgba(0,0,0,0.06);max-width:900px;margin: 0 auto 30px;">
+                <div class="form-header" style="text-align:center;margin-bottom:20px;">
+                    <h2 style="font-size:24px;margin:0;">Record Expense</h2>
+                    <p style="color:#777;margin-top:6px;">Log a new school expense</p>
+                </div>
+
+                <form method="POST">
+                    {% csrf_token %}
+
+                    <div class="info-box" style="background:#eff6ff;border-left:4px solid #667eea;padding:12px;border-radius:8px;margin-bottom:15px;color:#0c4a6e;">
+                        <i class="fas fa-lightbulb"></i>
+                        Record all school expenses including teacher &amp; staff salaries, utilities, maintenance, and supplies.
+                    </div>
+
+                    <div class="form-section">
+                        <div class="form-group">
+                            <label for="expense_type">Expense Type *</label>
+                            <select id="expense_type" name="expense_type" required style="width:100%;padding:10px;border:2px solid #e0e0e0;border-radius:8px;">
+                                <option value="">-- Select Type --</option>
+                                <option value="teacher_salary">Teacher Salary</option>
+                                <option value="staff_salary">Staff Salary</option>
+                                <option value="utilities">Utilities (Water, Electricity)</option>
+                                <option value="maintenance">Maintenance &amp; Repairs</option>
+                                <option value="supplies">Office &amp; School Supplies</option>
+                                <option value="transport">Transport</option>
+                                <option value="other">Other</option>
+                            </select>
+                        </div>
+
+                        <div class="form-row" style="display:grid;grid-template-columns:1fr 1fr;gap:15px;">
+                            <div class="form-group">
+                                <label for="amount">Amount (Ksh) *</label>
+                                <input type="number" id="amount" name="amount" step="0.01" required placeholder="0.00" style="width:100%;padding:10px;border:2px solid #e0e0e0;border-radius:8px;">
+                            </div>
+
+                            <div class="form-group">
+                                <label for="payee_name">Payee Name *</label>
+                                <input type="text" id="payee_name" name="payee_name" required placeholder="Name of person/entity receiving payment" style="width:100%;padding:10px;border:2px solid #e0e0e0;border-radius:8px;">
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="description">Description *</label>
+                            <textarea id="description" name="description" required rows="3" style="width:100%;padding:10px;border:2px solid #e0e0e0;border-radius:8px;"></textarea>
+                        </div>
+
+                        <div class="form-row" style="display:grid;grid-template-columns:1fr 1fr;gap:15px;">
+                            <div class="form-group">
+                                <label for="reference_number">Reference Number</label>
+                                <input type="text" id="reference_number" name="reference_number" placeholder="Invoice #, PO #, Check #" style="width:100%;padding:10px;border:2px solid #e0e0e0;border-radius:8px;">
+                            </div>
+
+                            <div class="form-group">
+                                <label for="receipt_number">Receipt Number</label>
+                                <input type="text" id="receipt_number" name="receipt_number" placeholder="Receipt or transaction #" style="width:100%;padding:10px;border:2px solid #e0e0e0;border-radius:8px;">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:15px;">
+                        <button type="submit" class="action-btn">Record Expense</button>
+                        <a href="#" onclick="window.scrollTo({top:0,behavior:'smooth'});return false;" class="btn" style="background:#f0f0f0;color:#333;padding:10px 14px;border-radius:8px;text-decoration:none;display:inline-flex;align-items:center;">Cancel</a>
+                    </div>
+                </form>
+            </div>
+            {% else %}
+            <div style="max-width:900px;margin:0 auto 20px;padding:15px;border-radius:8px;background:#fff8f8;border:1px solid #fee2e2;color:#7f1d1d;">Recording expenses is disabled by the administrator.</div>
+            {% endif %}
+        </div>
+
+        {% if expenses %}
+            <div class="expenses-table">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Type</th>
+                            <th>Payee</th>
+                            <th>Amount</th>
+                            <th>Description</th>
+                            <th>Reference</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for expense in expenses %}
+                            <tr>
+                                <td>{{ expense.expense_date|date:"M d, Y h:i A" }}</td>
+                                <td>
+                                    <div class="expense-type">
+                                        {% if expense.expense_type == 'teacher_salary' or expense.expense_type == 'staff_salary' %}
+                                            <div class="type-icon salary"><i class="fas fa-user"></i></div>
+                                        {% elif expense.expense_type == 'utilities' %}
+                                            <div class="type-icon utilities"><i class="fas fa-lightbulb"></i></div>
+                                        {% elif expense.expense_type == 'maintenance' %}
+                                            <div class="type-icon maintenance"><i class="fas fa-tools"></i></div>
+                                        {% elif expense.expense_type == 'supplies' %}
+                                            <div class="type-icon supplies"><i class="fas fa-box"></i></div>
+                                        {% elif expense.expense_type == 'transport' %}
+                                            <div class="type-icon transport"><i class="fas fa-bus"></i></div>
+                                        {% else %}
+                                            <div class="type-icon other"><i class="fas fa-ellipsis-h"></i></div>
+                                        {% endif %}
+                                        <div class="expense-details">
+                                            <h4>{{ expense.get_expense_type_display }}</h4>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>{{ expense.payee_name }}</td>
+                                <td class="expense-amount">Ksh {{ expense.amount }}</td>
+                                <td>{{ expense.description|truncatewords:5 }}</td>
+                                <td>{{ expense.reference_number|default:"—" }}</td>
+                                <td>
+                                    <a href="{% url 'delete_expense_confirm' expense.id %}" class="btn" style="background:#fee2e2;color:#7f1d1d;padding:6px 10px;border-radius:6px;text-decoration:none;font-weight:600;">Delete</a>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div class="expenses-table">
+                <div class="empty-state">
+                    <i class="fas fa-inbox"></i>
+                    <p>No expenses recorded yet</p>
+                </div>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

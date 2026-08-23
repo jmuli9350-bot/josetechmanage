@@ -1,0 +1,707 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>EduSMART</title>
+    <link rel="icon" href="/static/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+    <style>
+        .brand-edu { color: #16803c; }
+        .brand-smart { color: #f28c28; }
+        :root {
+            --primary: #5366ff;
+            --primary-dark: #3d4fb8;
+            --secondary: #a78bfa;
+            --success: #10b981;
+            --danger: #ef4444;
+            --dark: #111827;
+            --light: #f9fafb;
+            --border: #e5e7eb;
+            --text: #374151;
+            --muted: #6b7280;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Roboto", "Oxygen", "Ubuntu", "Cantarell", sans-serif;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            color: var(--text);
+            line-height: 1.6;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .container {
+            max-width: 1100px;
+            margin: 0 auto;
+            padding: 0 20px;
+        }
+
+        /* Navigation */
+        header {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        nav {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 16px 0;
+            height: 70px;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            text-decoration: none;
+            color: var(--dark);
+            font-weight: 800;
+            font-size: 1.4rem;
+            letter-spacing: -0.02em;
+        }
+
+        .logo-icon {
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
+            background: linear-gradient(135deg, #5366ff 0%, #a78bfa 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 0.9rem;
+            font-weight: 900;
+        }
+
+        .nav-menu {
+            display: flex;
+            gap: 40px;
+            align-items: center;
+        }
+
+        .nav-menu a {
+            color: var(--muted);
+            text-decoration: none;
+            font-weight: 500;
+            font-size: 0.95rem;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+
+        .nav-menu a:hover,
+        .nav-menu a.active {
+            color: var(--primary);
+        }
+
+        .nav-menu a.active::after {
+            content: '';
+            position: absolute;
+            bottom: -8px;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: var(--primary);
+            border-radius: 2px;
+        }
+
+        .nav-buttons {
+            display: flex;
+            gap: 12px;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 0.9rem;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            border: none;
+        }
+
+        .btn-secondary {
+            background: white;
+            color: var(--primary);
+            border: 2px solid var(--primary);
+        }
+
+        .btn-secondary:hover {
+            background: var(--primary);
+            color: white;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #5366ff 0%, #a78bfa 100%);
+            color: white;
+            box-shadow: 0 8px 20px rgba(83, 102, 255, 0.3);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 24px rgba(83, 102, 255, 0.4);
+        }
+
+        /* Hero Section */
+        .hero {
+            text-align: center;
+            padding: 80px 20px;
+            background: linear-gradient(135deg, rgba(83, 102, 255, 0.05) 0%, rgba(167, 139, 250, 0.05) 100%);
+            border-bottom: 1px solid var(--border);
+        }
+
+        .hero h1 {
+            font-size: clamp(2rem, 4vw, 3.5rem);
+            font-weight: 900;
+            letter-spacing: -0.02em;
+            color: var(--dark);
+            margin-bottom: 16px;
+            line-height: 1.2;
+        }
+
+        .hero p {
+            font-size: 1.15rem;
+            color: var(--muted);
+            max-width: 600px;
+            margin: 0 auto;
+            line-height: 1.6;
+        }
+
+        /* Search */
+        .search-box {
+            max-width: 500px;
+            margin: 40px auto 0;
+            position: relative;
+        }
+
+        .search-box input {
+            width: 100%;
+            padding: 14px 18px 14px 45px;
+            border: 2px solid var(--border);
+            border-radius: 12px;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+            background: white;
+        }
+
+        .search-box input:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(83, 102, 255, 0.1);
+        }
+
+        .search-icon {
+            position: absolute;
+            left: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--muted);
+        }
+
+        /* Main Content */
+        main {
+            padding: 80px 0;
+        }
+
+        .faq-container {
+            display: grid;
+            gap: 16px;
+        }
+
+        .faq-item {
+            background: white;
+            border: 2px solid transparent;
+            border-radius: 16px;
+            overflow: hidden;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+        }
+
+        .faq-item:hover {
+            border-color: var(--primary);
+            box-shadow: 0 12px 28px rgba(83, 102, 255, 0.12);
+        }
+
+        .faq-item.active {
+            border-color: var(--primary);
+            box-shadow: 0 12px 28px rgba(83, 102, 255, 0.15);
+        }
+
+        .faq-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 20px;
+            padding: 24px 28px;
+            cursor: pointer;
+            background: white;
+            transition: all 0.3s ease;
+            user-select: none;
+        }
+
+        .faq-item.active .faq-header {
+            background: linear-gradient(135deg, rgba(83, 102, 255, 0.04) 0%, rgba(167, 139, 250, 0.04) 100%);
+        }
+
+        .faq-header:hover {
+            background: linear-gradient(135deg, rgba(83, 102, 255, 0.02) 0%, rgba(167, 139, 250, 0.02) 100%);
+        }
+
+        .faq-question {
+            flex: 1;
+            font-size: 1.05rem;
+            font-weight: 700;
+            color: var(--dark);
+            transition: color 0.3s ease;
+        }
+
+        .faq-item.active .faq-question {
+            color: var(--primary);
+        }
+
+        .faq-toggle {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #5366ff 0%, #a78bfa 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 1.2rem;
+            flex-shrink: 0;
+            transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .faq-item.active .faq-toggle {
+            transform: rotate(180deg);
+        }
+
+        .faq-content {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s cubic-bezier(0.4, 0, 0.2, 1), padding 0.3s ease;
+        }
+
+        .faq-item.active .faq-content {
+            max-height: 500px;
+            padding: 0 28px 28px;
+        }
+
+        .faq-answer {
+            color: var(--muted);
+            line-height: 1.8;
+            font-size: 1rem;
+        }
+
+        /* CTA Section */
+        .cta-section {
+            text-align: center;
+            padding: 60px 20px;
+            margin: 80px 0 0 0;
+            background: linear-gradient(135deg, #5366ff 0%, #a78bfa 100%);
+            color: white;
+            border-radius: 20px;
+        }
+
+        .cta-section h2 {
+            font-size: clamp(1.8rem, 3vw, 2.5rem);
+            font-weight: 900;
+            margin-bottom: 12px;
+            letter-spacing: -0.02em;
+        }
+
+        .cta-section p {
+            font-size: 1.05rem;
+            opacity: 0.9;
+            margin-bottom: 30px;
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        .cta-buttons {
+            display: flex;
+            gap: 16px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .cta-buttons .btn {
+            background: white;
+            color: var(--primary);
+            padding: 12px 28px;
+            font-weight: 700;
+        }
+
+        .cta-buttons .btn:hover {
+            background: #f0f0f0;
+            transform: translateY(-2px);
+        }
+
+        /* Footer */
+        footer {
+            background: var(--dark);
+            color: #d1d5db;
+            padding: 40px 20px 20px;
+            margin-top: 80px;
+        }
+
+        .footer-content {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 30px;
+            margin-bottom: 20px;
+        }
+
+        .footer-col h3 {
+            color: white;
+            font-size: 0.85rem;
+            font-weight: 700;
+            margin-bottom: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .footer-col a,
+        .footer-col p {
+            font-size: 0.85rem;
+            color: #9ca3af;
+            text-decoration: none;
+            display: block;
+            margin-bottom: 8px;
+            transition: color 0.3s ease;
+        }
+
+        .footer-col a:hover {
+            color: white;
+        }
+
+        .footer-logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 12px;
+            font-weight: 800;
+            color: white;
+            font-size: 1rem;
+        }
+
+        .footer-logo .logo-icon {
+            width: 28px;
+            height: 28px;
+            font-size: 0.7rem;
+        }
+
+        .footer-col p {
+            font-size: 0.8rem;
+            line-height: 1.4;
+        }
+
+        .social-links {
+            display: flex;
+            gap: 12px;
+            margin-top: 12px;
+        }
+
+        .social-links a {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+            margin-bottom: 0;
+            font-size: 0.75rem;
+        }
+
+        .social-links a:hover {
+            background: var(--primary);
+        }
+
+        .footer-bottom {
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            padding-top: 12px;
+            text-align: center;
+            color: #6b7280;
+            font-size: 0.8rem;
+        }
+
+        /* Empty State */
+        .empty-state {
+            text-align: center;
+            padding: 40px;
+            color: var(--muted);
+            background: rgba(0, 0, 0, 0.02);
+            border-radius: 12px;
+            border: 2px dashed var(--border);
+        }
+
+        .empty-state i {
+            font-size: 2.5rem;
+            margin-bottom: 16px;
+            opacity: 0.5;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            nav {
+                height: auto;
+                flex-wrap: wrap;
+                gap: 10px;
+                padding: 12px 0;
+            }
+
+            .logo {
+                flex: 1 1 100%;
+                font-size: 1.1rem;
+            }
+
+            .nav-menu {
+                display: none;
+            }
+
+            .nav-buttons {
+                gap: 8px;
+                margin-left: auto;
+            }
+
+            .btn {
+                padding: 8px 16px;
+                font-size: 0.85rem;
+            }
+
+            .hero {
+                padding: 50px 20px;
+            }
+
+            .hero h1 {
+                font-size: 2rem;
+            }
+
+            .hero p {
+                font-size: 1rem;
+            }
+
+            .faq-header {
+                padding: 18px 20px;
+            }
+
+            .faq-question {
+                font-size: 1rem;
+            }
+
+            .faq-item.active .faq-content {
+                padding: 0 20px 20px;
+            }
+
+            .cta-buttons {
+                flex-direction: column;
+            }
+
+            .cta-buttons .btn {
+                width: 100%;
+            }
+
+            main {
+                padding: 40px 0;
+            }
+
+            .footer-content {
+                gap: 20px;
+            }
+
+            .footer-col h3 {
+                font-size: 0.8rem;
+            }
+
+            .footer-col a, .footer-col p {
+                font-size: 0.75rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <header>
+        <div class="container">
+            <nav>
+                <a href="{% url 'welcome_page' %}" class="logo">
+                    <img class="logo-icon" src="/static/edusmart-logo.svg" alt="edu smart logo">
+                    <span><span class="brand-edu">Edu</span><span class="brand-smart">SMART</span></span>
+                </a>
+
+                <div class="nav-menu">
+                    <a href="{% url 'welcome_page' %}#features">Features</a>
+                    <a href="{% url 'welcome_page' %}#modules">Modules</a>
+                    <a href="{% url 'welcome_page' %}#testimonials">Reviews</a>
+                    <a href="{% url 'welcome_faqs' %}" class="active">FAQs</a>
+                </div>
+
+                <div class="nav-buttons">
+                    <a href="{% url 'register' %}" class="btn btn-secondary">Register</a>
+                    <a href="{% url 'login' %}" class="btn btn-primary">Sign in</a>
+                </div>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Hero -->
+    <section class="hero">
+        <div class="container">
+            <h1>Everything You Need to Know</h1>
+            <p>Get instant answers about EduSMART, features, setup, and support. We're here to help your school succeed.</p>
+            
+            <div class="search-box">
+                <i class="fas fa-search search-icon"></i>
+                <input type="text" id="searchInput" placeholder="Search FAQs..." />
+            </div>
+        </div>
+    </section>
+
+    <!-- Main -->
+    <main>
+        <div class="container">
+            <div class="faq-container" id="faqContainer">
+                {% for item in faqs %}
+                <div class="faq-item" data-question="{{ item.question|lower }}">
+                    <div class="faq-header" onclick="toggleFaq(this)">
+                        <div class="faq-question">{{ item.question }}</div>
+                        <div class="faq-toggle">
+                            <i class="fas fa-chevron-down"></i>
+                        </div>
+                    </div>
+                    <div class="faq-content">
+                        <div class="faq-answer">{{ item.answer }}</div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+
+            <div class="empty-state" id="emptyState" style="display: none;">
+                <i class="fas fa-search"></i>
+                <p>No FAQs found matching your search. Try different keywords.</p>
+            </div>
+        </div>
+    </main>
+
+    <!-- CTA -->
+    <section class="cta-section">
+        <div class="container">
+            <h2>Ready to transform your school?</h2>
+            <p>Join hundreds of schools using EduSMART to streamline operations, improve communication, and enhance school management.</p>
+            <div class="cta-buttons">
+                <a href="{% url 'register' %}" class="btn">Get Started Free</a>
+                <a href="{% url 'welcome_page' %}" class="btn" style="background: rgba(255,255,255,0.15); color: white; border: 2px solid white;">Learn More</a>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer>
+        <div class="container">
+            <div class="footer-content">
+                <div class="footer-col">
+                    <div class="footer-logo">
+                        <img class="logo-icon" src="/static/edusmart-logo.svg" alt="edu smart logo">
+                        <span><span class="brand-edu">Edu</span><span class="brand-smart">SMART</span></span>
+                    </div>
+                    <p>Enterprise school management platform helping institutions digitize operations and improve communication.</p>
+                    <div class="social-links">
+                        <a href="#" title="Facebook"><i class="fab fa-facebook-f"></i></a>
+                        <a href="#" title="Twitter"><i class="fab fa-twitter"></i></a>
+                        <a href="#" title="LinkedIn"><i class="fab fa-linkedin-in"></i></a>
+                    </div>
+                </div>
+
+                <div class="footer-col">
+                    <h3>Quick Links</h3>
+                    <a href="{% url 'welcome_page' %}">Home</a>
+                    <a href="{% url 'welcome_page' %}#features">Features</a>
+                    <a href="{% url 'welcome_page' %}#modules">Modules</a>
+                    <a href="{% url 'register' %}">Get Started</a>
+                </div>
+
+                <div class="footer-col">
+                    <h3>Support & Legal</h3>
+                    <a href="{% url 'welcome_faqs' %}">FAQs</a>
+                    <a href="https://wa.me/{{ support_whatsapp|cut:' ' }}" target="_blank" rel="noopener noreferrer">
+                        WhatsApp: {{ support_whatsapp }}
+                    </a>
+                    <a href="tel:{{ support_phone|cut:' ' }}">
+                        Call: {{ support_phone }}
+                    </a>
+                    <a href="mailto:{{ support_email }}">Email: {{ support_email }}</a>
+                    <a href="#">Terms of Service</a>
+                    <a href="#">Privacy Policy</a>
+                </div>
+            </div>
+
+            <div class="footer-bottom">
+                <p>&copy; 2026 EduSMART. All rights reserved.</p>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        function toggleFaq(header) {
+            const item = header.closest('.faq-item');
+            const isActive = item.classList.contains('active');
+
+            // Close all FAQs
+            document.querySelectorAll('.faq-item').forEach(faq => {
+                faq.classList.remove('active');
+            });
+
+            // Open clicked FAQ
+            if (!isActive) {
+                item.classList.add('active');
+            }
+        }
+
+        // Search functionality
+        const searchInput = document.getElementById('searchInput');
+        const faqItems = document.querySelectorAll('.faq-item');
+        const emptyState = document.getElementById('emptyState');
+
+        searchInput.addEventListener('input', (e) => {
+            const query = e.target.value.toLowerCase();
+            let visibleCount = 0;
+
+            faqItems.forEach(item => {
+                const question = item.dataset.question;
+                if (question.includes(query)) {
+                    item.style.display = '';
+                    visibleCount++;
+                } else {
+                    item.style.display = 'none';
+                }
+            });
+
+            emptyState.style.display = visibleCount === 0 ? 'block' : 'none';
+        });
+    </script>
+</body>
+</html>

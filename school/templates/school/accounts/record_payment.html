@@ -1,0 +1,341 @@
+{% extends 'school/accounts/base.html' %}
+{% load static %}
+
+{% block title %}Record Payment{% endblock %}
+{% block page_title %}Record Payment{% endblock %}
+{% block page_subtitle %}Log payments from students or record other school payments{% endblock %}
+
+{% block extra_css %}
+<style>
+    .payment-page { background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%); padding: 18px 0; }
+
+    .payment-wrapper { max-width: 820px; margin: 0 auto; padding: 0 14px; }
+
+    .form-card { background: white; border-radius: 16px; padding: 20px; box-shadow: 0 12px 30px rgba(0,0,0,0.06); }
+
+    .form-header { margin-bottom: 20px; text-align: center; }
+
+    .form-header h1 { font-size: 28px; font-weight: 700; color: #333; margin-bottom: 6px; }
+
+    .form-header p { color: #999; font-size: 13px; }
+
+    .form-section { margin-bottom: 20px; }
+
+    .section-title { font-size: 14px; font-weight:700; color:#333; margin-bottom:12px; display:flex; align-items:center; gap:8px; padding-bottom:10px; border-bottom:1px solid #f2f4f7; }
+
+    .section-title i { color:#667eea; font-size:18px; }
+
+    .form-group { margin-bottom: 16px; }
+
+    .form-group label { display:block; font-weight:600; color:#333; margin-bottom:6px; font-size:12px; text-transform:uppercase; }
+
+    .form-group input, .form-group select, .form-group textarea { width:100%; padding:10px 12px; border:1px solid #e8e8e8; border-radius:8px; font-size:13px; }
+
+    .form-row { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+
+    .help-text { font-size:12px; color:#888; margin-top:4px; }
+
+    .student-card { background: linear-gradient(135deg,#667eea 0%,#764ba2 100%); color:white; padding:14px; border-radius:12px; margin-bottom:16px; }
+
+    .student-name { font-size:16px; font-weight:700; margin-bottom:6px; }
+
+    .amount-display { font-size:20px; font-weight:700; margin-top:10px; }
+
+    .button-group { display:flex; gap:12px; margin-top:18px; }
+
+    .btn { flex:1; padding:10px 16px; border-radius:8px; font-size:13px; font-weight:700; }
+
+    .btn-primary { background: linear-gradient(135deg,#667eea 0%,#764ba2 100%); color:white; }
+    .btn-secondary { background:#f0f0f0; color:#333; border:1px solid #e6e6e6; }
+
+    @media (max-width:768px) { .form-row { grid-template-columns:1fr; } .button-group { flex-direction:column-reverse; } }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="payment-page">
+    <div class="payment-wrapper">
+        <div class="form-card">
+            <div class="form-header">
+                <h1><i class="fas fa-credit-card"></i> Record Payment</h1>
+                <p>Log payments from students or record other school payments</p>
+            </div>
+
+            <form id="paymentForm" method="POST">
+                {% csrf_token %}
+
+                {% if messages %}
+                    {% for message in messages %}
+                        <div class="{% if message.tags %}{{ message.tags }}{% endif %}-box" style="margin-bottom: 25px; padding: 15px; border-radius: 8px;">
+                            {{ message }}
+                        </div>
+                    {% endfor %}
+                {% endif %}
+
+                <div class="info-box">
+                    <i class="fas fa-lightbulb"></i>
+                    Record student fee payments, teacher salaries, maintenance costs, and other school expenses.
+                </div>
+
+                <!-- Student Selection -->
+                <div class="form-section">
+                    <h3 class="section-title">
+                        <i class="fas fa-user"></i> Student/Payer
+                    </h3>
+
+                    <div class="form-group">
+                        <label for="studentQuery">Search Student *</label>
+                        <input type="text" id="studentQuery" class="form-control" placeholder="Search by name, username or admission number" oninput="filterStudentOptions()">
+                    </div>
+                    <div class="form-group">
+                        <label for="student">Student *</label>
+                        <select id="student" name="student" required onchange="updateStudentInfo()">
+                            <option value="">-- Select Student --</option>
+                            {% for student in students %}
+                                <option value="{{ student.id }}" data-admission="{{ student.admission_number|default:'' }}" {% if selected_student_id == student.id|stringformat:'s' %}selected{% endif %}>
+                                    {{ student.get_full_name }} ({{ student.username }}) — {{ student.admission_number|default:'N/A' }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                        <div class="help-text">Search by admission number or student name.</div>
+                    </div>
+
+                    <div id="studentCard" style="display: none;"></div>
+                </div>
+
+                <!-- Payment Details -->
+                <div class="form-section">
+                    <h3 class="section-title">
+                        <i class="fas fa-money-bill-wave"></i> Payment Details
+                    </h3>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="amount">Amount (Ksh) *</label>
+                            <input 
+                                type="number" 
+                                id="amount" 
+                                name="amount" 
+                                step="0.01" 
+                                required
+                                placeholder="0.00"
+                            >
+                        </div>
+
+                        <div class="form-group">
+                            <label for="payment_method">Payment Method *</label>
+                            <select id="payment_method" name="payment_method" required>
+                                <option value="">-- Select Method --</option>
+                                <option value="cash">Cash</option>
+                                <option value="check">Check</option>
+                                <option value="bank_transfer">Bank Transfer</option>
+                                <option value="mpesa">M-Pesa</option>
+                                <option value="credit_card">Credit Card</option>
+                                <option value="other">Other</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="payer_name">Payer Name</label>
+                            <input 
+                                type="text" 
+                                id="payer_name" 
+                                name="payer_name" 
+                                placeholder="Name of person making payment"
+                            >
+                            <div class="help-text">Optional for Mpesa; parent, guardian, or student name</div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="reference_number">Reference Number</label>
+                            <input 
+                                type="text" 
+                                id="reference_number" 
+                                name="reference_number" 
+                                placeholder="e.g., Check #, M-Pesa code"
+                            >
+                            <div class="help-text">Optional for Mpesa. This fills automatically after the STK push completes.</div>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="category">Category</label>
+                        <select id="category" name="category">
+                            <option value="">-- No Category --</option>
+                            {% for cat in categories %}
+                                <option value="{{ cat.id }}">{{ cat.name }}</option>
+                            {% endfor %}
+                        </select>
+                        <div class="help-text">Optional: Categorize the payment</div>
+                    </div>
+
+                    <div class="form-group form-row-full">
+                        <label for="notes">Notes</label>
+                        <textarea 
+                            id="notes" 
+                            name="notes"
+                            placeholder="Additional payment notes (optional)"
+                            rows="3"
+                        ></textarea>
+                    </div>
+                </div>
+
+                <!-- Buttons -->
+                <div class="button-group">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-check-circle"></i> Record Payment
+                    </button>
+                    <a href="{% url 'student_balances' %}" class="btn btn-secondary" style="text-decoration: none; display: flex; align-items: center; justify-content: center;">
+                        <i class="fas fa-arrow-left"></i> Back
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div id="mpesaOverlay" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.6); z-index:9999; align-items:center; justify-content:center;">
+    <div style="width:min(420px, 92vw); background:#fff; border-radius:16px; box-shadow:0 18px 45px rgba(15,23,42,0.25); padding:22px; position:relative;">
+        <button id="closeMpesaOverlay" type="button" style="position:absolute; top:12px; right:14px; border:none; background:transparent; font-size:20px; cursor:pointer; color:#475569;">×</button>
+        <h3 style="margin:0 0 16px; font-size:24px; color:#1f2937;">BrightPay STK Push</h3>
+        <form id="mpesaForm">
+            {% csrf_token %}
+            <input type="hidden" name="student" id="mpesa_student">
+            <input type="hidden" name="category" id="mpesa_category">
+            <input type="hidden" name="payer_name" id="mpesa_payer_name">
+            <input type="hidden" name="notes" id="mpesa_notes">
+            <input type="hidden" name="amount" id="mpesa_amount">
+
+            <div class="form-group">
+                <label for="mpesa_amount_display">Amount</label>
+                <input type="text" id="mpesa_amount_display" readonly>
+            </div>
+
+            <div class="form-group">
+                <label for="phone_number">Phone Number</label>
+                <input type="tel" id="phone_number" name="phone_number" placeholder="e.g. 0712345678" required>
+                <div class="help-text">The BrightPay STK push will be sent to this number.</div>
+            </div>
+
+            <div class="button-group" style="margin-top:14px;">
+                <button type="submit" class="btn btn-primary">Send STK Push</button>
+                <button type="button" id="cancelMpesaOverlay" class="btn btn-secondary">Cancel</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    function filterStudentOptions() {
+        const query = document.getElementById('studentQuery').value.toLowerCase();
+        const options = document.getElementById('student').options;
+        for (let i = 0; i < options.length; i++) {
+            const option = options[i];
+            const text = option.text.toLowerCase();
+            const admission = option.dataset.admission.toLowerCase();
+            if (option.value === '' || text.includes(query) || admission.includes(query)) {
+                option.style.display = 'block';
+            } else {
+                option.style.display = 'none';
+            }
+        }
+    }
+
+    function updateStudentInfo() {
+        const select = document.getElementById('student');
+        const selected = select.options[select.selectedIndex];
+        const cardDiv = document.getElementById('studentCard');
+        
+        if (select.value) {
+            const fullName = selected.text.split('(')[0].trim();
+            const admission = selected.dataset.admission;
+            
+            cardDiv.innerHTML = `
+                <div class="student-card">
+                    <div class="student-name">${fullName}</div>
+                    <div class="student-info-item">
+                        <i class="fas fa-id-card"></i> Admission: ${admission || 'N/A'}
+                    </div>
+                </div>
+            `;
+            cardDiv.style.display = 'block';
+        } else {
+            cardDiv.style.display = 'none';
+        }
+    }
+
+    function openMpesaModal() {
+        const amount = document.getElementById('amount').value;
+        const student = document.getElementById('student').value;
+        const category = document.getElementById('category').value;
+        const payerName = document.getElementById('payer_name').value.trim();
+        const notes = document.getElementById('notes').value.trim();
+
+        if (!student || !amount || Number(amount) <= 0) {
+            alert('Please select a student and enter a valid amount before continuing.');
+            return;
+        }
+
+        document.getElementById('mpesa_student').value = student;
+        document.getElementById('mpesa_category').value = category;
+        document.getElementById('mpesa_payer_name').value = payerName;
+        document.getElementById('mpesa_notes').value = notes;
+        document.getElementById('mpesa_amount').value = amount;
+        document.getElementById('mpesa_amount_display').value = Number(amount).toFixed(2);
+        document.getElementById('phone_number').value = '';
+        document.getElementById('mpesaOverlay').style.display = 'flex';
+    }
+
+    function closeMpesaModal() {
+        document.getElementById('mpesaOverlay').style.display = 'none';
+    }
+
+    document.getElementById('paymentForm').addEventListener('submit', function(event) {
+        const paymentMethod = document.getElementById('payment_method').value;
+        if (paymentMethod !== 'mpesa') {
+            return;
+        }
+
+        event.preventDefault();
+        openMpesaModal();
+    });
+
+    document.getElementById('mpesaForm').addEventListener('submit', function(event) {
+        event.preventDefault();
+        const formData = new FormData(this);
+        const csrf = document.querySelector('[name=csrfmiddlewaretoken]').value;
+        formData.set('csrfmiddlewaretoken', csrf);
+
+        fetch('{% url "record_payment_mpesa" %}', {
+            method: 'POST',
+            body: formData,
+            headers: {
+                'X-CSRFToken': csrf,
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.status === 'success') {
+                closeMpesaModal();
+                alert(data.message);
+                window.location.href = '{% url "student_balances" %}';
+                return;
+            }
+            alert(data.message || 'Unable to send M-Pesa request.');
+        })
+        .catch(() => {
+            alert('Error sending M-Pesa request. Please try again.');
+        });
+    });
+
+    document.getElementById('closeMpesaOverlay').addEventListener('click', closeMpesaModal);
+    document.getElementById('cancelMpesaOverlay').addEventListener('click', closeMpesaModal);
+
+    document.addEventListener('DOMContentLoaded', function() {
+        filterStudentOptions();
+        updateStudentInfo();
+    });
+</script>
+{% endblock %}

@@ -1,0 +1,823 @@
+{% extends 'base.html' %}
+{% load tz %}
+
+{% block title %}User Management{% endblock %}
+{% block page_title %}User Management{% endblock %}
+{% block page_subtitle %}Manage system users{% endblock %}
+
+{% block sidebar %}
+    <a href="{% url 'dashboard' %}" class="menu-item">
+        <i class="fas fa-chart-line"></i>
+        <span>Dashboard Overview</span>
+    </a>
+    {% if request.user.role in 'site_admin,school_admin' %}
+    <a href="{% url 'user_management' %}" class="menu-item">
+        <i class="fas fa-users"></i>
+        <span>User Management</span>
+    </a>
+    <a href="{% url 'register_user_select' %}" class="menu-item">
+        <i class="fas fa-user-plus"></i>
+        <span>Create Account</span>
+    </a>
+    <a href="{% url 'system_settings' %}" class="menu-item">
+        <i class="fas fa-cog"></i>
+        <span>System Settings</span>
+    </a>
+    <a href="{% url 'admin_sms_hub' %}" class="menu-item">
+        <i class="fas fa-sms"></i>
+        <span>SMS Management</span>
+    </a>
+    <a href="{% url 'fee_management' %}" class="menu-item">
+        <i class="fas fa-money-bill"></i>
+        <span>Fee Management</span>
+    </a>
+    <a href="{% url 'registration_requirements' %}" class="menu-item">
+        <i class="fas fa-clipboard-list"></i>
+        <span>Requirements</span>
+    </a>
+    <a href="{% url 'school_admin_subscription' %}" class="menu-item">
+        <i class="fas fa-file-invoice-dollar"></i>
+        <span>Subscription</span>
+    </a>
+    {% endif %}
+{% endblock %}
+
+{% block content %}
+{% if request.user.role in 'site_admin,school_admin' %}
+<style>
+    .user-mgmt-container {
+        max-width: 1400px;
+        margin: 0 auto;
+        padding: 0 20px;
+    }
+
+    /* Search and Filter Panel */
+    .search-filter-panel {
+        background: white;
+        border-radius: 12px;
+        padding: 24px;
+        margin-bottom: 24px;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+    }
+
+    .search-filter-form {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 16px;
+        align-items: end;
+    }
+
+    .filter-group {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+    }
+
+    .filter-label {
+        font-size: 13px;
+        font-weight: 600;
+        color: #475569;
+    }
+
+    .search-field-group {
+        position: relative;
+    }
+
+    .search-input {
+        width: 100%;
+        padding: 10px 12px 10px 36px;
+        border: 1.5px solid #e1e8f0;
+        border-radius: 8px;
+        font-size: 14px;
+        transition: all 0.3s ease;
+    }
+
+    .search-input:focus {
+        outline: none;
+        border-color: #3498db;
+        box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.1);
+    }
+
+    .search-icon {
+        position: absolute;
+        left: 12px;
+        top: 50%;
+        transform: translateY(-50%);
+        color: #999;
+        font-size: 14px;
+        pointer-events: none;
+    }
+
+    .role-filter {
+        padding: 10px 12px;
+        border: 1.5px solid #e1e8f0;
+        border-radius: 8px;
+        font-size: 14px;
+        background-color: white;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        width: 100%;
+    }
+
+    .role-filter:focus {
+        outline: none;
+        border-color: #3498db;
+        box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.1);
+    }
+
+    .filter-actions {
+        display: flex;
+        gap: 8px;
+        align-items: end;
+    }
+
+    .btn-clear {
+        padding: 10px 16px;
+        border: none;
+        border-radius: 8px;
+        font-size: 14px;
+        font-weight: 500;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        text-decoration: none;
+        background: #f0f2f5;
+        color: #555;
+        height: 42px;
+    }
+
+    .btn-clear:hover {
+        background: #e0e2e5;
+    }
+
+    .permission-card {
+        background: linear-gradient(135deg, #64748b, #0f172a);
+        border: 1px solid transparent;
+        border-radius: 18px;
+        padding: 22px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        min-height: 180px;
+        position: relative;
+        overflow: hidden;
+        color: #ffffff;
+        box-shadow: 0 20px 50px rgba(15, 23, 42, 0.06);
+    }
+
+    .permission-card::before {
+        content: '';
+        position: absolute;
+        width: 120px;
+        height: 120px;
+        border-radius: 50%;
+        opacity: 0.16;
+        top: -20px;
+        right: -30px;
+    }
+
+    .category-card.students { background: linear-gradient(135deg, #2563eb, #06b6d4); }
+    .category-card.students::before { background: #ffffff; }
+    .category-card.teachers { background: linear-gradient(135deg, #7c3aed, #ec4899); }
+    .category-card.teachers::before { background: #ffffff; }
+    .category-card.accounts_clerk { background: linear-gradient(135deg, #f59e0b, #ef4444); }
+    .category-card.accounts_clerk::before { background: #ffffff; }
+    .category-card.hod_academics { background: linear-gradient(135deg, #10b981, #14b8a6); }
+    .category-card.hod_academics::before { background: #ffffff; }
+    .category-card.hod_sports { background: linear-gradient(135deg, #fb7185, #f97316); }
+    .category-card.hod_sports::before { background: #ffffff; }
+    .category-card.hod_counselling { background: linear-gradient(135deg, #0ea5e9, #0f766e); }
+    .category-card.hod_counselling::before { background: #ffffff; }
+
+    .permission-title { font-size: 18px; font-weight: 700; color: #ffffff; margin-bottom: 10px; }
+    .permission-description { color: rgba(255,255,255,0.9); font-size: 14px; margin-bottom: 16px; line-height: 1.6; }
+    .permission-btn.permission-btn-primary { background: rgba(255,255,255,0.96); color: #111827; }
+    .permission-btn.permission-btn-primary:hover { background: #ffffff; opacity: 0.95; }
+    .permission-btn.permission-btn-primary:focus { box-shadow: 0 0 0 4px rgba(255,255,255,0.3); }
+
+    .category-card .permission-description,
+    .category-card .permission-title,
+    .category-card .permission-btn.permission-btn-primary {
+        z-index: 1;
+    }
+
+    .category-card .permission-btn.permission-btn-primary {
+        padding: 12px 18px;
+        border-radius: 12px;
+        font-weight: 700;
+    }
+
+    /* Users Table Section */
+    .users-table-section {
+        background: white;
+        border-radius: 12px;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+        overflow: hidden;
+    }
+
+    .table-header {
+        padding: 20px;
+        border-bottom: 2px solid #f5f7fa;
+    }
+
+    .table-header h4 {
+        margin: 0;
+        font-size: 18px;
+        font-weight: 600;
+        color: #2c3e50;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .table-wrapper {
+        overflow-x: auto;
+    }
+
+    .users-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 14px;
+    }
+
+    .users-table thead {
+        background: #f8fafb;
+    }
+
+    .users-table th {
+        padding: 14px 16px;
+        text-align: left;
+        font-weight: 600;
+        color: #555;
+        border-bottom: 2px solid #e1e8f0;
+    }
+
+    .users-table td {
+        padding: 14px 16px;
+        border-bottom: 1px solid #f0f2f5;
+        vertical-align: middle;
+    }
+
+    .users-table tbody tr:hover {
+        background: #f8fafb;
+    }
+
+    .role-badge {
+        background: #e8f4f8;
+        color: #1d5a7a;
+        padding: 4px 10px;
+        border-radius: 6px;
+        font-size: 12px;
+        font-weight: 500;
+        display: inline-block;
+    }
+
+    .status-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 4px 10px;
+        border-radius: 6px;
+        font-size: 12px;
+        font-weight: 500;
+    }
+
+    .status-badge.active {
+        background: #d4edda;
+        color: #155724;
+    }
+
+    .status-badge.suspended {
+        background: #f8d7da;
+        color: #721c24;
+    }
+
+    /* Action Buttons Container */
+    .action-buttons {
+        display: flex;
+        gap: 6px;
+        flex-wrap: nowrap;
+        justify-content: center;
+        align-items: center;
+    }
+
+    .action-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 36px;
+        height: 36px;
+        border-radius: 6px;
+        font-size: 14px;
+        text-decoration: none;
+        transition: all 0.25s ease;
+        border: none;
+        cursor: pointer;
+    }
+
+    .action-btn i {
+        font-size: 14px;
+    }
+
+    .action-btn.view {
+        background: #e3f2fd;
+        color: #1976d2;
+    }
+
+    .action-btn.view:hover {
+        background: #1976d2;
+        color: white;
+        transform: scale(1.08);
+        box-shadow: 0 4px 12px rgba(25, 118, 210, 0.3);
+    }
+
+    .action-btn.suspend {
+        background: #fff3e0;
+        color: #f57c00;
+    }
+
+    .action-btn.suspend:hover {
+        background: #f57c00;
+        color: white;
+        transform: scale(1.08);
+        box-shadow: 0 4px 12px rgba(245, 124, 0, 0.3);
+    }
+
+    .action-btn.activate {
+        background: #e8f5e9;
+        color: #388e3c;
+    }
+
+    .action-btn.activate:hover {
+        background: #388e3c;
+        color: white;
+        transform: scale(1.08);
+        box-shadow: 0 4px 12px rgba(56, 142, 60, 0.3);
+    }
+
+    .action-btn.delete {
+        background: #ffebee;
+        color: #d32f2f;
+    }
+
+    .action-btn.delete:hover {
+        background: #d32f2f;
+        color: white;
+        transform: scale(1.08);
+        box-shadow: 0 4px 12px rgba(211, 47, 47, 0.3);
+    }
+
+    .bulk-class-update-form {
+        background: #f9fafb;
+        border: 1px solid #e5e7eb;
+        border-radius: 12px;
+        padding: 18px;
+        margin-bottom: 16px;
+        display: none;
+        flex-wrap: wrap;
+        align-items: flex-end;
+        gap: 12px;
+    }
+    .bulk-update-panel {
+        width: 100%;
+        display: none;
+        flex-wrap: wrap;
+        gap: 12px;
+        align-items: center;
+    }
+
+    .bulk-select-mode .bulk-update-panel {
+        display: flex;
+    }
+
+    .student-select-checkbox,
+    #select-all {
+        display: none;
+    }
+
+    .bulk-select-mode .student-select-checkbox,
+    .bulk-select-mode #select-all {
+        display: inline-block;
+    }
+
+    .bulk-action-toolbar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 12px;
+        gap: 12px;
+    }
+
+    .bulk-action-label {
+        color: #546e7a;
+        font-size: 14px;
+    }
+    .bulk-select-mode .bulk-class-update-form {
+        display: flex;
+    }
+
+    .hidden-checkbox-column {
+        display: none;
+    }
+
+    .bulk-select-mode .hidden-checkbox-column {
+        display: table-cell;
+    }
+
+    .users-table .hidden-checkbox-column input[type="checkbox"] {
+        width: 18px;
+        height: 18px;
+    }
+
+    .bulk-update-panel {
+        display: flex;
+        flex: 1;
+        gap: 12px;
+        flex-wrap: wrap;
+        align-items: center;
+    }
+
+    .bulk-label {
+        display: block;
+        margin-bottom: 6px;
+        font-size: 14px;
+        font-weight: 700;
+        color: #1f2937;
+    }
+
+    .bulk-input {
+        width: 280px;
+        padding: 10px 12px;
+        border: 1.5px solid #e1e8f0;
+        border-radius: 8px;
+        font-size: 14px;
+    }
+
+    .bulk-input:focus {
+        outline: none;
+        border-color: #2563eb;
+        box-shadow: 0 0 0 3px rgba(37,99,235,0.12);
+    }
+
+    .no-data {
+        text-align: center;
+        color: #999;
+        padding: 40px 16px !important;
+        font-style: italic;
+    }
+
+    /* Responsive Design */
+    @media (max-width: 768px) {
+        .search-filter-form {
+            flex-direction: column;
+        }
+
+        .search-field-group,
+        .role-filter,
+        .btn-filter,
+        .btn-clear {
+            width: 100%;
+        }
+
+        .users-table {
+            font-size: 13px;
+        }
+
+        .users-table th,
+        .users-table td {
+            padding: 10px 8px;
+        }
+
+        .action-buttons {
+            gap: 4px;
+        }
+
+        .action-btn {
+            width: 32px;
+            height: 32px;
+            font-size: 12px;
+        }
+    }
+</style>
+
+<div class="user-mgmt-container">
+    <div class="category-card-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 18px; margin-bottom: 24px;">
+        {% for category in category_cards %}
+        <div class="permission-card category-card {{ category.role }}">
+            <div class="permission-title">{{ category.label }}</div>
+            <div class="permission-description">{{ category.description }}</div>
+            <div style="margin: 14px 0; color: rgba(255,255,255,0.85); font-size: 13px;">Users: {{ category.count }}</div>
+            <a href="?role={{ category.role }}#user-table" class="permission-btn permission-btn-primary" style="text-align:center; display:inline-block; text-decoration:none;">Manage {{ category.label }}</a>
+        </div>
+        {% endfor %}
+    </div>
+
+    {% if role_filter or search_query or admission_number_filter or class_name_filter or stream_filter or subject_filter or status_filter or class_teacher_filter %}
+    <!-- Enhanced Search and Filter Section -->
+    <div class="search-filter-panel">
+        <form method="get" class="search-filter-form" id="filter-form">
+            {% if role_filter %}
+                <input type="hidden" name="role" value="{{ role_filter }}" />
+            {% endif %}
+            {% if role_filter != 'teacher' %}
+            <div class="filter-group">
+                <label class="filter-label">Search</label>
+                <div class="search-field-group">
+                    <input type="text" name="q" placeholder="Name, username, or email..." value="{{ search_query|default:'' }}" class="search-input" autocomplete="off" id="search-input">
+                    <i class="fas fa-search search-icon"></i>
+                </div>
+            </div>
+            {% endif %}
+            {% if role_filter == 'student' or not role_filter %}
+            <div class="filter-group">
+                <label class="filter-label">Class</label>
+                <select name="class_name" class="role-filter" id="class-filter">
+                    <option value="">All Classes</option>
+                    {% for class_name in class_choices %}
+                        {% if class_name %}
+                            <option value="{{ class_name }}" {% if class_name_filter == class_name %}selected{% endif %}>{{ class_name }}</option>
+                        {% endif %}
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="filter-group">
+                <label class="filter-label">Stream</label>
+                <select name="stream" class="role-filter" id="stream-filter">
+                    <option value="">All Streams</option>
+                    {% for stream_name in stream_choices %}
+                        <option value="{{ stream_name }}" {% if stream_filter == stream_name %}selected{% endif %}>{{ stream_name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="filter-group">
+                <label class="filter-label">Admission #</label>
+                <input type="text" name="admission_number" placeholder="Admission number" value="{{ admission_number_filter|default:'' }}" class="search-input" id="admission-filter">
+            </div>
+            <div class="filter-group">
+                <label class="filter-label">Transport Mode</label>
+                <input type="text" name="transport_mode" placeholder="Transport mode" value="{{ transport_mode_filter|default:'' }}" class="search-input" id="transport-mode-filter">
+            </div>
+            <div class="filter-group">
+                <label class="filter-label">Transport Route</label>
+                <input type="text" name="transport_route" placeholder="Transport route" value="{{ transport_route_filter|default:'' }}" class="search-input" id="transport-route-filter">
+            </div>
+            {% endif %}
+            {% if role_filter == 'teacher' or not role_filter %}
+            <div class="filter-group">
+                <label class="filter-label">Class Teacher</label>
+                <select name="class_teacher" class="role-filter" id="class-teacher-filter">
+                    <option value="">Any</option>
+                    <option value="yes" {% if class_teacher_filter == 'yes' %}selected{% endif %}>Yes</option>
+                    <option value="no" {% if class_teacher_filter == 'no' %}selected{% endif %}>No</option>
+                </select>
+            </div>
+            <div class="filter-group">
+                <label class="filter-label">Subject</label>
+                <input type="text" name="subject" placeholder="Subject" value="{{ subject_filter|default:'' }}" class="search-input" id="subject-filter">
+            </div>
+            {% endif %}
+            <div class="filter-group">
+                <label class="filter-label">Status</label>
+                <select name="status" class="role-filter" id="status-filter">
+                    <option value="">All Statuses</option>
+                    <option value="active" {% if status_filter == 'active' %}selected{% endif %}>Active</option>
+                    <option value="suspended" {% if status_filter == 'suspended' %}selected{% endif %}>Suspended</option>
+                </select>
+            </div>
+            <div class="filter-actions">
+                {% if search_query or role_filter or admission_number_filter or class_name_filter or stream_filter or subject_filter or status_filter or class_teacher_filter %}<a href="{% url 'user_management' %}{% if role_filter %}?role={{ role_filter }}{% endif %}" class="btn-clear"><i class="fas fa-times"></i> Clear</a>{% endif %}
+            </div>
+        </form>
+    </div>
+
+    <!-- Users Table -->
+    <div class="users-table-section" id="user-table">
+        <div class="table-header">
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;">
+                <div>
+                    <h4><i class="fas fa-users"></i> {{ role_filter|default:'All Users' }}</h4>
+                    <p class="text-muted small mb-0">{{ users_count }} result{{ users_count|pluralize }} found</p>
+                </div>
+                {% if role_filter == 'student' %}
+                    <button type="button" id="toggle-bulk-mode" class="btn-filter" onclick="toggleBulkMode()"><i class="fas fa-check-square"></i> Update class/grades</button>
+                {% endif %}
+            </div>
+        </div>
+        {% if role_filter == 'student' %}
+        <form method="post" class="bulk-class-update-form" id="bulk-update-form" onsubmit="collectSelectedStudents(event)">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="bulk_update_class" />
+            <input type="hidden" name="class_name_filter" value="{{ class_name_filter }}" />
+            <div id="selected-students-inputs"></div>
+            <div class="bulk-update-panel">
+                <div>
+                    <label for="target_class" class="bulk-label">Assign selected students to</label>
+                    <input id="target_class" name="target_class" type="text" class="bulk-input" placeholder="Enter current class name" />
+                </div>
+                <button type="submit" class="btn-filter"><i class="fas fa-sync-alt"></i> Update Selected Students</button>
+            </div>
+        </form>
+        {% endif %}
+        <div class="table-wrapper">
+            <table class="users-table">
+                <thead>
+                    <tr>
+                        {% if role_filter == 'student' %}
+                            <th class="select-col hidden-checkbox-column" style="width: 50px; text-align: center;"><input type="checkbox" id="select-all" onclick="toggleSelectAll(this)" title="Select all students" /></th>
+                        {% endif %}
+                        <th>Name</th>
+                        {% if role_filter == 'student' %}
+                            <th>Admission Number</th>
+                            <th>Transport Mode</th>
+                            <th>Transport Route</th>
+                        {% endif %}
+                        <th>Role</th>
+                        <th style="text-align: center; width: 170px;">Joined</th>
+                        {% if role_filter == 'student' %}
+                            <th>Class</th>
+                            <th>Stream</th>
+                        {% elif role_filter == 'teacher' %}
+                            <th>Class Teacher</th>
+                            <th>Subjects</th>
+                        {% else %}
+                            <th>Status</th>
+                        {% endif %}
+                        <th style="text-align: center; width:150px;">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for user in users %}
+                        <tr>
+                            {% if role_filter == 'student' %}
+                                <td class="select-col hidden-checkbox-column" style="text-align: center;"><input type="checkbox" name="selected_students" value="{{ user.id }}" class="student-select-checkbox" /></td>
+                            {% endif %}
+                            <td><strong>{{ user.get_full_name }}</strong></td>
+                            {% if role_filter == 'student' %}
+                                <td>{{ user.admission_number|default:'N/A' }}</td>
+                                <td>{{ user.transport_mode|default:'N/A' }}</td>
+                                <td>{{ user.transport_route|default:'N/A' }}</td>
+                            {% endif %}
+                            <td><span class="role-badge">{{ user.get_role_display }}</span></td>
+                            <td>
+                                <div style="line-height: 1.3;">
+                                    <div>{{ user.date_joined|timezone:"Africa/Nairobi"|date:"d - m - Y" }}</div>
+                                    <div style="font-size: 13px; color: #556987;">{{ user.date_joined|timezone:"Africa/Nairobi"|date:"H:i:s" }}</div>
+                                </div>
+                            </td>
+                            {% if role_filter == 'student' %}
+                                <td>{{ user.class_name|default:'N/A' }}</td>
+                                <td>{{ user.stream_name|default:'No stream' }}</td>
+                            {% elif role_filter == 'teacher' %}
+                                <td>{% if user.is_class_teacher %}{{ user.class_name|default:'N/A' }}{% else %}-----{% endif %}</td>
+                                <td>{{ user.teacher_subjects|default:'No subjects assigned' }}</td>
+                            {% else %}
+                                <td>
+                                    {% if user.is_active %}
+                                        <span class="status-badge active"><i class="fas fa-check-circle"></i> Active</span>
+                                    {% else %}
+                                        <span class="status-badge suspended"><i class="fas fa-ban"></i> Suspended</span>
+                                    {% endif %}
+                                </td>
+                            {% endif %}
+                            <td style="text-align: center;">
+                                <div class="action-buttons">
+                                    <a href="{% url 'view_user' user.id %}" class="action-btn view" title="View"><i class="fas fa-eye"></i></a>
+
+                                    {% if not user.is_superuser and user.role != 'site_admin' and user.role != 'school_admin' %}
+                                        {% if user.is_active %}
+                                            <form method="post" action="{% url 'suspend_user' user.id %}" style="display:inline-block; margin:0;">
+                                                {% csrf_token %}
+                                                <button type="submit" class="action-btn suspend" title="Suspend"><i class="fas fa-user-slash"></i></button>
+                                            </form>
+                                        {% else %}
+                                            <form method="post" action="{% url 'unsuspend_user' user.id %}" style="display:inline-block; margin:0;">
+                                                {% csrf_token %}
+                                                <button type="submit" class="action-btn activate" title="Activate"><i class="fas fa-check"></i></button>
+                                            </form>
+                                        {% endif %}
+
+                                        <form method="get" action="{% url 'delete_user_confirm' user.id %}" style="display:inline-block; margin:0;">
+                                            <button type="submit" class="action-btn delete" title="Delete"><i class="fas fa-trash"></i></button>
+                                        </form>
+                                    {% endif %}
+                                </div>
+                            </td>
+                            
+                        </tr>
+                    {% endfor %}
+                    {% if users_count == 0 %}
+                    <tr>
+                        <td colspan="{% if role_filter == 'student' %}10{% elif role_filter == 'teacher' %}6{% else %}5{% endif %}" class="no-data"><i class="fas fa-inbox"></i> No users found.</td>
+                    </tr>
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% else %}
+    <div class="search-filter-panel" style="padding: 40px 20px; text-align: center;">
+        <h4 style="margin-bottom: 12px;">Select a category to manage users</h4>
+        <p style="margin: 0; color: #557a95;">Choose one of the user type cards above to view and manage that group.</p>
+    </div>
+    {% endif %}
+</div>
+
+<script>
+// Auto-filtering - submit form on any filter change
+document.addEventListener('DOMContentLoaded', function() {
+    const filterForm = document.getElementById('filter-form');
+    if (filterForm) {
+        const filterInputs = filterForm.querySelectorAll('input, select');
+        
+        filterInputs.forEach(function(input) {
+            // Skip the bulk update inputs
+            if (input.name === 'selected_students' || input.name === 'target_class') {
+                return;
+            }
+            
+            input.addEventListener('change', function() {
+                // Add small delay for text inputs to allow typing
+                if (input.type === 'text') {
+                    clearTimeout(input.filterTimeout);
+                    input.filterTimeout = setTimeout(function() {
+                        filterForm.submit();
+                    }, 500);
+                } else {
+                    filterForm.submit();
+                }
+            });
+            
+            // Also handle input event for real-time text filtering
+            if (input.type === 'text') {
+                input.addEventListener('input', function() {
+                    clearTimeout(input.filterTimeout);
+                    input.filterTimeout = setTimeout(function() {
+                        filterForm.submit();
+                    }, 500);
+                });
+            }
+        });
+    }
+});
+
+function toggleSelectAll(master) {
+    var checkboxes = document.querySelectorAll('.student-select-checkbox');
+    checkboxes.forEach(function(checkbox) {
+        checkbox.checked = master.checked;
+    });
+}
+
+function toggleBulkMode() {
+    var container = document.querySelector('.user-mgmt-container');
+    var button = document.getElementById('toggle-bulk-mode');
+    container.classList.toggle('bulk-select-mode');
+    if (container.classList.contains('bulk-select-mode')) {
+        button.innerHTML = '<i class="fas fa-times-circle"></i> Cancel update';
+    } else {
+        button.innerHTML = '<i class="fas fa-check-square"></i> Update class/grades';
+        var master = document.getElementById('select-all');
+        if (master) {
+            master.checked = false;
+        }
+        var checkboxes = document.querySelectorAll('.student-select-checkbox');
+        checkboxes.forEach(function(checkbox) {
+            checkbox.checked = false;
+        });
+    }
+}
+
+function collectSelectedStudents(event) {
+    event.preventDefault();
+    var checkboxes = document.querySelectorAll('.student-select-checkbox:checked');
+    var container = document.getElementById('selected-students-inputs');
+    container.innerHTML = '';
+    
+    if (checkboxes.length === 0) {
+        alert('Please select at least one student to update.');
+        return false;
+    }
+    
+    checkboxes.forEach(function(checkbox) {
+        var input = document.createElement('input');
+        input.type = 'hidden';
+        input.name = 'selected_students';
+        input.value = checkbox.value;
+        container.appendChild(input);
+    });
+    
+    document.getElementById('bulk-update-form').submit();
+}
+</script>
+
+{% else %}
+<div class="user-mgmt-container">
+    <div class="search-filter-panel" style="background: #fff3cd; border: 1px solid #ffc107; text-align: center; padding: 30px;">
+        <i class="fas fa-exclamation-triangle" style="color: #ff6b6b; font-size: 32px; margin-bottom: 15px; display: block;"></i>
+        <h5 style="color: #d39e00; margin-bottom: 10px; font-size: 18px;">Access Denied</h5>
+        <p style="color: #856404; margin: 0;">You do not have permission to manage users. Admin privileges are required.</p>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

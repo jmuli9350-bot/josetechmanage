@@ -1,0 +1,114 @@
+{% extends 'base.html' %}
+{% block page_title %}Mark Attendance{% endblock %}
+{% block page_subtitle %}Class attendance for {{ class_name }}{% endblock %}
+{% block content %}
+<div class="container">
+    <div class="card shadow-sm">
+        <div class="card-body">
+            <h4 class="card-title">Mark Attendance</h4>
+            <p class="text-muted">Only students registered in your class appear below.</p>
+            
+            <!-- Session Type Tabs -->
+            {% if available_sessions|length > 1 %}
+            <div class="mb-3">
+                <div class="btn-group" role="group">
+                    {% for session_value, session_label in available_sessions %}
+                        <a href="?session_type={{ session_value }}" 
+                           class="btn {% if selected_session_type == session_value %}btn-primary{% else %}btn-outline-primary{% endif %}">
+                            {{ session_label }}
+                        </a>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+            
+            <!-- Today's Sessions Status -->
+            {% if today_sessions %}
+            <div class="alert alert-info mb-3">
+                <strong>Today's Sessions:</strong>
+                {% for s in today_sessions %}
+                    <span class="badge {% if s.status == 'submitted' %}bg-success{% else %}bg-warning{% endif %}">
+                        {{ s.get_session_type_display }}: {{ s.status|capfirst }}
+                    </span>
+                {% empty %}
+                    <span class="text-muted">No sessions recorded yet today</span>
+                {% endfor %}
+            </div>
+            {% endif %}
+            
+            <form method="post">
+                {% csrf_token %}
+                <input type="hidden" name="session_type" value="{{ selected_session_type }}" />
+                <input type="hidden" name="class_name" value="{{ class_name }}" />
+                <div class="table-responsive">
+                    <table class="table table-bordered align-middle">
+                        <thead>
+                            <tr>
+                                <th>Student</th>
+                                <th>Admission No.</th>
+                                <th>Present</th>
+                                <th>Absent</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for row in student_rows %}
+                                <tr>
+                                    <td>{{ row.student.get_full_name }}</td>
+                                    <td>{{ row.student.admission_number|default:'N/A' }}</td>
+                                    <td class="text-center">
+                                        <input type="radio" name="status_{{ row.student.id }}" value="present" {% if row.record and row.record.status == 'present' %}checked{% endif %} />
+                                    </td>
+                                    <td class="text-center">
+                                        <input type="radio" name="status_{{ row.student.id }}" value="absent" {% if not row.record or row.record.status == 'absent' %}checked{% endif %} />
+                                    </td>
+                                </tr>
+                            {% empty %}
+                                <tr>
+                                    <td colspan="4">No students are registered in this class.</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="d-flex gap-2">
+                    <button type="submit" name="action" value="save" class="btn btn-secondary">Save Draft</button>
+                    <button type="submit" name="action" value="submit" class="btn btn-primary" {% if all_sessions_submitted %}disabled{% endif %}>Submit to School Admin</button>
+                </div>
+                {% if all_sessions_submitted %}
+                <div class="alert alert-success mt-2">
+                    <i class="fas fa-check-circle"></i> All prescribed attendance sessions for today have been submitted.
+                </div>
+                {% endif %}
+            </form>
+        </div>
+    </div>
+
+    <div class="card shadow-sm mt-4">
+        <div class="card-body">
+            <h5 class="mb-3">Recent Attendance Sessions</h5>
+            {% if session_history %}
+                <ul class="list-group">
+                    {% for s in session_history %}
+                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                            <a href="{% url 'teacher_attendance_session' s.id %}">{{ s.date }} - {{ s.get_session_type_display }} &mdash; {{ s.status|capfirst }}</a>
+                            <div>
+                                {% if s.status == 'submitted' %}
+                                    <span class="badge bg-success rounded-pill">{{ s.status|capfirst }}</span>
+                                    {% if s.submitted_at %}
+                                        <small class="text-muted ms-2">{{ s.submitted_at|date:"d M Y, H:i" }}</small>
+                                    {% endif %}
+                                {% else %}
+                                    <span class="badge bg-secondary rounded-pill">{{ s.status|capfirst }}</span>
+                                {% endif %}
+                            </div>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <p class="text-muted">No attendance sessions have been recorded yet.</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

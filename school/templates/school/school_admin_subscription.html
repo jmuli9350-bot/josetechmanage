@@ -1,0 +1,582 @@
+{% extends "base.html" %}
+
+{% block title %}Subscription Management{% endblock %}
+{% block page_title %}Subscription Management{% endblock %}
+{% block page_subtitle %}View and manage your school subscription{% endblock %}
+
+{% block extra_css %}
+<style>
+    .subscription-card {
+        background: white;
+        border-radius: 12px;
+        padding: 25px;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+        margin-bottom: 20px;
+    }
+
+    .status-badge {
+        padding: 8px 16px;
+        border-radius: 20px;
+        font-size: 12px;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+
+    .status-active {
+        background: rgba(16, 185, 129, 0.15);
+        color: #10b981;
+    }
+
+    .status-expired {
+        background: rgba(239, 68, 68, 0.15);
+        color: #ef4444;
+    }
+
+    .status-warning {
+        background: rgba(245, 158, 11, 0.15);
+        color: #f59e0b;
+    }
+
+    .expiry-alert {
+        background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+        border-left: 4px solid #f59e0b;
+        padding: 20px;
+        border-radius: 8px;
+        margin-bottom: 20px;
+    }
+
+    .expiry-alert.critical {
+        background: linear-gradient(135deg, #fee2e2 0%, #fecaca 100%);
+        border-left-color: #ef4444;
+    }
+
+    .package-info {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 20px;
+        margin-top: 20px;
+    }
+
+    .info-item {
+        background: #f8fafc;
+        padding: 15px;
+        border-radius: 8px;
+    }
+
+    .info-label {
+        font-size: 12px;
+        color: #64748b;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        margin-bottom: 8px;
+    }
+
+    .info-value {
+        font-size: 16px;
+        color: #1e293b;
+        font-weight: 600;
+    }
+
+    .subscription-table {
+        background: white;
+        border-radius: 12px;
+        overflow: hidden;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+    }
+
+    .subscription-table .table {
+        margin: 0;
+    }
+
+    .subscription-table thead {
+        background: #f8fafc;
+        border-bottom: 2px solid #e2e8f0;
+    }
+
+    .subscription-table th {
+        padding: 15px;
+        font-size: 12px;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        color: #64748b;
+    }
+
+    .subscription-table td {
+        padding: 15px;
+        border-bottom: 1px solid #f1f5f9;
+    }
+
+    .btn-download {
+        background: var(--primary);
+        color: white;
+        padding: 8px 16px;
+        border-radius: 6px;
+        text-decoration: none;
+        font-size: 13px;
+        font-weight: 600;
+        transition: all 0.3s ease;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .btn-download:hover {
+        background: var(--primary-dark);
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
+        color: white;
+    }
+
+    .no-subscription {
+        text-align: center;
+        padding: 60px 20px;
+        background: white;
+        border-radius: 12px;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+    }
+
+    .no-subscription i {
+        font-size: 48px;
+        color: #cbd5e1;
+        margin-bottom: 20px;
+    }
+
+    .no-subscription h3 {
+        color: #64748b;
+        margin-bottom: 10px;
+    }
+
+    .no-subscription p {
+        color: #94a3b8;
+    }
+
+    .receipt-modal {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0, 0, 0, 0.5);
+        z-index: 1000;
+        justify-content: center;
+        align-items: center;
+    }
+
+    .receipt-modal.active {
+        display: flex;
+    }
+
+    .receipt-modal-content {
+        background: white;
+        border-radius: 12px;
+        max-width: 800px;
+        max-height: 90vh;
+        width: 90%;
+        overflow-y: auto;
+        position: relative;
+    }
+
+    .receipt-modal-header {
+        padding: 20px;
+        border-bottom: 1px solid #e2e8f0;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .receipt-modal-body {
+        padding: 20px;
+    }
+
+    .receipt-modal-footer {
+        padding: 20px;
+        border-top: 1px solid #e2e8f0;
+        display: flex;
+        justify-content: flex-end;
+        gap: 10px;
+    }
+
+    .btn-close {
+        background: #64748b;
+        color: white;
+        padding: 8px 16px;
+        border-radius: 6px;
+        border: none;
+        cursor: pointer;
+        font-weight: 600;
+    }
+
+    .btn-print {
+        background: #1d72d9;
+        color: white;
+        padding: 8px 16px;
+        border-radius: 6px;
+        border: none;
+        cursor: pointer;
+        font-weight: 600;
+    }
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Store the current subscription state
+let currentSubscriptionState = {
+    hasSubscription: {{ active_subscription|yesno:"true,false" }},
+    status: '{% if active_subscription %}{{ active_subscription.is_active_subscription|yesno:"active,inactive" }}{% else %}none{% endif %}',
+    daysRemaining: {% if days_until_expiry is not None %}{{ days_until_expiry }}{% else %}null{% endif %},
+};
+
+// Auto-refresh subscription status every 30 seconds
+function checkSubscriptionStatus() {
+    fetch('/admins/subscription/status/ajax/')
+        .then(response => response.json())
+        .then(data => {
+            if (data.active_subscription) {
+                const newStatus = data.active_subscription.status;
+                const newDaysRemaining = data.active_subscription.days_until_expiry;
+                
+                // Check if status changed (e.g., from expired to active)
+                if (currentSubscriptionState.status !== newStatus) {
+                    currentSubscriptionState.status = newStatus;
+                    
+                    // Show notification for status change
+                    if (newStatus === 'active') {
+                        // Hide the expiry alert immediately
+                        const expiryAlert = document.querySelector('.expiry-alert');
+                        if (expiryAlert) {
+                            expiryAlert.style.transition = 'all 0.3s ease';
+                            expiryAlert.style.opacity = '0';
+                            expiryAlert.style.maxHeight = '0';
+                            expiryAlert.style.overflow = 'hidden';
+                        }
+                        showNotification('✓ Subscription Reactivated!', 'Your subscription has been reactivated. Refreshing page...', 'success');
+                        // Reload page after 2 seconds to show updated data
+                        setTimeout(() => location.reload(), 2000);
+                    } else if (newStatus === 'expired') {
+                        showNotification('⚠ Subscription Expired', 'Your subscription has expired.', 'warning');
+                        setTimeout(() => location.reload(), 2000);
+                    }
+                } else if (currentSubscriptionState.daysRemaining !== newDaysRemaining && newDaysRemaining !== null) {
+                    // Days changed but status is same (keeps component responsive without full reload)
+                    currentSubscriptionState.daysRemaining = newDaysRemaining;
+                }
+            } else if (currentSubscriptionState.hasSubscription) {
+                // Subscription was removed
+                currentSubscriptionState.hasSubscription = false;
+                showNotification('Subscription Removed', 'Your subscription has been removed.', 'info');
+                setTimeout(() => location.reload(), 2000);
+            }
+        })
+        .catch(error => {
+            // Silently fail - don't spam the console with errors
+        });
+}
+
+// Show in-page notification
+function showNotification(title, message, type) {
+    const notification = document.createElement('div');
+    const bgColor = type === 'success' ? '#d1fae5' : type === 'warning' ? '#fef3c7' : '#dbeafe';
+    const borderColor = type === 'success' ? '#10b981' : type === 'warning' ? '#f59e0b' : '#3b82f6';
+    const textColor = type === 'success' ? '#065f46' : type === 'warning' ? '#92400e' : '#1e40af';
+    
+    notification.style.cssText = `
+        position: fixed;
+        top: 20px;
+        right: 20px;
+        background: ${bgColor};
+        border-left: 4px solid ${borderColor};
+        color: ${textColor};
+        padding: 16px 20px;
+        border-radius: 8px;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        z-index: 10000;
+        font-weight: 600;
+        animation: slideIn 0.3s ease;
+        font-size: 14px;
+    `;
+    
+    notification.innerHTML = `<strong>${title}</strong><br><span style="font-size: 12px; opacity: 0.8;">${message}</span>`;
+    document.body.appendChild(notification);
+    
+    setTimeout(() => {
+        notification.style.animation = 'slideOut 0.3s ease';
+        setTimeout(() => notification.remove(), 300);
+    }, 4000);
+}
+
+// Add CSS for animations
+const style = document.createElement('style');
+style.innerHTML = `
+    @keyframes slideIn {
+        from {
+            transform: translateX(400px);
+            opacity: 0;
+        }
+        to {
+            transform: translateX(0);
+            opacity: 1;
+        }
+    }
+    
+    @keyframes slideOut {
+        from {
+            transform: translateX(0);
+            opacity: 1;
+        }
+        to {
+            transform: translateX(400px);
+            opacity: 0;
+        }
+    }
+`;
+document.head.appendChild(style);
+
+// Start auto-refresh on page load
+document.addEventListener('DOMContentLoaded', function() {
+    // Initial check after 5 seconds
+    setTimeout(checkSubscriptionStatus, 5000);
+    // Then check every 30 seconds
+    setInterval(checkSubscriptionStatus, 30000);
+});
+
+function previewReceipt(subscriptionId) {
+    const modal = document.getElementById('receiptModal');
+    const modalBody = document.getElementById('receiptModalBody');
+    
+    modalBody.innerHTML = '<div style="text-align: center; padding: 40px;"><i class="fas fa-spinner fa-spin" style="font-size: 24px;"></i><p style="margin-top: 10px;">Loading receipt...</p></div>';
+    modal.classList.add('active');
+    
+    fetch(`/admins/subscription/${subscriptionId}/receipt/ajax/`)
+        .then(response => response.text())
+        .then(html => {
+            modalBody.innerHTML = html;
+        })
+        .catch(error => {
+            modalBody.innerHTML = '<div style="text-align: center; padding: 40px; color: #ef4444;"><i class="fas fa-exclamation-circle" style="font-size: 24px;"></i><p style="margin-top: 10px;">Failed to load receipt. Please try again.</p></div>';
+        });
+}
+
+function closeReceiptModal() {
+    const modal = document.getElementById('receiptModal');
+    modal.classList.remove('active');
+}
+
+function printReceipt() {
+    const receiptContent = document.getElementById('receiptModalBody').innerHTML;
+    const printWindow = window.open('', '_blank');
+    printWindow.document.write(`
+        <html>
+        <head>
+            <title>Receipt</title>
+            <style>
+                body { font-family: Arial, sans-serif; padding: 20px; }
+                @media print { body { padding: 0; } }
+            </style>
+        </head>
+        <body>${receiptContent}</body>
+        </html>
+    `);
+    printWindow.document.close();
+    printWindow.print();
+}
+
+// Close modal when clicking outside
+document.getElementById('receiptModal').addEventListener('click', function(e) {
+    if (e.target === this) {
+        closeReceiptModal();
+    }
+});
+</script>
+{% endblock %}
+
+{% block content %}
+{% if show_expiry_warning %}
+<div class="expiry-alert {% if days_until_expiry <= 3 %}critical{% endif %}">
+    <div style="display: flex; align-items: center; gap: 15px;">
+        <i class="fas fa-exclamation-triangle" style="font-size: 24px; color: {% if days_until_expiry <= 3 %}#ef4444{% else %}#f59e0b{% endif %};"></i>
+        <div>
+            <h4 style="margin: 0 0 5px 0; color: {% if days_until_expiry <= 3 %}#991b1b{% else %}#92400e{% endif %}; font-weight: 700;">
+                {% if days_until_expiry == 0 %}
+                    Your subscription has expired!
+                {% elif days_until_expiry == 1 %}
+                    Your subscription expires tomorrow!
+                {% else %}
+                    Your subscription expires in {{ days_until_expiry }} days
+                {% endif %}
+            </h4>
+            <p style="margin: 0; color: {% if days_until_expiry <= 3 %}#b91c1c{% else %}#b45309{% endif %}; font-size: 14px;">
+                Please contact the site administrator to renew your subscription to avoid service interruption.
+            </p>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+{% if active_subscription %}
+<div class="subscription-card">
+    <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 20px;">
+        <div>
+            <h2 style="margin: 0 0 5px 0; color: #1e293b; font-size: 24px; font-weight: 700;">Current Subscription</h2>
+            <p style="margin: 0; color: #64748b; font-size: 14px;">Manage your active subscription</p>
+        </div>
+        <div class="status-badge {% if active_subscription.is_active_subscription %}status-active{% else %}status-expired{% endif %}">
+            {% if active_subscription.is_active_subscription %}
+                <i class="fas fa-check-circle"></i> Active
+            {% else %}
+                <i class="fas fa-times-circle"></i> {% if active_subscription.is_expired %}Expired{% else %}Inactive{% endif %}
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="package-info">
+        <div class="info-item">
+            <div class="info-label">Package</div>
+            <div class="info-value">{{ active_subscription.package.name }}</div>
+        </div>
+        <div class="info-item">
+            <div class="info-label">Price</div>
+            <div class="info-value">Ksh {{ active_subscription.price|floatformat:2 }}</div>
+        </div>
+        <div class="info-item">
+            <div class="info-label">Duration</div>
+            <div class="info-value">{{ active_subscription.package.duration_days }} days</div>
+        </div>
+        <div class="info-item">
+            <div class="info-label">Start Date</div>
+            <div class="info-value">{{ active_subscription.start_date|date:"F d, Y" }}</div>
+        </div>
+        <div class="info-item">
+            <div class="info-label">End Date</div>
+            <div class="info-value">{{ active_subscription.end_date|date:"F d, Y" }}</div>
+        </div>
+        <div class="info-item">
+            <div class="info-label">Days Remaining</div>
+            <div class="info-value {% if days_until_expiry <= 7 %}text-danger{% else %}text-success{% endif %}">
+                {% if days_until_expiry is None %}—{% elif days_until_expiry < 0 %}Expired{% else %}{{ days_until_expiry }} days{% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div style="margin-top: 25px; padding-top: 20px; border-top: 1px solid #e2e8f0;">
+        <button onclick="previewReceipt({{ active_subscription.id }})" class="btn-download" style="cursor: pointer; border: none;">
+            <i class="fas fa-eye"></i> Preview Receipt
+        </button>
+    </div>
+</div>
+{% else %}
+<div class="no-subscription">
+    <i class="fas fa-file-invoice-dollar"></i>
+    <h3>No Active Subscription</h3>
+    <p>Your school does not have an active subscription. Please contact the site administrator to activate your account.</p>
+</div>
+{% endif %}
+
+<div class="subscription-card">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+        <h3 style="margin: 0; color: #1e293b; font-size: 20px; font-weight: 700;">Subscription History</h3>
+        <span style="color: #64748b; font-size: 14px;">Showing {{ subscriptions|length }} result{{ subscriptions|length|pluralize }}</span>
+    </div>
+    
+    {% if subscriptions %}
+    <div class="subscription-table">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Package</th>
+                    <th>Start Date</th>
+                    <th>End Date</th>
+                    <th>Status</th>
+                    <th>Price</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for subscription in subscriptions %}
+                <tr>
+                    <td>
+                        <strong>{{ subscription.package.name }}</strong>
+                        <div style="font-size: 12px; color: #64748b;">{{ subscription.package.duration_days }} days</div>
+                    </td>
+                    <td>{{ subscription.start_date|date:"F d, Y" }}</td>
+                    <td>{{ subscription.end_date|date:"F d, Y" }}</td>
+                    <td>
+                        {% if subscription.is_active_subscription %}
+                            <span class="status-badge status-active">Active</span>
+                        {% elif subscription.is_expired %}
+                            <span class="status-badge status-expired">Expired</span>
+                        {% else %}
+                            <span class="status-badge status-warning">Inactive</span>
+                        {% endif %}
+                    </td>
+                    <td>Ksh {{ subscription.price|floatformat:2 }}</td>
+                    <td>
+                        <button onclick="previewReceipt({{ subscription.id }})" class="btn-download" style="cursor: pointer; border: none;">
+                            <i class="fas fa-eye"></i> Preview
+                        </button>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="no-subscription">
+        <i class="fas fa-history"></i>
+        <h3>No Subscription History</h3>
+        <p>Your school has no subscription records yet.</p>
+    </div>
+    {% endif %}
+</div>
+
+<div class="subscription-card">
+    <h3 style="margin: 0 0 20px 0; color: #1e293b; font-size: 20px; font-weight: 700;">Need Help?</h3>
+    <p style="color: #64748b; margin-bottom: 15px;">
+        If you have questions about your subscription or need to renew, please contact our support team.
+    </p>
+    <div style="display: flex; gap: 15px; flex-wrap: wrap;">
+        <div style="display: flex; align-items: center; gap: 10px; background: #f8fafc; padding: 15px; border-radius: 8px;">
+            <i class="fas fa-envelope" style="color: var(--primary);"></i>
+            <div>
+                <div style="font-size: 12px; color: #64748b; font-weight: 600;">Email</div>
+                <a href="mailto:{{ support_email }}" style="color: #1e293b; font-weight: 600;">{{ support_email }}</a>
+            </div>
+        </div>
+        <div style="display: flex; align-items: center; gap: 10px; background: #f8fafc; padding: 15px; border-radius: 8px;">
+            <i class="fas fa-phone" style="color: var(--primary);"></i>
+            <div>
+                <div style="font-size: 12px; color: #64748b; font-weight: 600;">Phone</div>
+                <a href="tel:{{ support_phone|cut:' ' }}" style="color: #1e293b; font-weight: 600;">{{ support_phone }}</a>
+            </div>
+        </div>
+        <div style="display: flex; align-items: center; gap: 10px; background: #f8fafc; padding: 15px; border-radius: 8px;">
+            <i class="fab fa-whatsapp" style="color: #16a34a;"></i>
+            <div>
+                <div style="font-size: 12px; color: #64748b; font-weight: 600;">WhatsApp</div>
+                <a href="https://wa.me/{{ support_whatsapp|cut:' ' }}" target="_blank" rel="noopener noreferrer" style="color: #1e293b; font-weight: 600;">{{ support_whatsapp }}</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Receipt Modal -->
+<div id="receiptModal" class="receipt-modal">
+    <div class="receipt-modal-content">
+        <div class="receipt-modal-header">
+            <h3 style="margin: 0; color: #1e293b; font-size: 18px; font-weight: 700;">Receipt Preview</h3>
+            <button onclick="closeReceiptModal()" class="btn-close">✕</button>
+        </div>
+        <div id="receiptModalBody" class="receipt-modal-body">
+            <!-- Receipt content will be loaded here -->
+        </div>
+        <div class="receipt-modal-footer">
+            <button onclick="printReceipt()" class="btn-print"><i class="fas fa-print"></i> Print</button>
+            <button onclick="closeReceiptModal()" class="btn-close">Close</button>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,262 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}SMS Usage Reports{% endblock %}
+
+{% block content %}
+<div class="content">
+    <div class="container-fluid">
+        <div class="page-header">
+            <div class="row align-items-center">
+                <div class="col">
+                    <h1 class="page-title">
+                        <i class="fas fa-chart-bar"></i> SMS Usage Reports
+                    </h1>
+                </div>
+                <div class="col-auto">
+                    <form method="get" class="d-flex gap-2">
+                        <select name="days" class="form-select" style="max-width: 150px;">
+                            <option value="7" {% if days == 7 %}selected{% endif %}>Last 7 Days</option>
+                            <option value="30" {% if days == 30 %}selected{% endif %}>Last 30 Days</option>
+                            <option value="90" {% if days == 90 %}selected{% endif %}>Last 90 Days</option>
+                            <option value="365" {% if days == 365 %}selected{% endif %}>Last Year</option>
+                        </select>
+                        <button type="submit" class="btn btn-primary">Apply</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Statistics -->
+        <div class="row mb-4">
+            <div class="col-md-6 col-lg-3">
+                <div class="card stat-card">
+                    <div class="card-body">
+                        <div class="stat-icon bg-primary">
+                            <i class="fas fa-paper-plane"></i>
+                        </div>
+                        <div class="stat-info">
+                            <h6 class="stat-label">Total SMS Sent</h6>
+                            <h3 class="stat-value">{{ total_sms_sent }}</h3>
+                            <small class="text-muted">Since {{ start_date|date:"M d, Y" }}</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6 col-lg-3">
+                <div class="card stat-card">
+                    <div class="card-body">
+                        <div class="stat-icon bg-success">
+                            <i class="fas fa-money-bill-wave"></i>
+                        </div>
+                        <div class="stat-info">
+                            <h6 class="stat-label">Total Revenue</h6>
+                            <h3 class="stat-value">KES {{ total_sms_revenue|floatformat:0 }}</h3>
+                            <small class="text-muted">SMS revenue only</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6 col-lg-3">
+                <div class="card stat-card">
+                    <div class="card-body">
+                        <div class="stat-icon bg-info">
+                            <i class="fas fa-school"></i>
+                        </div>
+                        <div class="stat-info">
+                            <h6 class="stat-label">Active Schools</h6>
+                            <h3 class="stat-value">{{ school_stats|length }}</h3>
+                            <small class="text-muted">Using SMS feature</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6 col-lg-3">
+                <div class="card stat-card">
+                    <div class="card-body">
+                        <div class="stat-icon bg-warning">
+                            <i class="fas fa-chart-pie"></i>
+                        </div>
+                        <div class="stat-info">
+                            <h6 class="stat-label">Avg per School</h6>
+                            <h3 class="stat-value">
+                                {{ avg_sms_per_school|floatformat:0 }}
+                            </h3>
+                            <small class="text-muted">SMS per school</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SMS Trend Chart -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="card-title mb-0">SMS Trend ({{ days }} Days)</h5>
+            </div>
+            <div class="card-body">
+                <canvas id="trendChart" height="80"></canvas>
+            </div>
+        </div>
+
+        <!-- School Breakdown -->
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">School Breakdown</h5>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>School</th>
+                            <th>Wallet Balance</th>
+                            <th>SMS Balance</th>
+                            <th>SMS Sent</th>
+                            <th>Total Spent</th>
+                            <th>Efficiency</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for stat in school_stats %}
+                            <tr>
+                                <td><strong>{{ stat.school.name }}</strong></td>
+                                <td>
+                                    <span class="badge bg-info">KES {{ stat.wallet_balance }}</span>
+                                </td>
+                                <td>
+                                    <span class="badge bg-primary">{{ stat.sms_balance }}</span>
+                                </td>
+                                <td>{{ stat.sms_sent }}</td>
+                                <td>KES {{ stat.total_spent }}</td>
+                                <td>
+                                    {% if stat.sms_sent > 0 %}
+                                        {{ stat.efficiency|floatformat:2 }} SMS/KES
+                                    {% else %}
+                                        <span class="text-muted">-</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% empty %}
+                            <tr>
+                                <td colspan="6" class="text-center text-muted py-4">
+                                    No SMS usage data available
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .stat-card {
+        border: none;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    }
+
+    .stat-card .card-body {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+    }
+
+    .stat-icon {
+        width: 60px;
+        height: 60px;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 24px;
+        color: white;
+        flex-shrink: 0;
+    }
+
+    .stat-label {
+        font-size: 0.875rem;
+        color: #6b7280;
+        margin-bottom: 0.25rem;
+    }
+
+    .stat-value {
+        font-size: 1.875rem;
+        font-weight: 700;
+        color: #1f2937;
+    }
+</style>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    const ctx = document.getElementById('trendChart').getContext('2d');
+    const trendData = {{ sms_trends|safe }};
+    
+    const dates = trendData.map(d => new Date(d.date).toLocaleDateString());
+    const counts = trendData.map(d => d.count);
+    const costs = trendData.map(d => parseFloat(d.cost || 0));
+    
+    new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: dates,
+            datasets: [
+                {
+                    label: 'SMS Sent',
+                    data: counts,
+                    borderColor: '#2563eb',
+                    backgroundColor: 'rgba(37, 99, 235, 0.1)',
+                    fill: true,
+                    tension: 0.4,
+                    yAxisID: 'y',
+                    pointBackgroundColor: '#2563eb',
+                    pointRadius: 4,
+                },
+                {
+                    label: 'Revenue (KES)',
+                    data: costs,
+                    borderColor: '#10b981',
+                    backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                    fill: true,
+                    tension: 0.4,
+                    yAxisID: 'y1',
+                    pointBackgroundColor: '#10b981',
+                    pointRadius: 4,
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: true,
+            interaction: {
+                mode: 'index',
+                intersect: false,
+            },
+            scales: {
+                y: {
+                    type: 'linear',
+                    display: true,
+                    position: 'left',
+                    title: {
+                        display: true,
+                        text: 'SMS Count'
+                    },
+                    beginAtZero: true,
+                },
+                y1: {
+                    type: 'linear',
+                    display: true,
+                    position: 'right',
+                    title: {
+                        display: true,
+                        text: 'Revenue (KES)'
+                    },
+                    grid: {
+                        drawOnChartArea: false,
+                    },
+                }
+            }
+        }
+    });
+</script>
+{% endblock %}

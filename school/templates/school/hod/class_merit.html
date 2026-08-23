@@ -1,0 +1,176 @@
+{% extends 'base.html' %}
+{% block sidebar %}{% endblock %}
+{% block page_title %}Class Merit List - {{ class_name }}{% endblock %}
+{% block page_subtitle %}Student rankings and positions for {{ class_name }}{% endblock %}
+
+{% block content %}
+<style>
+
+    .merit-position {
+        font-size: 1.5rem;
+        font-weight: 700;
+        min-width: 50px;
+        text-align: center;
+    }
+    .position-1 { color: #ffc107; }
+    .position-2 { color: #c0c0c0; }
+    .position-3 { color: #cd7f32; }
+    .position-badge {
+        display: inline-block;
+        width: 45px;
+        height: 45px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 700;
+        color: white;
+    }
+    .position-badge.p1 { background: linear-gradient(135deg, #ffc107 0%, #ffb300 100%); }
+    .position-badge.p2 { background: linear-gradient(135deg, #c0c0c0 0%, #a9a9a9 100%); }
+    .position-badge.p3 { background: linear-gradient(135deg, #cd7f32 0%, #b87333 100%); }
+    .merit-card {
+        border-left: 4px solid #0d6efd;
+    }
+    .merit-card.p1 { border-left-color: #ffc107; }
+    .merit-card.p2 { border-left-color: #c0c0c0; }
+    .merit-card.p3 { border-left-color: #cd7f32; }
+</style>
+
+<div class="container-fluid">
+    <div class="row g-4 mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h3 class="mb-1">{{ class_name }} Merit List</h3>
+                    <p class="text-muted">Student rankings based on academic performance</p>
+                </div>
+                <div>
+                    <a href="{% url 'hod_class_merit' %}" class="btn btn-outline-primary btn-sm me-2">Change Class</a>
+                    <a href="{% url 'hod_actions' %}" class="btn btn-outline-secondary btn-sm">Back</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Full Merit Table -->
+    <div class="row g-4">
+        <div class="col-12">
+            <div class="card shadow-sm border-0">
+                <div class="card-body">
+                    <h5 class="mb-4">Complete Rankings</h5>
+                    <div class="mb-3">
+                        <input type="text" id="meritFilter" class="form-control form-control-sm" placeholder="Filter merit list..." onkeyup="filterTable('meritFilter', 'meritTable')">
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0" id="meritTable">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Position</th>
+                                    <th>Student Name</th>
+                                    <th>Admission Number</th>
+                                    <th>Average Score</th>
+                                    <th>Total Marks</th>
+                                    <th>Subjects Taken</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for entry in merit_list %}
+                                    <tr>
+                                        <td>
+                                            <span class="position-badge {% if entry.position == 1 %}p1{% elif entry.position == 2 %}p2{% elif entry.position == 3 %}p3{% endif %}">
+                                                #{{ entry.position }}
+                                            </span>
+                                        </td>
+                                        <td>
+                                            <strong>{{ entry.name }}</strong>
+                                        </td>
+                                        <td>{{ entry.admission }}</td>
+                                        <td>
+                                            <h6 class="mb-0">
+                                                <span class="badge bg-{% if entry.position <= 3 %}primary{% else %}secondary{% endif %}">
+                                                    {{ entry.average }}%
+                                                </span>
+                                            </h6>
+                                        </td>
+                                        <td>{{ entry.total_marks }}</td>
+                                        <td>{{ entry.subjects_taken }}</td>
+                                    </tr>
+                                {% empty %}
+                                    <tr>
+                                        <td colspan="6" class="text-muted text-center py-4">No student data available.</td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Summary Stats -->
+    <div class="row g-4 mt-4">
+        <div class="col-lg-3 col-md-6">
+            <div class="card shadow-sm border-0">
+                <div class="card-body">
+                    <p class="text-muted small mb-2">TOTAL STUDENTS</p>
+                    <h3 class="mb-0">{{ total_students }}</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-3 col-md-6">
+            <div class="card shadow-sm border-0">
+                <div class="card-body">
+                    <p class="text-muted small mb-2">TOP SCORE</p>
+                    <h3 class="mb-0">{{ highest_average }}%</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-3 col-md-6">
+            <div class="card shadow-sm border-0">
+                <div class="card-body">
+                    <p class="text-muted small mb-2">LOWEST SCORE</p>
+                    <h3 class="mb-0">{{ lowest_average }}%</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-3 col-md-6">
+            <div class="card shadow-sm border-0">
+                <div class="card-body">
+                    <p class="text-muted small mb-2">CLASS AVERAGE</p>
+                    <h3 class="mb-0">Calculated</h3>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function filterTable(inputId, tableId) {
+    const input = document.getElementById(inputId);
+    const filter = input.value.toUpperCase();
+    const table = document.getElementById(tableId);
+    const rows = table.getElementsByTagName('tr');
+
+    for (let i = 1; i < rows.length; i++) {
+        const row = rows[i];
+        const cells = row.getElementsByTagName('td');
+        let found = false;
+
+        for (let j = 0; j < cells.length; j++) {
+            const cell = cells[j];
+            if (cell) {
+                const textValue = cell.textContent || cell.innerText;
+                if (textValue.toUpperCase().indexOf(filter) > -1) {
+                    found = true;
+                    break;
+                }
+            }
+        }
+
+        row.style.display = found ? '' : 'none';
+    }
+}
+</script>
+{% endblock %}

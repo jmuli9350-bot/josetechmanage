@@ -1,0 +1,71 @@
+{% extends 'base.html' %}
+
+{% block page_title %}Invoices{% endblock %}
+{% block page_subtitle %}Review your fee invoices and pay outstanding balances{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-0">
+    <div class="card shadow-sm border-0">
+        <div class="card-body">
+            <div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center mb-4">
+                <div>
+                    <h5 class="mb-1">Your Invoices</h5>
+                    <p class="text-muted mb-0">All of your invoices are shown here with payment options.</p>
+                </div>
+                <a href="{% url 'student_dashboard' %}" class="btn btn-outline-secondary mt-3 mt-md-0">Back to Dashboard</a>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Invoice</th>
+                            <th>Issued</th>
+                            <th>Total</th>
+                            <th>Paid</th>
+                            <th>Status</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% if invoices %}
+                            {% for invoice in invoices %}
+                                <tr>
+                                    <td>{{ invoice.invoice_number }}</td>
+                                    <td>{{ invoice.issue_date|date:"M d, Y" }}</td>
+                                    <td>Ksh {{ invoice.total_amount }}</td>
+                                    <td>Ksh {{ invoice.amount_paid }}</td>
+                                    <td>
+                                        {% if invoice.amount_paid > invoice.total_amount %}
+                                            <span class="badge bg-success text-white">Overpaid</span>
+                                        {% elif invoice.amount_paid == invoice.total_amount %}
+                                            <span class="badge text-dark border" style="background:#ffffff;">Cleared</span>
+                                        {% elif invoice.amount_paid > 0 %}
+                                            <span class="badge bg-danger text-white">Partially Paid</span>
+                                        {% elif invoice.status == 'sent' %}
+                                            <span class="badge bg-info text-dark">Pending</span>
+                                        {% else %}
+                                            <span class="badge bg-secondary text-white">{{ invoice.get_status_display }}</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if invoice.amount_paid < invoice.total_amount %}
+                                            <a href="{% url 'student_pay_invoice' invoice.id %}" class="btn btn-sm btn-primary">Pay</a>
+                                        {% else %}
+                                            <button class="btn btn-sm btn-secondary" disabled>Pay</button>
+                                            <a href="{% url 'delete_invoice_confirm' invoice.id %}" class="btn btn-sm btn-outline-danger">Delete</a>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        {% else %}
+                            <tr>
+                                <td colspan="6" class="text-center text-muted py-4">You have no invoices at the moment.</td>
+                            </tr>
+                        {% endif %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

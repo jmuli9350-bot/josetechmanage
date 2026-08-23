@@ -1,0 +1,116 @@
+{% extends 'base.html' %}
+
+{% block page_title %}Teacher Dashboard{% endblock %}
+{% block page_subtitle %}Welcome, {{ teacher.get_full_name }}{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="row gy-4">
+        <div class="col-12">
+            <div class="card shadow-sm mb-4 border-0">
+                <div class="card-body d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+                    <div>
+                        <h5 class="mb-1">Teaching workspace</h5>
+                        <p class="text-muted mb-0">Record marks, take attendance, or send work to your learners.</p>
+                    </div>
+                    <div class="d-flex flex-wrap gap-2">
+                        <a href="{% url 'teacher_marks' %}" class="btn btn-primary"><i class="fas fa-star me-2"></i>Marks Hub</a>
+                        <a href="{% url 'teacher_assignments' %}" class="btn btn-outline-primary"><i class="fas fa-file-arrow-up me-2"></i>Assignments</a>
+                        {% if teacher.is_class_teacher %}<a href="{% url 'teacher_attendance' %}" class="btn btn-outline-success"><i class="fas fa-check-circle me-2"></i>Attendance</a>{% endif %}
+                    </div>
+                </div>
+            </div>
+            <div class="card shadow-sm">
+                <div class="card-header">
+                    <h4 class="mb-0">Profile & Quick Info</h4>
+                </div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-3">
+                            <div class="card h-100 border-0 shadow-sm bg-primary text-white">
+                                <div class="card-body">
+                                    <h6 class="card-title">Name</h6>
+                                    <p class="card-text mb-0"><strong>{{ teacher.get_full_name }}</strong></p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="card h-100 border-0 shadow-sm bg-success text-white">
+                                <div class="card-body">
+                                    <h6 class="card-title">Department</h6>
+                                    <p class="card-text mb-0"><strong>{{ teacher.department|default:'N/A' }}</strong></p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="card h-100 border-0 shadow-sm bg-warning text-dark">
+                                <div class="card-body">
+                                    <h6 class="card-title">Subjects</h6>
+                                    <p class="card-text mb-0"><strong>{{ teacher.teacher_subjects|default:'No subjects assigned' }}</strong></p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="card h-100 border-0 shadow-sm bg-info text-dark">
+                                <div class="card-body">
+                                    <h6 class="card-title">Class Teacher</h6>
+                                    <p class="card-text mb-0">
+                                        {% if teacher.is_class_teacher %}
+                                            <strong>{{ teacher.class_teacher_of|default:'N/A' }}{% if teacher.class_teacher_stream %} - {{ teacher.class_teacher_stream }}{% endif %}</strong>
+                                        {% else %}
+                                            <strong>No</strong>
+                                        {% endif %}
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="card h-100 border-0 shadow-sm bg-secondary text-white">
+                                <div class="card-body">
+                                    <h6 class="card-title">Joined</h6>
+                                    <p class="card-text mb-0"><strong>{{ teacher.date_joined|date:'d - m - Y' }}</strong></p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-12">
+            <div class="card shadow-sm">
+                <div class="card-header">
+                    <h5 class="mb-0">Notifications</h5>
+                </div>
+                <div class="card-body">
+                    {% if teacher_notifications %}
+                        <div class="row g-3">
+                            {% for notification in teacher_notifications %}
+                                <div class="col-md-6">
+                                    <div class="card border-light shadow-sm h-100">
+                                        <div class="card-body">
+                                            <p class="card-text mb-3">{{ notification.message }}</p>
+                                            <div class="d-flex justify-content-between align-items-center small text-muted">
+                                                <span>
+                                                    {% if notification.created_by %}
+                                                        {{ notification.created_by.get_full_name }}
+                                                    {% else %}
+                                                        System
+                                                    {% endif %}
+                                                </span>
+                                                <span>{{ notification.created_at|date:'M d, Y H:i' }}</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <div class="text-center text-muted py-4">No notifications yet.</div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

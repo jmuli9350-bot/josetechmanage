@@ -1,0 +1,221 @@
+{% extends 'school/accounts/base.html' %}
+
+{% block title %}Accounts Settings - {{ school_name|default:'School Portal' }}{% endblock %}
+{% block page_title %}Settings{% endblock %}
+{% block page_subtitle %}Manage Accounts Clerk users, POS settings, and notifications for {{ school.name }}.{% endblock %}
+
+{% block content %}
+<div class="section-box" style="max-width: 1180px; margin: 0 auto;">
+    <div class="section-header">
+        <div>
+            <div class="section-title"><i class="fas fa-cog"></i> Accounts Settings</div>
+            <p class="text-muted" style="margin:8px 0 0;">Manage POS configuration, notifications, and Accounts Clerk promotions for {{ school.name }}.</p>
+        </div>
+    </div>
+
+    <div class="card-grid" style="display:flex; gap:12px; flex-wrap:wrap; margin-top:20px;">
+        <button id="pos-settings-card" type="button" class="card card-clickable card-indigo" style="min-width:180px; padding:22px 18px; text-align:left; cursor:pointer; background:#ffffff; border:1px solid rgba(99,102,241,0.18); border-radius:20px; color:inherit; box-shadow:0 18px 40px rgba(15,23,42,0.08);">
+            <div style="display:flex; flex-direction:column; gap:8px;">
+                <strong style="font-size:1rem;">POS</strong>
+                <span class="text-muted" style="font-size:13px;">Point of Sale settings</span>
+            </div>
+        </button>
+        <div class="card" style="min-width:260px; padding:22px 18px; background:#ffffff; border:1px solid rgba(245,158,11,0.18); border-radius:20px; color:inherit; box-shadow:0 18px 40px rgba(15,23,42,0.08);">
+            <h5 style="margin-bottom: 12px;">Notification Duration</h5>
+            <form method="post">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="save_notification_duration">
+                <div class="mb-3">
+                    <label class="form-label">Keep notifications for (days)</label>
+                    <input type="number" name="notification_expiry_days" class="form-control" min="0" value="{{ school_settings.notification_expiry_days }}" required>
+                    <div class="form-text">Set 0 to never expire notifications.</div>
+                </div>
+                <button type="submit" class="btn btn-outline-warning">Save Duration</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="finance-access-card" class="section-box" style="margin-top: 28px; padding: 24px; background: #ffffff; border: 1px solid #e5e7eb; border-radius: 20px; box-shadow: 0 18px 40px rgba(15,23,42,0.08);">
+        <div class="section-header" style="margin-bottom: 18px;">
+            <div class="section-title"><i class="fas fa-wallet"></i> Finance Access</div>
+        </div>
+        <form method="post" style="margin-top: 10px;">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="save_finance_settings">
+            <div style="display:grid; gap:18px;">
+                <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:16px;">
+                    <div class="form-check form-switch" style="padding:18px; border:1px solid #e5e7eb; border-radius:16px;">
+                        <input class="form-check-input" type="checkbox" id="clerk_send" name="clerk_can_send_invoices" {% if school_settings.clerk_can_send_invoices %}checked{% endif %}>
+                        <label class="form-check-label" for="clerk_send"><strong>Send Invoices</strong><br><small class="text-muted">Allow accounts clerks to create and send invoices.</small></label>
+                    </div>
+                    <div class="form-check form-switch" style="padding:18px; border:1px solid #e5e7eb; border-radius:16px;">
+                        <input class="form-check-input" type="checkbox" id="clerk_record_payments" name="clerk_can_record_payments" {% if school_settings.clerk_can_record_payments %}checked{% endif %}>
+                        <label class="form-check-label" for="clerk_record_payments"><strong>Record Payments</strong><br><small class="text-muted">Allow clerks to record student payments.</small></label>
+                    </div>
+                    <div class="form-check form-switch" style="padding:18px; border:1px solid #e5e7eb; border-radius:16px;">
+                        <input class="form-check-input" type="checkbox" id="clerk_record_expenses" name="clerk_can_record_expenses" {% if school_settings.clerk_can_record_expenses %}checked{% endif %}>
+                        <label class="form-check-label" for="clerk_record_expenses"><strong>Record Expenses</strong><br><small class="text-muted">Allow clerks to record school expenses.</small></label>
+                    </div>
+                    <div class="form-check form-switch" style="padding:18px; border:1px solid #e5e7eb; border-radius:16px;">
+                        <input class="form-check-input" type="checkbox" id="clerk_delete" name="clerk_can_delete_records" {% if school_settings.clerk_can_delete_records %}checked{% endif %}>
+                        <label class="form-check-label" for="clerk_delete"><strong>Delete Records</strong><br><small class="text-muted">Allow clerks to delete invoices/payments/expenses.</small></label>
+                    </div>
+                </div>
+
+                <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:16px;">
+                    <div class="form-check form-switch" style="padding:18px; border:1px solid #e5e7eb; border-radius:16px;">
+                        <input class="form-check-input" type="checkbox" id="dashboard_financial_summary" name="dashboard_financial_summary" {% if clerk_dashboard_features.financial_summary %}checked{% endif %}>
+                        <label class="form-check-label" for="dashboard_financial_summary"><strong>Financial Summary Access</strong><br><small class="text-muted">Allow clerks to view summary financial data.</small></label>
+                    </div>
+                    <div class="form-check form-switch" style="padding:18px; border:1px solid #e5e7eb; border-radius:16px;">
+                        <input class="form-check-input" type="checkbox" id="dashboard_payment_history" name="dashboard_payment_history" {% if clerk_dashboard_features.payment_history %}checked{% endif %}>
+                        <label class="form-check-label" for="dashboard_payment_history"><strong>Payment History Access</strong><br><small class="text-muted">Allow clerks to see payment records and history.</small></label>
+                    </div>
+                    <div class="form-check form-switch" style="padding:18px; border:1px solid #e5e7eb; border-radius:16px;">
+                        <input class="form-check-input" type="checkbox" id="dashboard_invoice_list" name="dashboard_invoice_list" {% if clerk_dashboard_features.invoice_list %}checked{% endif %}>
+                        <label class="form-check-label" for="dashboard_invoice_list"><strong>Invoice List Access</strong><br><small class="text-muted">Allow clerks to view invoices list.</small></label>
+                    </div>
+                    <div class="form-check form-switch" style="padding:18px; border:1px solid #e5e7eb; border-radius:16px;">
+                        <input class="form-check-input" type="checkbox" id="dashboard_student_balances" name="dashboard_student_balances" {% if clerk_dashboard_features.student_balances %}checked{% endif %}>
+                        <label class="form-check-label" for="dashboard_student_balances"><strong>Student Balances Access</strong><br><small class="text-muted">Allow clerks to view student balance data.</small></label>
+                    </div>
+                    <div class="form-check form-switch" style="padding:18px; border:1px solid #e5e7eb; border-radius:16px;">
+                        <input class="form-check-input" type="checkbox" id="dashboard_expense_tracking" name="dashboard_expense_tracking" {% if clerk_dashboard_features.expense_tracking %}checked{% endif %}>
+                        <label class="form-check-label" for="dashboard_expense_tracking"><strong>Expense Tracking Access</strong><br><small class="text-muted">Allow clerks to track expenses and expense reports.</small></label>
+                    </div>
+                    <div class="form-check form-switch" style="padding:18px; border:1px solid #e5e7eb; border-radius:16px;">
+                        <input class="form-check-input" type="checkbox" id="dashboard_reports" name="dashboard_reports" {% if clerk_dashboard_features.reports %}checked{% endif %}>
+                        <label class="form-check-label" for="dashboard_reports"><strong>Reports Access</strong><br><small class="text-muted">Allow clerks to access reports and analytics.</small></label>
+                    </div>
+                </div>
+
+                <div class="form-check form-switch" style="padding:18px; border:1px solid #e5e7eb; border-radius:16px; max-width:420px;">
+                    <input class="form-check-input" type="checkbox" id="dashboard_pos_access" name="dashboard_pos_access" {% if clerk_dashboard_features.pos_access %}checked{% endif %}>
+                    <label class="form-check-label" for="dashboard_pos_access"><strong>POS Access</strong><br><small class="text-muted">Allow clerks to access the POS dashboard and sales tools.</small></label>
+                </div>
+
+                <div>
+                    <button type="submit" class="btn btn-primary">Save Finance Access Settings</button>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    <div id="pos-settings-panel" class="section-box" style="margin-top: 28px; padding: 24px; background: #ffffff; border: 1px solid #e5e7eb; border-radius: 20px; box-shadow: 0 18px 40px rgba(15,23,42,0.08);">
+        <div class="section-header" style="margin-bottom: 18px;">
+            <div class="section-title"><i class="fas fa-store"></i> POS Settings</div>
+        </div>
+        <form method="post">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="save_pos_settings">
+            <div class="row" style="display:flex; gap:20px; flex-wrap:wrap;">
+                <div style="flex:1 1 320px; min-width:280px;">
+                    <label class="form-label">Default POS Product</label>
+                    <select name="pos_product_id" class="form-control" style="width:100%; padding:10px 12px; border:1px solid #d1d5db; border-radius:8px;">
+                        <option value="">-- Select product --</option>
+                        {% for product in products %}
+                            <option value="{{ product.id }}" {% if product.id == current_pos_product_id %}selected{% endif %}>{{ product.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div style="flex:1 1 320px; min-width:280px;">
+                    <label class="form-label">Included POS Products</label>
+                    <select name="pos_products" class="form-control" multiple size="6" style="width:100%; padding:10px 12px; border:1px solid #d1d5db; border-radius:8px; min-height:150px;">
+                        {% for product in products %}
+                            <option value="{{ product.id }}" {% if product.id in current_included_product_ids %}selected{% endif %}>{{ product.name }}</option>
+                        {% endfor %}
+                    </select>
+                    <div class="form-text">Hold Ctrl/Cmd to select multiple products.</div>
+                </div>
+                <div style="flex:1 1 280px; min-width:280px;">
+                    <div class="form-check" style="margin-bottom:14px;">
+                        <input class="form-check-input" type="checkbox" id="show_net_income" name="show_net_income" {% if current_show_net_income %}checked{% endif %}>
+                        <label class="form-check-label" for="show_net_income">Show net income on POS dashboard</label>
+                    </div>
+                    <div style="margin-bottom:14px;">
+                        <label class="form-label">Low stock alert level</label>
+                        <input type="number" name="low_stock_level" class="form-control" min="0" value="{{ current_low_stock_level }}" style="width:100%; padding:10px 12px; border:1px solid #d1d5db; border-radius:8px;">
+                        <div class="form-text">Trigger notifications when stock falls at or below this level.</div>
+                    </div>
+                </div>
+            </div>
+            <div style="margin-top:18px;">
+                <label class="form-label">POS Categories</label>
+                <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:12px;">
+                    {% if categories %}
+                        {% for category in categories %}
+                            <input type="text" name="pos_categories" class="form-control" value="{{ category }}" placeholder="Category name" style="padding:10px 12px; border:1px solid #d1d5db; border-radius:8px;" />
+                        {% endfor %}
+                    {% else %}
+                        <input type="text" name="pos_categories" class="form-control" value="" placeholder="Category name" style="padding:10px 12px; border:1px solid #d1d5db; border-radius:8px;" />
+                    {% endif %}
+                </div>
+                <div class="form-text" style="margin-top:8px;">Add one or more categories to organize your POS products.</div>
+            </div>
+            <button type="submit" class="btn btn-primary" style="margin-top:20px;">Save POS Settings</button>
+        </form>
+    </div>
+
+    <div class="section-box" style="margin-top: 28px; padding: 24px; background: #ffffff; border: 1px solid #e5e7eb; border-radius: 20px; box-shadow: 0 18px 40px rgba(15,23,42,0.08);">
+        <div class="section-header" style="margin-bottom: 18px;">
+            <div class="section-title"><i class="fas fa-users-cog"></i> Accounts Clerks</div>
+        </div>
+        <p class="text-muted">Manage Accounts Clerk users for {{ school.name }}. Promote clerks to School Admin as needed.</p>
+        {% if clerks %}
+            <div class="table-responsive" style="margin-top:18px; overflow-x:auto;">
+                <table class="table" style="width:100%; border-collapse:collapse;">
+                    <thead>
+                        <tr>
+                            <th style="text-align:left; padding:12px; border-bottom:1px solid #e5e7eb;">Name</th>
+                            <th style="text-align:left; padding:12px; border-bottom:1px solid #e5e7eb;">Email</th>
+                            <th style="text-align:left; padding:12px; border-bottom:1px solid #e5e7eb;">Username</th>
+                            <th style="text-align:left; padding:12px; border-bottom:1px solid #e5e7eb;">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for clerk in clerks %}
+                        <tr>
+                            <td style="padding:12px; border-bottom:1px solid #f3f4f6;">{{ clerk.get_full_name|default:clerk.username }}</td>
+                            <td style="padding:12px; border-bottom:1px solid #f3f4f6;">{{ clerk.email }}</td>
+                            <td style="padding:12px; border-bottom:1px solid #f3f4f6;">{{ clerk.username }}</td>
+                            <td style="padding:12px; border-bottom:1px solid #f3f4f6;">
+                                {% if can_promote %}
+                                <form method="post" style="display:inline-flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="action" value="promote">
+                                    <input type="hidden" name="user_id" value="{{ clerk.id }}">
+                                    <label class="form-check-label" style="font-weight:500;">
+                                        <input type="checkbox" name="set_password" class="form-check-input" style="margin-right:6px;"> Set password
+                                    </label>
+                                    <button type="submit" class="btn btn-sm btn-primary">Promote</button>
+                                </form>
+                                {% else %}
+                                    <span class="text-muted">No permission to promote.</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div class="empty-state" style="margin-top:18px; padding:24px; border:1px dashed #d1d5db; border-radius:12px; text-align:center; color:#6b7280;">
+                <i class="fas fa-user-slash" style="font-size:28px; margin-bottom:12px; display:block;"></i>
+                <p>No Accounts Clerk users have been created for this school yet.</p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        var posCard = document.getElementById('pos-settings-card');
+        var posPanel = document.getElementById('pos-settings-panel');
+        if (posCard && posPanel) {
+            posCard.addEventListener('click', function () {
+                posPanel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            });
+        }
+    });
+</script>
+{% endblock %}

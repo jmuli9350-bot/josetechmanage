@@ -1,0 +1,290 @@
+{% extends 'base.html' %}
+{% load humanize %}
+
+{% block title %}Fee Management{% endblock %}
+{% block page_title %}Fee Management{% endblock %}
+{% block page_subtitle %}Comprehensive financial overview{% endblock %}
+
+{% block sidebar %}
+    <a href="{% url 'dashboard' %}" class="menu-item">
+        <i class="fas fa-chart-line"></i>
+        <span>Dashboard Overview</span>
+    </a>
+    {% if request.user.role in 'site_admin,school_admin' %}
+    <a href="{% url 'user_management' %}" class="menu-item">
+        <i class="fas fa-users"></i>
+        <span>User Management</span>
+    </a>
+    <a href="{% url 'register_user_select' %}" class="menu-item">
+        <i class="fas fa-user-plus"></i>
+        <span>Create Account</span>
+    </a>
+    <a href="{% url 'system_settings' %}" class="menu-item">
+        <i class="fas fa-cog"></i>
+        <span>System Settings</span>
+    </a>
+    <a href="{% url 'admin_sms_hub' %}" class="menu-item">
+        <i class="fas fa-sms"></i>
+        <span>SMS Management</span>
+    </a>
+    <a href="{% url 'fee_management' %}" class="menu-item">
+        <i class="fas fa-money-bill"></i>
+        <span>Fee Management</span>
+    </a>
+    <a href="{% url 'registration_requirements' %}" class="menu-item">
+        <i class="fas fa-clipboard-list"></i>
+        <span>Requirements</span>
+    </a>
+    <a href="{% url 'school_admin_subscription' %}" class="menu-item">
+        <i class="fas fa-file-invoice-dollar"></i>
+        <span>Subscription</span>
+    </a>
+    {% endif %}
+{% endblock %}
+
+{% block content %}
+<div class="container">
+    <!-- Key Metrics -->
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin-bottom: 30px;">
+        <div class="card" style="padding: 20px; text-align: center;">
+            <div style="font-size: 24px; color: #2c3e50; margin-bottom: 10px;">🎯</div>
+            <h4 style="margin: 0; color: #666; font-size: 13px;">Net School Account Balance</h4>
+            <div style="font-size: 28px; font-weight: 700; color: #e74c3c; margin-top: 10px;">Ksh {{ school_account_balance|floatformat:0|intcomma }}</div>
+        </div>
+        <div class="card" style="padding: 20px; text-align: center;">
+            <div style="font-size: 24px; color: #2c3e50; margin-bottom: 10px;">💰</div>
+            <h4 style="margin: 0; color: #666; font-size: 13px;">Total Paid</h4>
+            <div style="font-size: 28px; font-weight: 700; color: #27ae60; margin-top: 10px;">Ksh {{ total_paid|floatformat:0|intcomma }}</div>
+        </div>
+        <div class="card" style="padding: 20px; text-align: center;">
+            <div style="font-size: 24px; color: #2c3e50; margin-bottom: 10px;">📊</div>
+            <h4 style="margin: 0; color: #666; font-size: 13px;">Total Invoiced</h4>
+            <div style="font-size: 28px; font-weight: 700; color: #3498db; margin-top: 10px;">Ksh {{ total_invoices|floatformat:0|intcomma }}</div>
+        </div>
+        <div class="card" style="padding: 20px; text-align: center;">
+            <div style="font-size: 24px; color: #2c3e50; margin-bottom: 10px;">💸</div>
+            <h4 style="margin: 0; color: #666; font-size: 13px;">Total Expenses</h4>
+            <div style="font-size: 28px; font-weight: 700; color: #f39c12; margin-top: 10px;">Ksh {{ total_expenses|floatformat:0|intcomma }}</div>
+        </div>
+    </div>
+
+    <!-- Student Statistics -->
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 15px; margin-bottom: 30px;">
+        <div class="card" style="padding: 15px; border-left: 4px solid #3498db;">
+            <div style="color: #999; font-size: 12px; margin-bottom: 8px;">TOTAL STUDENTS</div>
+            <div style="font-size: 24px; font-weight: 700; color: #3498db;">{{ total_students }}</div>
+        </div>
+        <div class="card" style="padding: 15px; border-left: 4px solid #e74c3c;">
+            <div style="color: #999; font-size: 12px; margin-bottom: 8px;">OVERDUE BALANCES</div>
+            <div style="font-size: 24px; font-weight: 700; color: #e74c3c;">{{ overdue_count }}</div>
+        </div>
+        <div class="card" style="padding: 15px; border-left: 4px solid #27ae60;">
+            <div style="color: #999; font-size: 12px; margin-bottom: 8px;">PAID IN FULL</div>
+            <div style="font-size: 24px; font-weight: 700; color: #27ae60;">{{ paid_in_full }}</div>
+        </div>
+    </div>
+
+    <!-- Recent Payments Section -->
+    <div class="card" style="margin-bottom: 30px;">
+        <div class="card-header">
+            <h4 style="margin: 0;"><i class="fas fa-money-bill-wave"></i> Recent Payments ({{ recent_payments.count }})</h4>
+        </div>
+        <div class="card-body" style="overflow-x: auto;">
+            <table class="table" style="width: 100%; border-collapse: collapse;">
+                <thead>
+                    <tr style="background: #f8f9fa; border-bottom: 2px solid #dee2e6;">
+                        <th style="padding: 12px; text-align: left; font-weight: 600;">Date</th>
+                        <th style="padding: 12px; text-align: left; font-weight: 600;">Student</th>
+                        <th style="padding: 12px; text-align: left; font-weight: 600;">Payer</th>
+                        <th style="padding: 12px; text-align: left; font-weight: 600;">Amount</th>
+                        <th style="padding: 12px; text-align: left; font-weight: 600;">Method</th>
+                        <th style="padding: 12px; text-align: left; font-weight: 600;">Receipt #</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for payment in recent_payments %}
+                    <tr style="border-bottom: 1px solid #dee2e6;">
+                        <td style="padding: 12px;">{{ payment.payment_date|date:"d M Y H:i" }}</td>
+                        <td style="padding: 12px;"><strong>{{ payment.student.get_full_name }}</strong></td>
+                        <td style="padding: 12px;">{{ payment.payer_name }}</td>
+                        <td style="padding: 12px; color: #27ae60; font-weight: 600;">Ksh {{ payment.amount|floatformat:0|intcomma }}</td>
+                        <td style="padding: 12px;">
+                            <span style="background: #e8f4f8; color: #2c3e50; padding: 4px 8px; border-radius: 4px; font-size: 12px;">{{ payment.get_payment_method_display }}</span>
+                        </td>
+                        <td style="padding: 12px; font-family: monospace; font-size: 12px;">{{ payment.receipt_number }}</td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="6" style="padding: 20px; text-align: center; color: #999;">No recent payments</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Recent Invoices Section -->
+    <div class="card" style="margin-bottom: 30px;">
+        <div class="card-header">
+            <h4 style="margin: 0;"><i class="fas fa-file-invoice"></i> Recent Invoices ({{ recent_invoices.count }})</h4>
+        </div>
+        <div class="card-body" style="overflow-x: auto;">
+            <table class="table" style="width: 100%; border-collapse: collapse;">
+                <thead>
+                    <tr style="background: #f8f9fa; border-bottom: 2px solid #dee2e6;">
+                        <th style="padding: 12px; text-align: left; font-weight: 600;">Invoice #</th>
+                        <th style="padding: 12px; text-align: left; font-weight: 600;">Student</th>
+                        <th style="padding: 12px; text-align: left; font-weight: 600;">Amount</th>
+                        <th style="padding: 12px; text-align: left; font-weight: 600;">Paid</th>
+                        <th style="padding: 12px; text-align: left; font-weight: 600;">Balance</th>
+                        <th style="padding: 12px; text-align: left; font-weight: 600;">Status</th>
+                        <th style="padding: 12px; text-align: left; font-weight: 600;">Due Date</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for invoice in recent_invoices %}
+                    <tr style="border-bottom: 1px solid #dee2e6;">
+                        <td style="padding: 12px; font-family: monospace; font-weight: 600;">{{ invoice.invoice_number }}</td>
+                        <td style="padding: 12px;"><strong>{{ invoice.student.get_full_name }}</strong></td>
+                        <td style="padding: 12px;">Ksh {{ invoice.total_amount|floatformat:0|intcomma }}</td>
+                        <td style="padding: 12px; color: #27ae60;">Ksh {{ invoice.amount_paid|floatformat:0|intcomma }}</td>
+                        <td style="padding: 12px; color: #e74c3c; font-weight: 600;">Ksh {{ invoice.get_remaining_balance|floatformat:0|intcomma }}</td>
+                        <td style="padding: 12px;">
+                            {% if invoice.status == 'paid' %}
+                                <span style="background: #d4edda; color: #155724; padding: 4px 8px; border-radius: 4px; font-size: 12px; font-weight: 500;">✓ Paid</span>
+                            {% elif invoice.status == 'partial' %}
+                                <span style="background: #fff3cd; color: #856404; padding: 4px 8px; border-radius: 4px; font-size: 12px; font-weight: 500;">⚠ Partial</span>
+                            {% elif invoice.status == 'overdue' %}
+                                <span style="background: #f8d7da; color: #721c24; padding: 4px 8px; border-radius: 4px; font-size: 12px; font-weight: 500;">✗ Overdue</span>
+                            {% elif invoice.status == 'sent' %}
+                                <span style="background: #cce5ff; color: #004085; padding: 4px 8px; border-radius: 4px; font-size: 12px; font-weight: 500;">→ Sent</span>
+                            {% else %}
+                                <span style="background: #e2e3e5; color: #383d41; padding: 4px 8px; border-radius: 4px; font-size: 12px; font-weight: 500;">{{ invoice.get_status_display }}</span>
+                            {% endif %}
+                        </td>
+                        <td style="padding: 12px;">{{ invoice.due_date|date:"d M Y" }}</td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="7" style="padding: 20px; text-align: center; color: #999;">No recent invoices</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Recent Expenses Section -->
+    <div class="card" style="margin-bottom: 30px;">
+        <div class="card-header">
+            <h4 style="margin: 0;"><i class="fas fa-receipt"></i> Recent Expenses ({{ recent_expenses.count }})</h4>
+        </div>
+        <div class="card-body" style="overflow-x: auto;">
+            <table class="table" style="width: 100%; border-collapse: collapse;">
+                <thead>
+                    <tr style="background: #f8f9fa; border-bottom: 2px solid #dee2e6;">
+                        <th style="padding: 12px; text-align: left; font-weight: 600;">Date</th>
+                        <th style="padding: 12px; text-align: left; font-weight: 600;">Type</th>
+                        <th style="padding: 12px; text-align: left; font-weight: 600;">Payee</th>
+                        <th style="padding: 12px; text-align: left; font-weight: 600;">Amount</th>
+                        <th style="padding: 12px; text-align: left; font-weight: 600;">Description</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for expense in recent_expenses %}
+                    <tr style="border-bottom: 1px solid #dee2e6;">
+                        <td style="padding: 12px;">{{ expense.expense_date|date:"d M Y H:i" }}</td>
+                        <td style="padding: 12px;">
+                            <span style="background: #e8f4f8; color: #2c3e50; padding: 4px 8px; border-radius: 4px; font-size: 12px;">{{ expense.get_expense_type_display }}</span>
+                        </td>
+                        <td style="padding: 12px;"><strong>{{ expense.payee_name }}</strong></td>
+                        <td style="padding: 12px; color: #f39c12; font-weight: 600;">Ksh {{ expense.amount|floatformat:0|intcomma }}</td>
+                        <td style="padding: 12px; font-size: 13px;">{{ expense.description|truncatewords:15 }}</td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="5" style="padding: 20px; text-align: center; color: #999;">No recent expenses</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 30px;">
+        <!-- Payment Methods Breakdown -->
+        <div class="card">
+            <div class="card-header">
+                <h4 style="margin: 0;"><i class="fas fa-credit-card"></i> Payment Methods Breakdown</h4>
+            </div>
+            <div class="card-body">
+                {% if payment_breakdown %}
+                    <table class="table" style="width: 100%;">
+                        <thead>
+                            <tr style="border-bottom: 2px solid #dee2e6;">
+                                <th style="padding: 10px; text-align: left; font-weight: 600;">Method</th>
+                                <th style="padding: 10px; text-align: right; font-weight: 600;">Count</th>
+                                <th style="padding: 10px; text-align: right; font-weight: 600;">Total</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in payment_breakdown %}
+                            <tr style="border-bottom: 1px solid #dee2e6;">
+                                <td style="padding: 10px;">
+                                    <strong>{{ item.payment_method|title }}</strong>
+                                </td>
+                                <td style="padding: 10px; text-align: right;">{{ item.count }}</td>
+                                <td style="padding: 10px; text-align: right; color: #27ae60; font-weight: 600;">Ksh {{ item.total|floatformat:0|intcomma }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                {% else %}
+                    <p style="text-align: center; color: #999;">No payment data available</p>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Expense Types Breakdown -->
+        <div class="card">
+            <div class="card-header">
+                <h4 style="margin: 0;"><i class="fas fa-chart-pie"></i> Expenses by Type</h4>
+            </div>
+            <div class="card-body">
+                {% if expense_breakdown %}
+                    <table class="table" style="width: 100%;">
+                        <thead>
+                            <tr style="border-bottom: 2px solid #dee2e6;">
+                                <th style="padding: 10px; text-align: left; font-weight: 600;">Type</th>
+                                <th style="padding: 10px; text-align: right; font-weight: 600;">Count</th>
+                                <th style="padding: 10px; text-align: right; font-weight: 600;">Total</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in expense_breakdown %}
+                            <tr style="border-bottom: 1px solid #dee2e6;">
+                                <td style="padding: 10px;">
+                                    <strong>{{ item.expense_type|title }}</strong>
+                                </td>
+                                <td style="padding: 10px; text-align: right;">{{ item.count }}</td>
+                                <td style="padding: 10px; text-align: right; color: #f39c12; font-weight: 600;">Ksh {{ item.total|floatformat:0|intcomma }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                {% else %}
+                    <p style="text-align: center; color: #999;">No expense data available</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .card { background: white; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); }
+    .card-header { padding: 15px 20px; border-bottom: 1px solid #eee; }
+    .card-body { padding: 20px; }
+    .table { margin: 0; }
+    .container { margin: 20px auto; max-width: 1400px; }
+</style>
+{% endblock %}

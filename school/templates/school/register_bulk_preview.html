@@ -1,0 +1,86 @@
+{% extends 'base.html' %}
+
+{% block title %}Confirm Bulk Upload{% endblock %}
+{% block page_title %}Confirm Bulk Upload{% endblock %}
+{% block page_subtitle %}Review the parsed CSV rows before finalizing bulk registration.{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="card">
+        <div class="card-header">
+            <h3>Bulk Upload Preview</h3>
+            <p class="form-text">Verify the parsed CSV data below. Click Confirm to create the accounts.</p>
+        </div>
+        <div class="card-body">
+            {% if validation_errors %}
+                <div class="alert alert-warning" role="alert">
+                    <h5 class="alert-heading">Notice</h5>
+                    <p>The following issue was detected in your CSV file. Invalid rows will be skipped and valid rows can still be registered.</p>
+                    <ul style="margin-bottom: 0;">
+                        {% for error in validation_errors %}
+                            <li><strong>{{ error.error }}</strong></li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            {% endif %}
+            <div class="mb-4">
+                <strong>Valid rows:</strong> {{ valid_row_count }}
+                <strong class="ms-4">Invalid rows:</strong> {{ invalid_row_count }}
+            </div>
+
+            <form method="post">
+                {% csrf_token %}
+                <input type="hidden" name="role" value="{{ role }}">
+                <input type="hidden" name="mode" value="{{ mode }}">
+                <input type="hidden" name="confirm" value="1">
+                <input type="hidden" name="rows_payload" value="{{ rows_payload }}">
+
+                <div style="overflow-x:auto;">
+                    <table class="table table-bordered" style="width:100%;border-collapse:collapse;">
+                        <thead>
+                            <tr style="background:#f4f6fb;">
+                                <th style="padding:10px; border:1px solid #dde2ea;">Row</th>
+                                {% for header in rows.0.keys %}
+                                    {% if header != 'row_number' and header != 'has_error' and header != 'row_errors' %}
+                                        <th style="padding:10px; border:1px solid #dde2ea; text-align:left;">{{ header|capfirst }}</th>
+                                    {% endif %}
+                                {% endfor %}
+                                <th style="padding:10px; border:1px solid #dde2ea; text-align:left;">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for row in rows %}
+                            <tr>
+                                <td style="padding:10px; border:1px solid #dde2ea;">{{ row.row_number }}</td>
+                                {% for key, value in row.items %}
+                                    {% if key != 'row_number' and key != 'has_error' and key != 'row_errors' %}
+                                        <td style="padding:10px; border:1px solid #dde2ea;">{{ value }}</td>
+                                    {% endif %}
+                                {% endfor %}
+                                <td style="padding:10px; border:1px solid #dde2ea;">
+                                    {% if row.has_error %}
+                                        <span style="color:#d0342c; font-weight:700;">Invalid</span>
+                                        <ul style="margin:4px 0 0 0; padding-left:18px; color:#d0342c;">
+                                            {% for error in row.row_errors %}
+                                                <li>{{ error }}</li>
+                                            {% endfor %}
+                                        </ul>
+                                    {% else %}
+                                        <span style="color:#1f87dd; font-weight:700;">Ready</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="d-flex gap-2" style="margin-top:18px;">
+                    <button type="submit" class="btn btn-primary">Confirm and Register</button>
+                    <a href="{% url 'register_user' %}?role={{ role }}&mode=bulk" class="btn btn-secondary">Back to Upload</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

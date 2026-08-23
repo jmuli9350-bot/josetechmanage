@@ -1,0 +1,607 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ student.get_full_name }} - Account Details</title>
+    <link rel="stylesheet" href="{% static 'style.css' %}">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .student-detail-page {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            min-height: 100vh;
+            padding: 30px 0;
+        }
+
+        .detail-wrapper {
+            max-width: 1300px;
+            margin: 0 auto;
+            padding: 0 20px;
+        }
+
+        .student-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 50px;
+            border-radius: 20px;
+            margin-bottom: 30px;
+            display: flex;
+            align-items: center;
+            gap: 40px;
+        }
+
+        .student-avatar-large {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 54px;
+            font-weight: 700;
+            flex-shrink: 0;
+        }
+
+        .student-header-info h1 {
+            font-size: 42px;
+            font-weight: 800;
+            margin: 0 0 15px 0;
+        }
+
+        .student-header-info p {
+            margin: 8px 0;
+            opacity: 0.95;
+            font-size: 18px;
+        }
+
+        .student-header-info p i {
+            margin-right: 8px;
+            width: 20px;
+        }
+
+        .status-badge {
+            display: inline-block;
+            margin-top: 15px;
+            padding: 10px 20px;
+            background: rgba(255,255,255,0.25);
+            border-radius: 20px;
+            font-size: 16px;
+            font-weight: 600;
+        }
+
+        .info-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .info-card {
+            background: white;
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.08);
+        }
+
+        .info-card-title {
+            font-size: 14px;
+            color: #999;
+            text-transform: uppercase;
+            font-weight: 600;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .info-card-title i {
+            color: #667eea;
+            font-size: 16px;
+        }
+
+        .info-card-value {
+            font-size: 24px;
+            font-weight: 800;
+            color: #333;
+            word-break: break-word;
+        }
+
+        .info-card-subtext {
+            font-size: 14px;
+            color: #666;
+            margin-top: 8px;
+        }
+
+        .content-grid {
+            display: grid;
+            grid-template-columns: 0.65fr 1.35fr;
+            gap: 18px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card-large {
+            background: white;
+            padding: 18px 20px;
+            border-radius: 15px;
+            box-shadow: 0 8px 18px rgba(0,0,0,0.05);
+            min-height: 140px;
+        }
+
+        .stat-card-large:first-child {
+            max-width: 420px;
+            justify-self: start;
+        }
+
+        .stat-label {
+            font-size: 11px;
+            color: #8b98a6;
+            text-transform: uppercase;
+            font-weight: 700;
+            margin-bottom: 8px;
+            letter-spacing: 0.06em;
+        }
+
+        .stat-value-large {
+            font-size: 24px;
+            font-weight: 800;
+            color: #222;
+            margin-bottom: 10px;
+        }
+
+        .stat-subtext {
+            font-size: 15px;
+            color: #666;
+        }
+
+        .section-card {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.08);
+            margin-bottom: 30px;
+        }
+
+        .section-title {
+            font-size: 20px;
+            font-weight: 700;
+            color: #333;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #f0f0f0;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .section-title i {
+            color: #667eea;
+            font-size: 24px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        thead tr {
+            background: #f9f9f9;
+        }
+
+        th {
+            padding: 15px;
+            text-align: left;
+            font-weight: 700;
+            font-size: 14px;
+            text-transform: uppercase;
+            color: #666;
+            border-bottom: 2px solid #e0e0e0;
+        }
+
+        td {
+            padding: 15px;
+            border-bottom: 1px solid #f0f0f0;
+            font-size: 15px;
+        }
+
+        tbody tr:hover {
+            background: #f9f9f9;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 6px 12px;
+            border-radius: 8px;
+            font-size: 12px;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+
+        .badge-paid {
+            background: #d1fae5;
+            color: #065f46;
+        }
+
+        .badge-partial {
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        .badge-pending {
+            background: #e0e7ff;
+            color: #3730a3;
+        }
+
+        .badge-sent {
+            background: #dbeafe;
+            color: #0c4a6e;
+        }
+
+        .empty-message {
+            text-align: center;
+            padding: 40px;
+            color: #999;
+        }
+
+        .empty-message i {
+            font-size: 48px;
+            margin-bottom: 15px;
+            color: #ddd;
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 15px;
+            margin-top: 25px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 14px 28px;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 15px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-secondary {
+            background: #f0f0f0;
+            color: #333;
+            font-size: 16px;
+        }
+
+        .btn-secondary:hover {
+            background: #e0e0e0;
+        }
+
+        @media (max-width: 1024px) {
+            .info-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .student-header {
+                flex-direction: column;
+                text-align: center;
+                padding: 30px;
+            }
+
+            .student-avatar-large {
+                width: 100px;
+                height: 100px;
+                font-size: 48px;
+            }
+
+            .student-header-info h1 {
+                font-size: 28px;
+            }
+
+            .content-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .info-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .action-buttons {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="student-detail-page">
+        <div class="detail-wrapper">
+            <!-- Header - Different for Students vs Others -->
+            <div class="student-header">
+                <div class="student-avatar-large">{{ student.first_name|first }}</div>
+                <div class="student-header-info">
+                    <h1>{{ student.get_full_name }}</h1>
+                    <p><i class="fas fa-user"></i> {{ student.username }}</p>
+                    <p><i class="fas fa-envelope"></i> {{ student.email|default:"No email" }}</p>
+                    <p><i class="fas fa-briefcase"></i> {{ student.get_role_display }}</p>
+                    {% if user_role == 'student' %}
+                    <p><i class="fas fa-id-card"></i> Admission: <strong>{{ student.admission_number|default:"N/A" }}</strong></p>
+                    <p><i class="fas fa-graduation-cap"></i> Class: <strong>{{ student.class_name|default:"N/A" }}</strong></p>
+                    {% endif %}
+                    <div class="status-badge">
+                        <i class="fas fa-user-shield"></i>
+                        {% if student.is_active %}Active{% else %}Suspended{% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Account Summary Info Cards -->
+            <div class="info-grid">
+                <div class="info-card">
+                    <div class="info-card-title"><i class="fas fa-shield-alt"></i> Account Status</div>
+                    <div class="info-card-value">{% if student.is_active %}<span style="color: #10b981;">Active</span>{% else %}<span style="color: #ef4444;">Suspended</span>{% endif %}</div>
+                    <div class="info-card-subtext">Account is {% if student.is_active %}accessible{% else %}not accessible{% endif %}</div>
+                </div>
+
+                <div class="info-card">
+                    <div class="info-card-title"><i class="fas fa-calendar-alt"></i> Account Created</div>
+                    <div class="info-card-value">{{ student.date_joined|date:"M d, Y" }}</div>
+                    <div class="info-card-subtext">Joined {{ student.date_joined|timeuntil }} ago</div>
+                </div>
+
+                <div class="info-card">
+                    <div class="info-card-title"><i class="fas fa-briefcase"></i> Role</div>
+                    <div class="info-card-value">{{ student.get_role_display }}</div>
+                    <div class="info-card-subtext">User type and permissions</div>
+                </div>
+            </div>
+
+            <!-- Personal Information Card -->
+            <div class="section-card">
+                <h3 class="section-title">
+                    <i class="fas fa-address-card"></i> Personal Information
+                </h3>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 30px;">
+                    <div>
+                        <p style="font-size: 14px; color: #999; text-transform: uppercase; font-weight: 600; margin-bottom: 8px;"><i class="fas fa-user"></i> First Name</p>
+                        <p style="font-size: 18px; color: #333; font-weight: 600;">{{ student.first_name|default:"Not provided" }}</p>
+                    </div>
+                    <div>
+                        <p style="font-size: 14px; color: #999; text-transform: uppercase; font-weight: 600; margin-bottom: 8px;"><i class="fas fa-user"></i> Last Name</p>
+                        <p style="font-size: 18px; color: #333; font-weight: 600;">{{ student.last_name|default:"Not provided" }}</p>
+                    </div>
+                    <div>
+                        <p style="font-size: 14px; color: #999; text-transform: uppercase; font-weight: 600; margin-bottom: 8px;"><i class="fas fa-birthday-cake"></i> Date of Birth</p>
+                        <p style="font-size: 18px; color: #333; font-weight: 600;">{{ student.date_of_birth|date:"M d, Y"|default:"Not provided" }}</p>
+                    </div>
+                    <div>
+                        <p style="font-size: 14px; color: #999; text-transform: uppercase; font-weight: 600; margin-bottom: 8px;"><i class="fas fa-phone"></i> Phone</p>
+                        <p style="font-size: 18px; color: #333; font-weight: 600;">{{ student.phone|default:"Not provided" }}</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Student-Only Section: Admission Info -->
+            {% if user_role == 'student' %}
+            <div class="section-card">
+                <h3 class="section-title">
+                    <i class="fas fa-school"></i> Student Admission Information
+                </h3>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 30px;">
+                    <div>
+                        <p style="font-size: 14px; color: #999; text-transform: uppercase; font-weight: 600; margin-bottom: 8px;"><i class="fas fa-id-card"></i> Admission Number</p>
+                        <p style="font-size: 18px; color: #333; font-weight: 600;">{{ student.admission_number|default:"N/A" }}</p>
+                    </div>
+                    <div>
+                        <p style="font-size: 14px; color: #999; text-transform: uppercase; font-weight: 600; margin-bottom: 8px;"><i class="fas fa-graduation-cap"></i> Class Name</p>
+                        <p style="font-size: 18px; color: #333; font-weight: 600;">{{ student.class_name|default:"N/A" }}</p>
+                    </div>
+                    <div>
+                        <p style="font-size: 14px; color: #999; text-transform: uppercase; font-weight: 600; margin-bottom: 8px;"><i class="fas fa-file"></i> Birth Certificate #</p>
+                        <p style="font-size: 18px; color: #333; font-weight: 600;">{{ student.birth_certificate_number|default:"N/A" }}</p>
+                    </div>
+                    <div>
+                        <p style="font-size: 14px; color: #999; text-transform: uppercase; font-weight: 600; margin-bottom: 8px;"><i class="fas fa-envelope"></i> Guardian Email</p>
+                        <p style="font-size: 18px; color: #333; font-weight: 600;">{{ student.parent_email|default:"N/A" }}</p>
+                    </div>
+                </div>
+            </div>
+            <div class="section-card">
+                <h3 class="section-title">
+                    <i class="fas fa-bus"></i> Transport Information
+                </h3>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 30px;">
+                    <div>
+                        <p style="font-size: 14px; color: #999; text-transform: uppercase; font-weight: 600; margin-bottom: 8px;"><i class="fas fa-route"></i> Transport Mode</p>
+                        <p style="font-size: 18px; color: #333; font-weight: 600;">{{ student.transport_mode|default:"Not provided" }}</p>
+                    </div>
+                    <div>
+                        <p style="font-size: 14px; color: #999; text-transform: uppercase; font-weight: 600; margin-bottom: 8px;"><i class="fas fa-road"></i> Route / Vehicle</p>
+                        <p style="font-size: 18px; color: #333; font-weight: 600;">{{ student.transport_route|default:"Not provided" }}</p>
+                    </div>
+                    <div>
+                        <p style="font-size: 14px; color: #999; text-transform: uppercase; font-weight: 600; margin-bottom: 8px;"><i class="fas fa-map-marker-alt"></i> Pickup / Dropoff Point</p>
+                        <p style="font-size: 18px; color: #333; font-weight: 600;">{{ student.transport_pickup_point|default:"Not provided" }}</p>
+                    </div>
+                    <div>
+                        <p style="font-size: 14px; color: #999; text-transform: uppercase; font-weight: 600; margin-bottom: 8px;"><i class="fas fa-phone"></i> Transport Contact Phone</p>
+                        <p style="font-size: 18px; color: #333; font-weight: 600;">{{ student.transport_contact_phone|default:"Not provided" }}</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Student-Only Section: Financial Summary -->
+            <div class="content-grid">
+                {% with due=computed_due|default:balance.amount_due total=total_paid|default:balance.total_paid %}
+                <div class="stat-card-large">
+                    <div class="stat-label"><i class="fas fa-money-bill"></i> Amount Due</div>
+                    <div class="stat-value-large">Ksh {{ due }}</div>
+                    <div class="stat-subtext">
+                        {% if due <= 0 %}
+                            <span style="color: #10b981;"><i class="fas fa-check-circle"></i> Account Paid</span>
+                        {% elif due > 10000 %}
+                            <span style="color: #ef4444;"><i class="fas fa-exclamation-circle"></i> Overdue</span>
+                        {% else %}
+                            <span style="color: #f59e0b;"><i class="fas fa-clock"></i> Payment Pending</span>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <div class="stat-card-large">
+                    <div class="stat-label"><i class="fas fa-check-circle"></i> Total Paid</div>
+                    <div class="stat-value-large">Ksh {{ total }}</div>
+                    <div class="stat-subtext">
+                        Updated: {{ balance.last_payment_date|date:"M d, Y"|default:"Never" }}
+                    </div>
+                </div>
+                <div class="stat-card-large">
+                    <div class="stat-label"><i class="fas fa-coins"></i> Available Credit</div>
+                    <div class="stat-value-large">Ksh {{ balance.available_credit }}</div>
+                    <div class="stat-subtext">
+                        Credit from overpayments available to apply on future invoices
+                    </div>
+                </div>
+                {% endwith %}
+            </div>
+
+            <!-- Action Buttons for Accounts Clerks Only -->
+            {% if user_role == 'student' and current_user_role == 'accounts_clerk' %}
+            <div class="action-buttons" style="margin-bottom: 30px;">
+                <a href="{% url 'record_payment' %}?student={{ student.id }}" class="btn btn-primary">
+                    <i class="fas fa-plus-circle"></i> Record Payment
+                </a>
+                <a href="{% url 'create_invoice' %}" class="btn btn-primary">
+                    <i class="fas fa-file-invoice-dollar"></i> Create Invoice
+                </a>
+            </div>
+            {% endif %}
+
+            <!-- Back Button for Students - Below Financial Cards -->
+            <div style="display: flex; justify-content: flex-end; margin-bottom: 30px;">
+                <a href="{% url 'user_management' %}" class="btn btn-secondary">
+                    <i class="fas fa-arrow-left"></i> Back to User Management
+                </a>
+            </div>
+
+            <!-- Invoices and Payment History Side by Side -->
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 25px; margin-bottom: 30px;">
+                <!-- Payment History Section (Left) -->
+                <div class="section-card">
+                    <h3 class="section-title">
+                        <i class="fas fa-credit-card"></i> Payment History
+                    </h3>
+
+                    {% if payments %}
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Amount</th>
+                                    <th>Method</th>
+                                    <th>Payer</th>
+                                    <th>Receipt #</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for payment in payments %}
+                                    <tr>
+                                        <td>{{ payment.payment_date|date:"M d, Y h:i A" }}</td>
+                                        <td><strong>Ksh {{ payment.amount }}</strong></td>
+                                        <td>{{ payment.get_payment_method_display }}</td>
+                                        <td>{{ payment.payer_name }}</td>
+                                        <td>{{ payment.receipt_number }}</td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    {% else %}
+                        <div class="empty-message">
+                            <i class="fas fa-inbox"></i>
+                            <p>No payments recorded for this student</p>
+                        </div>
+                    {% endif %}
+                </div>
+
+                <!-- Invoices Section (Right) -->
+                <div class="section-card">
+                    <h3 class="section-title">
+                        <i class="fas fa-file-invoice-dollar"></i> Invoices
+                    </h3>
+
+                    {% if invoices %}
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Invoice #</th>
+                                    <th>Issue Date</th>
+                                    <th>Amount</th>
+                                    <th>Paid</th>
+                                    <th>Status</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for invoice in invoices %}
+                                    <tr>
+                                        <td><strong>{{ invoice.invoice_number }}</strong></td>
+                                        <td>{{ invoice.issue_date|date:"M d, Y" }}</td>
+                                        <td>Ksh {{ invoice.total_amount }}</td>
+                                        <td>Ksh {{ invoice.amount_paid }}</td>
+                                        <td>
+                                            {% if invoice.status == 'paid' %}
+                                                <span class="badge badge-paid">Paid</span>
+                                            {% elif invoice.status == 'partial' %}
+                                                <span class="badge badge-partial">Partial</span>
+                                            {% elif invoice.status == 'sent' %}
+                                                <span class="badge badge-sent">Sent</span>
+                                            {% else %}
+                                                <span class="badge badge-pending">{{ invoice.get_status_display }}</span>
+                                            {% endif %}
+                                        </td>
+                                        <td>
+                                            {% if not invoice.payments.count %}
+                                                <a href="{% url 'delete_invoice_confirm' invoice.id %}" style="padding: 6px 12px; border-radius: 6px; background: #fee2e2; color: #7f1d1d; text-decoration: none; font-weight: 600; font-size: 13px;">
+                                                    <i class="fas fa-trash"></i> Delete
+                                                </a>
+                                            {% endif %}
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    {% else %}
+                        <div class="empty-message">
+                            <i class="fas fa-file"></i>
+                            <p>No invoices created for this student</p>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+            {% else %}
+            <!-- Back Button for Non-Students - At Bottom, Right-Aligned -->
+            <div style="display: flex; justify-content: flex-end; margin-top: 50px; padding-top: 30px; border-top: 1px solid #f0f0f0;">
+                <a href="{% url 'user_management' %}" class="btn btn-secondary">
+                    <i class="fas fa-arrow-left"></i> Back to User Management
+                </a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</body>
+</html>

@@ -1,0 +1,235 @@
+{% extends 'school/accounts/base.html' %}
+
+{% block title %}Suppliers - {{ school_name|default:'School Portal' }}{% endblock %}
+{% block page_title %}Suppliers{% endblock %}
+{% block page_subtitle %}Manage suppliers for school inventory purchasing.{% endblock %}
+
+{% block content %}
+    <style>
+        .form-card { display: none; }
+        .form-card.active { display: block; }
+        .supplier-grid {
+            display: grid;
+            grid-template-columns: 1fr 1.4fr;
+            gap: 30px;
+            align-items: start;
+        }
+        .supplier-list-column {
+            background: #fff;
+            border: 1px solid #e0e0e0;
+            border-radius: 12px;
+            padding: 24px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.04);
+        }
+        .table-responsive {
+            overflow-x: auto;
+        }
+        .table-responsive table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 16px;
+            min-width: 700px;
+        }
+        .table-responsive th,
+        .table-responsive td {
+            text-align: left;
+            padding: 14px 16px;
+            border-bottom: 1px solid #e8eaed;
+            vertical-align: top;
+        }
+        .table-responsive th {
+            color: #2f3e56;
+            font-size: 13px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            background: #fbfdff;
+        }
+        .table-responsive tr:hover td {
+            background: #f8f9fb;
+        }
+        .table-action-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 90px;
+            padding: 8px 12px;
+            border-radius: 8px;
+            border: 1px solid #e0e0e0;
+            background: #fff;
+            color: #e74c3c;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .table-action-btn:hover {
+            background: #fdecea;
+            border-color: #e9b8b4;
+        }
+        .form-card {
+            background: linear-gradient(135deg, #f5f7fa 0%, #e9ecef 100%);
+            border: 1px solid #e0e0e0;
+            border-radius: 12px;
+            padding: 28px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        }
+        .form-card .section-title {
+            color: #2c3e50;
+            font-size: 16px !important;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #667eea;
+            padding-bottom: 12px;
+        }
+        .form-card .section-subtitle {
+            color: #48506a;
+            font-size: 14px;
+            margin: 20px 0 10px;
+            padding-bottom: 4px;
+            border-bottom: 1px solid #dfe4ef;
+            font-weight: 700;
+        }
+        .form-card input, .form-card select, .form-card textarea {
+            border: 1.5px solid #ddd;
+            border-radius: 8px;
+            padding: 10px 14px;
+            font-size: 14px;
+            transition: all 0.3s ease;
+        }
+        .form-card input:focus, .form-card select:focus, .form-card textarea:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+            background-color: #f9fafb;
+        }
+        .form-card label {
+            display: block;
+            font-weight: 600;
+            color: #34495e;
+            margin-bottom: 8px;
+            font-size: 13px;
+        }
+        .form-card .form-row {
+            display: flex;
+            gap: 16px;
+            margin-bottom: 18px;
+        }
+        .form-card .form-group {
+            flex: 1;
+        }
+        .form-card .action-btn {
+            width: 100%;
+            padding: 12px 24px;
+            font-size: 15px;
+            font-weight: 600;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            border-radius: 8px;
+            color: white;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        .form-card .action-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+    </style>
+
+    <div class="section-box">
+        <div class="section-header" style="justify-content: space-between; align-items: center;">
+            <div class="section-title"><i class="fas fa-truck"></i> Suppliers</div>
+            <button onclick="document.getElementById('newSupplier').classList.toggle('active'); this.textContent = document.getElementById('newSupplier').classList.contains('active') ? 'Cancel' : 'Add Supplier';" class="action-btn secondary">Add Supplier</button>
+        </div>
+
+        <div class="supplier-grid">
+            <div class="form-card" id="newSupplier">
+                <form method="post">
+                    {% csrf_token %}
+                    <div class="section-title">Add Supplier</div>
+                    <div class="form-row">
+                        <div class="form-group" style="flex: 1;">
+                            <label for="name">Supplier Name</label>
+                            <input id="name" name="name" type="text" required>
+                        </div>
+                        <div class="form-group" style="flex: 1;">
+                            <label for="phone">Phone</label>
+                            <input id="phone" name="phone" type="text">
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group" style="flex: 1;">
+                            <label for="contact_person">Contact</label>
+                            <input id="contact_person" name="contact_person" type="text">
+                        </div>
+                        <div class="form-group" style="flex: 1;">
+                            <label for="email">Email</label>
+                            <input id="email" name="email" type="email">
+                        </div>
+                    </div>
+                    <div class="section-subtitle">Product Details</div>
+                    <div class="form-row">
+                        <div class="form-group" style="flex: 1;">
+                            <label for="product_name">Product Name <span style="color:#e74c3c">*</span></label>
+                            <input id="product_name" name="product_name" type="text" required>
+                        </div>
+                        <div class="form-group" style="flex: 1;">
+                            <label for="product_category">Product Category</label>
+                            <input id="product_category" name="product_category" type="text">
+                        </div>
+                    </div>
+                    <button type="submit" class="action-btn">Save Supplier</button>
+                </form>
+            </div>
+
+            <div class="section-box supplier-list-column">
+                <div class="section-header" style="margin-bottom: 18px;">
+                    <div class="section-title"><i class="fas fa-list"></i> Supplier List</div>
+                </div>
+                {% if suppliers %}
+                    <div class="table-responsive">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>#</th>
+                                    <th>Name</th>
+                                    <th>Product Categories</th>
+                                    <th>Contact</th>
+                                    <th>Product Name</th>
+                                    <th>Email</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for supplier in suppliers %}
+                                    <tr>
+                                        <td>{{ forloop.counter }}</td>
+                                        <td>{{ supplier.name }}</td>
+                                        <td>{{ supplier.product_categories }}</td>
+                                        <td>
+                                            {% if supplier.contact_person %}{{ supplier.contact_person }}{% else %}—{% endif %}
+                                            {% if supplier.phone %}
+                                                <br><small>{{ supplier.phone }}</small>
+                                            {% endif %}
+                                        </td>
+                                        <td>{{ supplier.product_names }}</td>
+                                        <td>{{ supplier.email|default:'—' }}</td>
+                                        <td>
+                                            <form method="post" action="{% url 'delete_supplier' supplier.id %}" onsubmit="return confirm('Delete this supplier?');">
+                                                {% csrf_token %}
+                                                <button type="submit" class="table-action-btn">Delete</button>
+                                            </form>
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <div class="empty-state">
+                        <i class="fas fa-truck"></i>
+                        <p>No suppliers added yet.</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+{% endblock %}

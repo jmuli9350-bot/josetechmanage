@@ -1,0 +1,248 @@
+{% extends 'school/accounts/base.html' %}
+
+{% block title %}Sales - {{ school_name|default:'School Portal' }}{% endblock %}
+{% block page_title %}Sales{% endblock %}
+{% block page_subtitle %}Record POS sales and decrement inventory automatically.{% endblock %}
+
+{% block content %}
+    <style>
+        .form-card { display: none; }
+        .form-card.active { display: block; }
+        .sales-grid {
+            display: grid;
+            grid-template-columns: 1fr 520px;
+            gap: 28px;
+            align-items: start;
+        }
+        .sales-grid.form-visible { grid-template-columns: 1fr 1.2fr; }
+        .sales-grid.form-hidden { grid-template-columns: 1fr; }
+        .history-column {
+            background: #fff;
+            border: 1px solid #e0e0e0;
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.04);
+            grid-column: 2;
+            max-width: 520px;
+        }
+        .history-column .table-responsive {
+            overflow-x: auto;
+        }
+        .history-column table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 8px;
+        }
+        .history-column th,
+        .history-column td {
+            text-align: left;
+            padding: 10px 12px;
+            border-bottom: 1px solid #e8eaed;
+            vertical-align: middle;
+        }
+        .history-column th {
+            color: #2f3e56;
+            font-size: 13px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            background: #fbfdff;
+        }
+        .history-column tr:hover td { background: #f8f9fb; }
+        .sales-grid.form-hidden .history-column { grid-column: 1; }
+        .history-column .section-title { margin-bottom: 12px; }
+        .form-card {
+            background: linear-gradient(135deg, #f5f7fa 0%, #e9ecef 100%);
+            border: 1px solid #e0e0e0;
+            border-radius: 12px;
+            padding: 28px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        }
+        .form-card .section-title {
+            color: #2c3e50;
+            font-size: 16px !important;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #667eea;
+            padding-bottom: 12px;
+        }
+        .form-card input, .form-card select, .form-card textarea {
+            border: 1.5px solid #ddd;
+            border-radius: 8px;
+            padding: 10px 14px;
+            font-size: 14px;
+            transition: all 0.3s ease;
+        }
+        .form-card input:focus, .form-card select:focus, .form-card textarea:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+            background-color: #f9fafb;
+        }
+        .form-card label {
+            display: block;
+            font-weight: 600;
+            color: #34495e;
+            margin-bottom: 8px;
+            font-size: 13px;
+        }
+        .form-card .form-row {
+            display: flex;
+            gap: 16px;
+            margin-bottom: 18px;
+        }
+        .form-card .form-group {
+            flex: 1;
+        }
+        .form-card .action-btn {
+            width: 100%;
+            padding: 12px 24px;
+            font-size: 15px;
+            font-weight: 600;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            border-radius: 8px;
+            color: white;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        .form-card .action-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+    </style>
+
+    <div class="section-box">
+        <div class="section-header" style="justify-content: space-between; align-items: center;">
+            <div class="section-title"><i class="fas fa-cash-register"></i> Sales</div>
+            <button onclick="document.getElementById('newSale').classList.toggle('active'); this.textContent = document.getElementById('newSale').classList.contains('active') ? 'Cancel' : 'Record Sale';" class="action-btn secondary">Record Sale</button>
+        </div>
+
+        <div class="sales-grid {% if show_sale_form %}form-visible{% else %}form-hidden{% endif %}">
+            <div>
+                <div class="form-card {% if show_sale_form %}active{% endif %}" id="newSale" style="margin-bottom: 30px; max-width: 600px;">
+                    <h3 class="section-title" style="margin-bottom: 16px; font-size: 16px;"><i class="fas fa-plus-circle"></i> Record Sale</h3>
+                    <form method="POST">
+                        {% csrf_token %}
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="product">Product</label>
+                                <select id="product" name="product" required>
+                                    <option value="">-- Select Product --</option>
+                                    {% for product in products %}
+                                        <option value="{{ product.id }}">{{ product.name }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="buyer_name">Buyer Name</label>
+                                <input id="buyer_name" name="buyer_name" type="text" placeholder="Enter buyer name">
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="quantity">Quantity</label>
+                                <input id="quantity" name="quantity" type="number" min="1" value="1" required>
+                            </div>
+                            <div class="form-group" style="flex: 1;">
+                                <label for="expected_price">Expected Price (Ksh)</label>
+                                <input id="expected_price" name="expected_price" type="text" readonly placeholder="Auto-calculated expected total">
+                                <input id="unit_price" name="unit_price" type="hidden">
+                            </div>
+                        </div>
+                        <button type="submit" class="action-btn">Save Sale</button>
+                    </form>
+                </div>
+            </div>
+
+            <div class="history-column">
+                <div class="section-header" style="margin-bottom: 18px;">
+                    <div class="section-title"><i class="fas fa-history"></i> Sales History</div>
+                </div>
+                {% if sales %}
+                        <div class="table-responsive">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>#</th>
+                                        <th>Date</th>
+                                        <th>Product</th>
+                                        <th>Quantity</th>
+                                        <th>Cash Collected</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for sale in sales %}
+                                        <tr>
+                                            <td>{{ forloop.counter }}</td>
+                                            <td>{{ sale.sale_date|date:'M d, Y' }}</td>
+                                            <td>{{ sale.product.name }}</td>
+                                            <td>{{ sale.quantity }}</td>
+                                            <td>Ksh {{ sale.total_amount|floatformat:2 }}</td>
+                                        </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                {% else %}
+                    <div class="empty-state">
+                        <i class="fas fa-receipt"></i>
+                        <p>No sales have been recorded yet.</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+<script>
+    (function(){
+        // build a map of product id -> selling price
+        const prices = {
+            {% for p in products %}
+                '{{ p.id }}': {{ p.selling_price|floatformat:2 }},{% endfor %}
+        };
+
+        const productEl = document.getElementById('product');
+        const qtyEl = document.getElementById('quantity');
+        const expectedEl = document.getElementById('expected_price');
+        const unitHidden = document.getElementById('unit_price');
+
+        function updateExpected(){
+            const pid = productEl.value;
+            const qty = parseInt(qtyEl.value) || 0;
+            const per = pid && prices[pid] ? parseFloat(prices[pid]) : 0;
+            const expected = (per * qty).toFixed(2);
+            expectedEl.value = expected;
+            unitHidden.value = per.toFixed(2);
+        }
+
+        if(productEl){ productEl.addEventListener('change', updateExpected); }
+        if(qtyEl){ qtyEl.addEventListener('input', updateExpected); }
+        // initialize on load
+        window.addEventListener('load', function(){ updateExpected(); updateGridState(); });
+
+        // swap history position depending on whether the form is visible
+        const salesGrid = document.querySelector('.sales-grid');
+        const newSale = document.getElementById('newSale');
+        const toggleButton = document.querySelector('button.action-btn.secondary');
+
+        function updateGridState(){
+            if(!salesGrid || !newSale) return;
+            if(newSale.classList.contains('active')){
+                salesGrid.classList.remove('form-hidden');
+                salesGrid.classList.add('form-visible');
+            } else {
+                salesGrid.classList.remove('form-visible');
+                salesGrid.classList.add('form-hidden');
+            }
+        }
+
+        if(toggleButton){
+            toggleButton.addEventListener('click', function(){
+                // small delay to allow the class toggle on #newSale to occur
+                setTimeout(updateGridState, 60);
+            });
+        }
+    })();
+</script>
+
+{% endblock %}

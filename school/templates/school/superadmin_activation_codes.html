@@ -1,0 +1,69 @@
+{% extends 'base.html' %}
+{% block title %}Activation Codes{% endblock %}
+{% block content %}
+<div class="page-header">
+    <h1>Activation Codes</h1>
+    <p class="subtitle">Generate activation codes for school registration and view the latest issued codes.</p>
+</div>
+
+<div class="row gx-3 gy-3 mb-4">
+    <div class="col-lg-6">
+        <div class="card p-4 shadow-sm">
+            <h4 class="mb-3">Generate Activation Code</h4>
+            <form method="post" action="{% url 'issue_activation_code' %}">
+                {% csrf_token %}
+                <div class="mb-3">
+                    <label for="package_id" class="form-label">Package</label>
+                    <select id="package_id" name="package_id" class="form-select" required>
+                        <option value="">Choose package</option>
+                        {% for pkg in packages %}
+                            <option value="{{ pkg.id }}">{{ pkg.name }} — {{ pkg.price }} / {{ pkg.duration_days }}d</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <button type="submit" class="btn btn-success">Create Activation Code</button>
+            </form>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card p-4 shadow-sm">
+            <h4 class="mb-3">Recent Activation Codes</h4>
+            <div class="table-responsive">
+                <table class="table table-sm mb-0">
+                    <thead>
+                        <tr>
+                            <th>Code</th>
+                            <th>Package</th>
+                            <th>Status</th>
+                            <th>Used By</th>
+                            <th>Issued</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for code in recent_codes %}
+                            <tr>
+                                <td>{{ code.code }}</td>
+                                <td>{{ code.package.name }}</td>
+                                <td>{{ code.used|yesno:'Used,Unused' }}</td>
+                                <td>{% if code.used_by %}{{ code.used_by.name }}{% else %}—{% endif %}</td>
+                                <td>{{ code.created_at|date:'Y-m-d' }}</td>
+                            </tr>
+                        {% empty %}
+                            <tr>
+                                <td colspan="5" class="text-center">No activation codes issued yet.</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                <div class="mt-3 text-end">
+                    {% if total_codes > 3 and not show_all %}
+                        <a href="?all=1" class="btn btn-link">See more</a>
+                    {% elif show_all %}
+                        <a href="?" class="btn btn-link">Show less</a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

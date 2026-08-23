@@ -1,0 +1,312 @@
+{% extends 'base.html' %}
+
+{% block page_title %}Student Dashboard{% endblock %}
+{% block page_subtitle %}Welcome, {{ student.get_full_name }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-0">
+    <div class="row g-4">
+        <div class="col-12">
+            <div class="card shadow-sm border-0">
+                <div class="card-body">
+                    <div class="row gy-4">
+                        <div class="col-xl-4">
+                            <div class="card border-0 shadow-sm h-100">
+                                <div class="card-body">
+                                    <div class="d-flex align-items-center justify-content-between mb-4">
+                                        <div>
+                                            <h5 class="mb-1">Student Profile</h5>
+                                            <p class="text-muted mb-0">Quick access to your school details.</p>
+                                        </div>
+                                        <span class="badge bg-primary">Overview</span>
+                                    </div>
+                                    <div class="table-responsive">
+                                        <table class="table table-borderless mb-0">
+                                            <tbody>
+                                                <tr>
+                                                    <th scope="row" style="width: 40%;">Name</th>
+                                                    <td>{{ student.get_full_name }}</td>
+                                                </tr>
+                                                <tr>
+                                                    <th scope="row">Admission #</th>
+                                                    <td>{{ student.admission_number|default:'N/A' }}</td>
+                                                </tr>
+                                                <tr>
+                                                    <th scope="row">Class</th>
+                                                    <td>{{ student.class_name|default:'N/A' }}</td>
+                                                </tr>
+                                                <tr>
+                                                    <th scope="row">Pathway</th>
+                                                    <td>{{ student.pathway|default:'Not selected' }}</td>
+                                                </tr>
+                                                <tr>
+                                                    <th scope="row">Joined</th>
+                                                    <td>{{ student.date_joined|date:"M d, Y" }}</td>
+                                                </tr>
+                                                <tr>
+                                                    <th scope="row">Role</th>
+                                                    <td>{{ student.get_role_display }}</td>
+                                                </tr>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                    <div class="mt-4">
+                                        <h6 class="mb-3">Transport Information</h6>
+                                        <div class="table-responsive">
+                                            <table class="table table-borderless mb-0">
+                                                <tbody>
+                                                    <tr>
+                                                        <th scope="row" style="width: 40%;">Mode</th>
+                                                        <td>{{ student.transport_mode|default:'Not provided' }}</td>
+                                                    </tr>
+                                                    <tr>
+                                                        <th scope="row">Route / Vehicle</th>
+                                                        <td>{{ student.transport_route|default:'Not provided' }}</td>
+                                                    </tr>
+                                                    <tr>
+                                                        <th scope="row">Pickup / Dropoff</th>
+                                                        <td>{{ student.transport_pickup_point|default:'Not provided' }}</td>
+                                                    </tr>
+                                                    <tr>
+                                                        <th scope="row">Transport Contact</th>
+                                                        <td>{{ student.transport_contact_name|default:'Not provided' }}{% if student.transport_contact_phone %} ({{ student.transport_contact_phone }}){% endif %}</td>
+                                                    </tr>
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-xl-8">
+                            <div class="card border-0 shadow-sm h-100">
+                                <div class="card-body">
+                                    <div class="d-flex align-items-center justify-content-between mb-4">
+                                        <div>
+                                            <h5 class="mb-1">Account Summary</h5>
+                                            <p class="text-muted mb-0">A structured view of your fee status and recent activity.</p>
+                                        </div>
+                                    </div>
+                                    <div class="row g-2">
+                                        <div class="col-12 col-sm-6">
+                                            <div class="p-2 border rounded h-100">
+                                                {% with due=computed_due|default:balance.amount_due %}
+                                                <div class="d-flex justify-content-between align-items-start">
+                                                    <div>
+                                                        <p class="text-uppercase text-muted mb-1 small">Amount Due</p>
+                                                        <h6 class="mb-1">Ksh {{ due|default:'0.00' }}</h6>
+                                                    </div>
+                                                    <div>
+                                                        {% if due <= 0 %}
+                                                            <span class="badge bg-success">Paid in full</span>
+                                                        {% else %}
+                                                            <span class="badge bg-warning text-dark">Outstanding</span>
+                                                        {% endif %}
+                                                    </div>
+                                                </div>
+                                                {% endwith %}
+                                            </div>
+                                        </div>
+                                        <div class="col-12 col-sm-6">
+                                            <div class="p-2 border rounded h-100">
+                                                <p class="text-uppercase text-muted mb-1 small">Total Paid</p>
+                                                <h6 class="mb-1">Ksh {{ balance.total_paid|default:'0.00' }}</h6>
+                                                <p class="text-muted small mb-0">Last payment: {{ balance.last_payment_date|date:"M d, Y"|default:'No payments yet' }}</p>
+                                            </div>
+                                        </div>
+                                        <div class="col-12 col-sm-6">
+                                            <div class="p-2 border rounded h-100">
+                                                <p class="text-uppercase text-muted mb-1 small">Invoices</p>
+                                                <h6 class="mb-0">{{ invoices|length }} issued</h6>
+                                            </div>
+                                        </div>
+                                        <div class="col-12 col-sm-6">
+                                            <div class="p-2 border rounded h-100">
+                                                <p class="text-uppercase text-muted mb-1 small">Recent Payments</p>
+                                                <h6 class="mb-0">{{ payments|length }} recorded</h6>
+                                            </div>
+                                        </div>
+                                        <div class="col-12 col-sm-6">
+                                            <div class="p-2 border rounded h-100">
+                                                <p class="text-uppercase text-muted mb-1 small">Notifications</p>
+                                                <h6 class="mb-0">{{ notifications|length }} new</h6>
+                                            </div>
+                                        </div>
+                                        <div class="col-12 col-sm-6">
+                                            <div class="p-2 border rounded h-100">
+                                                <p class="text-uppercase text-muted mb-1 small">Account Status</p>
+                                                <div>
+                                                    {% with due=computed_due|default:balance.amount_due %}
+                                                        {% if due <= 0 %}
+                                                            <span class="badge bg-success">Healthy</span>
+                                                        {% elif due <= 5000 %}
+                                                            <span class="badge bg-warning text-dark">Needs Attention</span>
+                                                        {% else %}
+                                                            <span class="badge bg-danger">Overdue</span>
+                                                        {% endif %}
+                                                    {% endwith %}
+                                                </div>
+                                                <p class="text-muted small mb-0 mt-1">Keep your payments up to date.</p>
+                                            </div>
+                                        </div>
+                                        <div class="col-12 col-sm-6">
+                                            <div class="p-2 border rounded h-100">
+                                                <p class="text-uppercase text-muted mb-1 small">Today's Attendance</p>
+                                                <h6 class="mb-1">{{ attendance_summary }}</h6>
+                                                <p class="text-muted small mb-0">Based on submitted sessions</p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-12">
+            <div class="card shadow-sm border-0">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <div>
+                            <h5 class="mb-1">Today's Attendance</h5>
+                            <p class="text-muted mb-0">Attendance appears after your teacher submits each scheduled session.</p>
+                        </div>
+                        <span class="badge bg-light text-dark">{{ today|date:"M d, Y" }}</span>
+                    </div>
+                    <div class="row g-3">
+                        {% for attendance in attendance_today %}
+                        <div class="col-md-4">
+                            <div class="border rounded p-3 h-100 d-flex justify-content-between align-items-center">
+                                <div><strong>{{ attendance.label }}</strong><div class="text-muted small">Scheduled session</div></div>
+                                {% if attendance.status == 'Present' %}<span class="badge bg-success">Present</span>
+                                {% elif attendance.status == 'Absent' %}<span class="badge bg-danger">Absent</span>
+                                {% else %}<span class="badge bg-secondary">{{ attendance.status }}</span>{% endif %}
+                            </div>
+                        </div>
+                        {% empty %}<div class="col-12 text-muted">No attendance sessions are configured.</div>{% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-8">
+            <div class="card shadow-sm border-0">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <div>
+                            <h5 class="mb-1">Recent Invoices</h5>
+                            <p class="text-muted mb-0">Your latest fee statements and payment status.</p>
+                        </div>
+                        <a href="{% url 'student_invoices' %}" class="btn btn-outline-primary btn-sm">View all invoices</a>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Invoice</th>
+                                    <th>Issued</th>
+                                    <th>Total</th>
+                                    <th>Paid</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% if invoices %}
+                                    {% for invoice in invoices|slice:":5" %}
+                                    <tr>
+                                        <td>{{ invoice.invoice_number }}</td>
+                                        <td>{{ invoice.issue_date|date:"M d, Y" }}</td>
+                                        <td>Ksh {{ invoice.total_amount }}</td>
+                                        <td>Ksh {{ invoice.amount_paid }}</td>
+                                        <td>
+                                            {% if invoice.amount_paid > invoice.total_amount %}
+                                                <span class="badge bg-success text-white">Overpaid</span>
+                                            {% elif invoice.amount_paid == invoice.total_amount %}
+                                                <span class="badge text-dark border" style="background:#ffffff;">Cleared</span>
+                                            {% elif invoice.amount_paid > 0 %}
+                                                <span class="badge bg-danger text-white">Partially Paid</span>
+                                            {% elif invoice.status == 'sent' %}
+                                                <span class="badge bg-info text-dark">Pending</span>
+                                            {% else %}
+                                                <span class="badge bg-secondary text-white">{{ invoice.get_status_display }}</span>
+                                            {% endif %}
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                {% else %}
+                                    <tr>
+                                        <td colspan="5" class="text-center text-muted">No invoices have been issued yet.</td>
+                                    </tr>
+                                {% endif %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% if invoices|length > 5 %}
+                    <div class="mt-3 text-muted">Showing the 5 most recent invoices.</div>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="card shadow-sm border-0 mt-4">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <div>
+                            <h5 class="mb-1">Notifications</h5>
+                            <p class="text-muted mb-0">Keep track of recent updates.</p>
+                        </div>
+                        <a href="#" class="text-decoration-none small">View all</a>
+                    </div>
+                    {% if notifications %}
+                        <div class="list-group list-group-flush">
+                            {% for note in notifications %}
+                                <div class="list-group-item px-0 py-3 border-0">
+                                    <p class="mb-1 fw-semibold">{{ note.message }}</p>
+                                    <small class="text-muted">{{ note.created_at|date:"M d, Y H:i" }}</small>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <p class="text-muted mb-0">No notifications at the moment.</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="card shadow-sm border-0">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <div>
+                            <h5 class="mb-1">Recent Payments</h5>
+                            <p class="text-muted mb-0">Latest payment activity.</p>
+                        </div>
+                        <a href="#" class="text-decoration-none small">View all</a>
+                    </div>
+                    {% if payments %}
+                        <ul class="list-group list-group-flush">
+                            {% for payment in payments|slice:":5" %}
+                                <li class="list-group-item px-0 py-3 border-0">
+                                    <div class="d-flex justify-content-between align-items-center">
+                                        <div>
+                                            <div class="fw-semibold">Ksh {{ payment.amount }}</div>
+                                            <small class="text-muted">{{ payment.payment_date|date:"M d, Y" }}</small>
+                                        </div>
+                                        <span class="badge bg-light text-dark">{{ payment.get_payment_method_display }}</span>
+                                    </div>
+                                </li>
+                            {% endfor %}
+                        </ul>
+                        {% if payments|length > 5 %}
+                            <div class="mt-3 text-muted">Showing the 5 most recent payments.</div>
+                        {% endif %}
+                    {% else %}
+                        <p class="text-muted mb-0">No payments have been recorded yet.</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,108 @@
+{% extends 'site_admin/base_site_admin.html' %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="row mb-4">
+        <div class="col-md-6">
+            <h2>Registered Schools</h2>
+        </div>
+        <div class="col-md-6 text-end">
+            <div class="alert alert-info d-inline-block">
+                <strong>Total Site Admins:</strong> {{ site_admins_count }}
+            </div>
+        </div>
+    </div>
+
+    <!-- Filters and Search -->
+    <div class="card mb-3 shadow-sm">
+        <div class="card-body">
+            <form id="schoolFiltersForm" method="get" class="row gx-2 gy-2 align-items-center">
+                <div class="col-lg-5 col-md-6">
+                    <input type="text" name="search" class="form-control form-control-lg" placeholder="Search by name, email, or address..." value="{{ search_query }}">
+                </div>
+                <div class="col-lg-3 col-md-4">
+                    <input type="text" name="address" class="form-control form-control-lg" placeholder="Filter by address..." value="{{ address_filter }}">
+                </div>
+                <div class="col-lg-2 col-md-6 col-sm-8">
+                    <select name="status" class="form-select form-select-lg">
+                        <option value="">All Status</option>
+                        <option value="active" {% if status_filter == 'active' %}selected{% endif %}>Active</option>
+                        <option value="inactive" {% if status_filter == 'inactive' %}selected{% endif %}>Inactive</option>
+                    </select>
+                </div>
+                <div class="col-lg-2 col-md-6 col-sm-4">
+                    <button type="button" class="btn btn-outline-secondary w-100 btn-lg" disabled>
+                        <strong>{{ filtered_schools_count }}</strong> schools
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <table class="table table-striped table-hover">
+        <thead class="table-dark">
+            <tr>
+                <th>School Name</th>
+                <th>Email</th>
+                <th>Package</th>
+                <th>Package Expiry</th>
+                <th>Status</th>
+                <th>Users</th>
+                <th>Created</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in schools_with_counts %}
+            <tr>
+                <td>
+                    <strong>{{ item.school.name }}</strong>
+                </td>
+                <td>
+                    {{ item.school.email|default:'-' }}
+                </td>
+                <td>
+                    {% if item.latest_subscription %}
+                        <span class="badge bg-primary">{{ item.latest_subscription.package.name }}</span>
+                    {% else %}
+                        <span class="badge bg-secondary">No Package</span>
+                    {% endif %}
+                </td>
+                <td>
+                    {% if item.latest_subscription %}
+                        {% if item.latest_subscription.is_expired %}
+                            <span style="color: red; font-weight: bold;">EXPIRED</span>
+                        {% else %}
+                            {{ item.latest_subscription.end_date|date:"M d, Y" }}
+                        {% endif %}
+                    {% else %}
+                        <span class="text-muted">-</span>
+                    {% endif %}
+                </td>
+                <td>
+                    {% if item.school.is_active %}
+                        <span class="badge bg-success">Active</span>
+                    {% else %}
+                        <span class="badge bg-danger">Inactive</span>
+                    {% endif %}
+                </td>
+                <td>
+                    <span class="badge bg-info">{{ item.user_count }}</span>
+                </td>
+                <td>
+                    {{ item.school.created_at|date:"M d, Y" }}
+                </td>
+                <td>
+                    <a href="{% url 'site_admin:school_detail' item.school.id %}" class="btn btn-sm btn-outline-primary me-1">View</a>
+                    <a href="{% url 'site_admin:toggle_school' item.school.id %}" class="btn btn-sm btn-outline-warning">Toggle</a>
+                </td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="8" class="text-center py-4">No schools found.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

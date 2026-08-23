@@ -1,0 +1,55 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EduSMART - Smart School Management</title>
+    <link rel="icon" href="/static/edusmart-logo.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="/static/style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body class="login-body">
+    <div class="login-wrapper">
+        <div class="login-container">
+            <div class="login-left">
+                <div class="login-brand">
+                    <h1><span class="brand-edu">Edu</span><span class="brand-smart">SMART</span></h1>
+                    <p class="brand-tagline">A modern school management platform for staff, students, fees and reports.</p>
+                </div>
+            </div>
+            <div class="login-right">
+                <div class="login-card">
+                    <h2>Hi, Welcome Back</h2>
+                    <p class="login-subtitle">Enter your username and password.</p>
+                    
+                    <form id="loginForm" autocomplete="off">
+                        <input type="text" name="fake_username" style="display:none" autocomplete="username">
+                        <input type="password" name="fake_password" style="display:none" autocomplete="new-password">
+                        <div class="input-field">
+                            <i class="fas fa-user"></i>
+                            <input type="text" id="username" placeholder="Username" autocomplete="off" required autofocus>
+                        </div>
+                        <div class="input-field">
+                            <i class="fas fa-lock"></i>
+                            <input type="password" id="password" placeholder="Password" autocomplete="new-password" required>
+                        </div>
+                        
+                        <button type="submit" class="btn-login">
+                            <span>log In</span>
+                            <i class="fas fa-arrow-right"></i>
+                        </button>
+                        
+                        <div id="errorMessage" class="error-message"></div>
+                    </form>
+                    
+                    
+                    <!-- Footer removed from login page — footer retained in sidebar only -->
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script src="/static/script.js"></script>
+</body>
+</html>

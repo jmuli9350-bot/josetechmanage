@@ -1,0 +1,193 @@
+{% extends 'base.html' %}
+
+{% block title %}Fee Collection{% endblock %}
+{% block page_title %}Fee Collection{% endblock %}
+{% block page_subtitle %}Record student fee payments{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-5">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="fas fa-hand-holding-usd"></i> Record Payment</h5>
+            </div>
+            <div class="card-body">
+                <form method="POST">
+                    {% csrf_token %}
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Select Student</label>
+                        <select name="student_id" class="form-select" id="studentSelect" required>
+                            <option value="">-- Choose Student --</option>
+                            {% for student in students %}
+                            <option value="{{ student.id }}">
+                                {{ student.get_full_name }} - {{ student.student_class|default:"Class not set" }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Amount (KES)</label>
+                        <input type="number" name="amount" class="form-control" step="1000" min="1" required>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Payment Method</label>
+                        <select name="payment_method" class="form-select" required>
+                            <option value="cash">💵 Cash</option>
+                            <option value="bank">🏦 Bank Transfer</option>
+                            <option value="mpesa">📱 M-Pesa</option>
+                            <option value="cheque">📝 Cheque</option>
+                        </select>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Notes (Optional)</label>
+                        <textarea name="notes" class="form-control" rows="2"></textarea>
+                    </div>
+                    
+                    <div class="d-grid gap-2">
+                        <button type="submit" name="print_receipt" class="btn btn-primary">
+                            <i class="fas fa-print"></i> Process & Print Receipt
+                        </button>
+                        <button type="submit" class="btn btn-success">
+                            <i class="fas fa-save"></i> Process Payment Only
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-7">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="fas fa-info-circle"></i> Student Information</h5>
+            </div>
+            <div class="card-body" id="studentInfo">
+                <p class="text-muted text-center">Select a student to view details</p>
+            </div>
+        </div>
+        
+        <div class="card mt-3">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="fas fa-history"></i> Today's Collections</h5>
+            </div>
+            <div class="card-body">
+                <p class="text-muted">No collections recorded today</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.getElementById('studentSelect').addEventListener('change', function() {
+        const studentId = this.value;
+        if (studentId) {
+            fetch(`/finance/api/student-balance/${studentId}/`)
+                .then(response => response.json())
+                .then(data => {
+                    if (!data.error) {
+                        const html = `
+                            <div class="row">
+                                <div class="col-6">
+                                    <strong>Total Fees Due:</strong>
+                                    <h4 class="text-danger">KES ${data.total_due.toLocaleString()}</h4>
+                                </div>
+                                <div class="col-6">
+                                    <strong>Total Paid:</strong>
+                                    <h4 class="text-success">KES ${data.total_paid.toLocaleString()}</h4>
+                                </div>
+                                <div class="col-12 mt-3">
+                                    <strong>Current Balance:</strong>
+                                    <h3 class="${data.balance > 0 ? 'text-warning' : 'text-success'}">
+                                        KES ${data.balance.toLocaleString()}
+                                    </h3>
+                                </div>
+                            </div>
+                        `;
+                        document.getElementById('studentInfo').innerHTML = html;
+                    }
+                });
+        } else {
+            document.getElementById('studentInfo').innerHTML = '<p class="text-muted text-center">Select a student to view details</p>';
+        }
+    });
+</script>
+<div class="card mt-4">
+    <div class="card-header bg-primary text-white">
+        <h5><i class="fas fa-mobile-alt"></i> Pay via Mobile Money</h5>
+    </div>
+    <div class="card-body">
+        <ul class="nav nav-tabs" id="paymentTab" role="tablist">
+            <li class="nav-item" role="presentation">
+                <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#mpesa" type="button" role="tab">
+                    <i class="fas fa-comment-dollar"></i> M-Pesa
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" data-bs-toggle="tab" data-bs-target="#swiftwallet" type="button" role="tab">
+                    <i class="fas fa-wallet"></i> SwiftWallet
+                </button>
+            </li>
+        </ul>
+        
+        <div class="tab-content mt-3">
+            <!-- M-Pesa Tab -->
+            <div class="tab-pane fade show active" id="mpesa" role="tabpanel">
+                <form method="POST" action="{% url 'payments:initiate_mpesa' %}">
+                    {% csrf_token %}
+                    <input type="hidden" name="student_id" id="mpesa_student_id">
+                    <input type="hidden" name="amount" id="mpesa_amount">
+                    <div class="mb-3">
+                        <label class="form-label">M-Pesa Phone Number</label>
+                        <input type="tel" name="phone_number" class="form-control" 
+                               placeholder="0712345678" required>
+                        <small class="text-muted">Enter the number registered with M-Pesa</small>
+                    </div>
+                    <button type="submit" class="btn btn-success w-100">
+                        <i class="fas fa-arrow-right"></i> Pay with M-Pesa
+                    </button>
+                </form>
+            </div>
+            
+            <!-- SwiftWallet Tab -->
+            <div class="tab-pane fade" id="swiftwallet" role="tabpanel">
+                <form method="POST" action="{% url 'payments:initiate_swiftwallet' %}">
+                    {% csrf_token %}
+                    <input type="hidden" name="student_id" id="swift_student_id">
+                    <input type="hidden" name="amount" id="swift_amount">
+                    <div class="mb-3">
+                        <label class="form-label">SwiftWallet Phone Number</label>
+                        <input type="tel" name="phone_number" class="form-control" 
+                               placeholder="0712345678" required>
+                        <small class="text-muted">Enter your SwiftWallet registered number</small>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i class="fas fa-wallet"></i> Pay with SwiftWallet
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // When student is selected, update the hidden fields for both payment methods
+    document.getElementById('studentSelect')?.addEventListener('change', function() {
+        const value = this.value;
+        document.getElementById('mpesa_student_id').value = value;
+        document.getElementById('swift_student_id').value = value;
+    });
+    
+    // When amount is entered, update both
+    document.querySelector('input[name="amount"]')?.addEventListener('input', function() {
+        const value = this.value;
+        document.getElementById('mpesa_amount').value = value;
+        document.getElementById('swift_amount').value = value;
+    });
+</script>
+{% endblock %}

@@ -1,0 +1,49 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <div>
+                    <h1 class="h3">Notification History</h1>
+                    <p class="text-muted">All notifications within the configured expiry window ({{ expiry_days }} days).</p>
+                </div>
+                <a href="{% url 'admin_panel' %}" class="btn btn-secondary">Back to Dashboard</a>
+            </div>
+        </div>
+    </div>
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>School</th>
+                                <th>Subject</th>
+                                <th>Receiver</th>
+                                <th>Time</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for note in recent_notifications %}
+                                <tr>
+                                    <td>{{ note.school }}</td>
+                                    <td>{{ note.subject }}</td>
+                                    <td>{{ note.receiver }}</td>
+                                    <td>{{ note.time|date:'Y-m-d H:i' }}</td>
+                                </tr>
+                            {% empty %}
+                                <tr>
+                                    <td colspan="5" class="text-center">No notifications found in the current expiry window.</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

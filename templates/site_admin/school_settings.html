@@ -1,0 +1,51 @@
+{% extends 'site_admin/base_site_admin.html' %}
+
+{% block content %}
+<h2>Platform Settings</h2>
+
+<div class="row mt-4">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <h5>Platform Configuration</h5>
+            </div>
+            <div class="card-body">
+                <form method="post">
+                    {% csrf_token %}
+                    
+                    <div class="mb-3">
+                        <label for="platform_name" class="form-label">Platform Name</label>
+                        <input type="text" class="form-control" id="platform_name" name="platform_name" value="{{ platform_name }}">
+                    </div>
+
+                    <button type="submit" class="btn btn-primary">Save Changes</button>
+                    <a href="{% url 'site_admin:dashboard' %}" class="btn btn-secondary">Back to Dashboard</a>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">
+                <h5>Platform Information</h5>
+            </div>
+            <div class="card-body">
+                <p><strong>Platform:</strong> {{ platform_name }}</p>
+                <p><strong>Scope:</strong> Global (all schools)</p>
+                <p><strong>Access:</strong> Site administrators only</p>
+            </div>
+        </div>
+
+        <div class="card mt-3">
+            <div class="card-header">
+                <h5>Quick Links</h5>
+            </div>
+            <div class="card-body">
+                <a href="{% url 'site_admin:school_list' %}" class="btn btn-outline-primary btn-sm mb-2 w-100">Manage Schools</a>
+                <a href="{% url 'site_admin:register_school' %}" class="btn btn-outline-success btn-sm mb-2 w-100">Register New School</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

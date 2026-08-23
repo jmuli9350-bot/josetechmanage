@@ -1,0 +1,567 @@
+{% extends 'base.html' %}
+
+{% block title %}Register User{% endblock %}
+{% block page_title %}Register User{% endblock %}
+{% block page_subtitle %}Create a Student, Teacher, or Accounts Clerk account{% endblock %}
+
+{% block extra_css %}
+<style>
+.csv-drop-zone {
+    border: 2px dashed #ced4da;
+    border-radius: 12px;
+    padding: 28px;
+    text-align: center;
+    background: #f8f9fa;
+    cursor: pointer;
+    transition: background 0.2s ease, border-color 0.2s ease;
+    position: relative;
+}
+.csv-drop-zone.dragover {
+    background: #e9f2ff;
+    border-color: #4a90e2;
+}
+.csv-drop-zone p {
+    margin: 0;
+    font-size: 14px;
+    color: #495057;
+}
+.csv-drop-zone input[type="file"] {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    cursor: pointer;
+}
+</style>
+{% endblock %}
+
+{% block sidebar %}
+    <a href="{% url 'dashboard' %}" class="menu-item">
+        <i class="fas fa-chart-line"></i>
+        <span>Dashboard Overview</span>
+    </a>
+    {% if request.user.role in 'site_admin,school_admin' %}
+    <a href="{% url 'user_management' %}" class="menu-item">
+        <i class="fas fa-users"></i>
+        <span>User Management</span>
+    </a>
+    <a href="{% url 'register_user_select' %}" class="menu-item">
+        <i class="fas fa-user-plus"></i>
+        <span>Create Account</span>
+    </a>
+    <a href="{% url 'system_settings' %}" class="menu-item">
+        <i class="fas fa-cog"></i>
+        <span>System Settings</span>
+    </a>
+    <a href="{% url 'fee_management' %}" class="menu-item">
+        <i class="fas fa-money-bill"></i>
+        <span>Fee Management</span>
+    </a>
+    <a href="{% url 'registration_requirements' %}" class="menu-item">
+        <i class="fas fa-clipboard-list"></i>
+        <span>Requirements</span>
+    </a>
+    <a href="{% url 'school_admin_subscription' %}" class="menu-item">
+        <i class="fas fa-file-invoice-dollar"></i>
+        <span>Subscription</span>
+    </a>
+    {% endif %}
+{% endblock %}
+
+{% block content %}
+{% if request.user.role in 'site_admin,school_admin' %}
+<div class="container">
+    <div class="card">
+        <div class="card-header">
+            <h5><i class="fas fa-user-plus"></i> Register New Account</h5>
+            <div id="roleTitle" style="color:#3b4150; font-weight:600; margin-top:8px;"></div>
+        </div>
+        <div class="card-body">
+            <form method="POST" action="{% url 'register_user' %}" id="registerForm" {% if mode == 'bulk' %}enctype="multipart/form-data"{% endif %}>
+                {% csrf_token %}
+                <input type="hidden" name="role" value="{{ selected_role }}">
+                <input type="hidden" name="mode" value="{{ mode }}">
+                <div class="row g-3 mb-4 form-section form-section--personal">
+                    <div class="col-12">
+                        <h5 style="margin-bottom:14px;">
+                            {% if mode == 'bulk' %}
+                                {% if selected_role == 'student' %}Bulk Student Upload{% elif selected_role == 'teacher' %}Bulk Teacher Upload{% else %}Bulk Upload{% endif %}
+                            {% else %}
+                                Register New Account
+                            {% endif %}
+                        </h5>
+                            {% if mode == 'bulk' %}
+                            {% if selected_role == 'student' %}
+                                <p class="form-text">Upload a CSV file with one student per row. Required headers: first_name, last_name, admission_number, class_name, birth_certificate_number, parent_name, parent_phone, parent_email. Optional: gender, pathway, username, password, parent_id_number, parent_address, date_of_birth, transport_mode, transport_route, transport_pickup_point, transport_contact_name, transport_contact_phone. Use registered class and pathway names; matching is case-insensitive.</p>
+                            {% elif selected_role == 'teacher' %}
+                                <p class="form-text">Upload a CSV file with one teacher per row. Required headers: first_name, last_name, email. Optional fields: department, teacher_subjects, is_class_teacher, class_teacher_of, class_teacher_stream, username, password. Use registered department names and class names when assigning class teacher roles; matching is case-insensitive.</p>
+                            {% else %}
+                                <p class="form-text">Upload a CSV file with one record per row. Required headers depend on the selected account type.</p>
+                            {% endif %}
+                        {% endif %}
+                    </div>
+                    <div class="col-12">
+                        <div id="roleTitle" style="color:#3b4150; font-weight:600; margin-top:8px;"></div>
+                    </div>
+                </div>
+                {% if mode == 'bulk' %}
+                    {% if selected_role == 'student' %}
+                        <div class="row g-3 mb-4 form-section form-section--personal">
+                            <div class="col-md-8">
+                                <label class="form-label required">CSV File</label>
+                                <div id="csvDropZone" class="csv-drop-zone">
+                                    <p id="csvDropText">Drag & drop a .csv file here, or click to browse.</p>
+                                    <input type="file" id="csvFileInput" name="bulk_file" accept=".csv" required>
+                                </div>
+                            </div>
+                            <div class="col-md-4" style="align-self:flex-end;">
+                                <a href="data:text/csv;charset=utf-8,first_name,last_name,admission_number,class_name,birth_certificate_number,gender,pathway,parent_name,parent_id_number,parent_phone,parent_email,parent_address,date_of_birth,transport_mode,transport_route,transport_pickup_point,transport_contact_name,transport_contact_phone,username,password" download="student_upload_template.csv" class="btn btn-outline-secondary" style="width:100%;">Download CSV Template</a>
+                            </div>
+                        </div>
+                        <div class="row g-3 mb-4">
+                            <div class="col-12">
+                                <div class="alert alert-info" role="alert">
+                                    Use the CSV template to add multiple students. The upload will create student records automatically and use parent email as the student email.
+                                </div>
+                            </div>
+                        </div>
+                        <div class="d-flex gap-2">
+                            <button type="submit" class="btn btn-primary">Upload and Register Students</button>
+                            <a href="{% url 'register_user' %}?role=student&mode=individual" class="btn btn-secondary">Switch to Individual Registration</a>
+                        </div>
+                    {% elif selected_role == 'teacher' %}
+                        <div class="row g-3 mb-4 form-section form-section--personal">
+                            <div class="col-md-8">
+                                <label class="form-label required">CSV File</label>
+                                <div id="csvDropZone" class="csv-drop-zone">
+                                    <p id="csvDropText">Drag & drop a .csv file here, or click to browse.</p>
+                                    <input type="file" id="csvFileInput" name="bulk_file" accept=".csv" required>
+                                </div>
+                            </div>
+                            <div class="col-md-4" style="align-self:flex-end;">
+                                <a href="data:text/csv;charset=utf-8,first_name,last_name,email,department,teacher_subjects,is_class_teacher,class_teacher_of,class_teacher_stream,username,password" download="teacher_upload_template.csv" class="btn btn-outline-secondary" style="width:100%;">Download CSV Template</a>
+                            </div>
+                        </div>
+                        <div class="row g-3 mb-4">
+                            <div class="col-12">
+                                <div class="alert alert-info" role="alert">
+                                    Use the CSV template to add multiple teachers. Required headers: first_name, last_name, email. Optional headers: department, teacher_subjects, is_class_teacher, class_teacher_of, class_teacher_stream.
+                                </div>
+                            </div>
+                        </div>
+                        <div class="d-flex gap-2">
+                            <button type="submit" class="btn btn-primary">Upload and Register Teachers</button>
+                            <a href="{% url 'register_user' %}?role=teacher&mode=individual" class="btn btn-secondary">Switch to Individual Registration</a>
+                        </div>
+                    {% else %}
+                        <div class="alert alert-secondary">Bulk upload is not available for this role.</div>
+                    {% endif %}
+                {% else %}
+                    <div class="row g-3 mb-4 form-section form-section--personal">
+                        <div class="col-12">
+                            <h6 class="mb-2">Personal / Account Selection</h6>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label required">Account Type</label>
+                            {% if selected_role == 'hod' %}
+                                <select name="role" id="roleSelect" class="form-select" required onchange="toggleRoleFields()">
+                                    <option value="hod_academics" {% if selected_role == 'hod_academics' %}selected{% endif %}>HOD - Academics</option>
+                                    <option value="hod_sports" {% if selected_role == 'hod_sports' %}selected{% endif %}>HOD - Sports</option>
+                                    <option value="hod_counselling" {% if selected_role == 'hod_counselling' %}selected{% endif %}>HOD - Counselling</option>
+                                </select>
+                                <div class="form-text">Choose the HOD role to register.</div>
+                            {% elif selected_role %}
+                                <input type="hidden" name="role" value="{{ selected_role }}">
+                                <div class="form-control-plaintext" style="padding: 12px 16px; border: 1px solid #ced4da; border-radius: .375rem; background: #f8f9fa;">
+                                    {% if selected_role == 'student' %}Student{% elif selected_role == 'teacher' %}Teacher{% elif selected_role == 'accounts_clerk' %}Accounts Clerk{% elif selected_role == 'hod_academics' %}HOD - Academics{% elif selected_role == 'hod_sports' %}HOD - Sports{% elif selected_role == 'hod_counselling' %}HOD - Counselling{% else %}{{ selected_role|capfirst }}{% endif %}
+                                </div>
+                                <div class="form-text">This role was selected before opening the registration form.</div>
+                            {% else %}
+                                <select name="role" id="roleSelect" class="form-select" required onchange="toggleRoleFields()">
+                                    <option value="student" {% if selected_role == 'student' %}selected{% endif %}>Student</option>
+                                    <option value="teacher" {% if selected_role == 'teacher' %}selected{% endif %}>Teacher</option>
+                                    <option value="accounts_clerk" {% if selected_role == 'accounts_clerk' %}selected{% endif %}>Accounts Clerk</option>
+                                    <option value="hod_academics" {% if selected_role == 'hod_academics' %}selected{% endif %}>HOD - Academics</option>
+                                    <option value="hod_sports" {% if selected_role == 'hod_sports' %}selected{% endif %}>HOD - Sports</option>
+                                    <option value="hod_counselling" {% if selected_role == 'hod_counselling' %}selected{% endif %}>HOD - Counselling</option>
+                                </select>
+                                <div class="form-text">Choose whether this account is for a student, teacher, or HOD.</div>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <div class="row g-3 mb-4 form-section form-section--personal">
+                        <div class="col-12">
+                            <h6 class="mb-2">Personal Information</h6>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">First Name *</label>
+                            <input type="text" name="first_name" class="form-control" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Last Name *</label>
+                            <input type="text" name="last_name" class="form-control" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Date of Birth</label>
+                            <input type="date" name="date_of_birth" class="form-control">
+                        </div>
+                    </div>
+                    
+                    <div id="staffSection" class="row g-3 mb-4 form-section form-section--teacher" style="display: none;">
+                        <div class="col-12">
+                            <h6 class="mb-2">Department / Office</h6>
+                        </div>
+                        
+                        <div id="departmentField" class="col-md-6">
+                            <label class="form-label">Department</label>
+                            <select name="department" class="form-select">
+                                <option value="">Select department</option>
+                                {% for department in departments %}
+                                    <option value="{{ department }}">{{ department }}</option>
+                                {% endfor %}
+                            </select>
+                            <div class="form-text">Select a registered department for this staff member.</div>
+                        </div>
+                        <div id="accountsClerkDepartmentField" class="col-md-6" style="display: none;">
+                            <label class="form-label">Department</label>
+                            <div class="form-control-plaintext" style="padding: .75rem 1rem; border: 1px solid #ced4da; border-radius: .375rem; background: #f8f9fa;">Accounts Office</div>
+                            <input type="hidden" name="accounts_clerk_department" value="Accounts Office">
+                            <div class="form-text">Accounts clerk users are registered under the Accounts Office.</div>
+                        </div>
+                        <div id="teacherSubjectsWrapper" class="col-md-6">
+                            <label class="form-label">Subjects Taught</label>
+                            <input type="text" name="teacher_subjects" class="form-control" placeholder="E.g., Mathematics, Biology, English">
+                            <div class="form-text">Enter comma-separated subjects this teacher will be allowed to record marks for.</div>
+                        </div>
+                        <div id="teacherClassAssignmentWrapper" class="col-md-12">
+                            <label class="form-label">Class Teacher Assignment</label>
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="isClassTeacher" name="is_class_teacher">
+                                <label class="form-check-label" for="isClassTeacher">Is this teacher a class teacher?</label>
+                            </div>
+                        </div>
+                        <div id="classTeacherFields" style="display: none;" class="col-12">
+                            <div class="row g-3 mt-2">
+                                <div class="col-md-6">
+                                    <label class="form-label required">Class</label>
+                                    <select name="class_teacher_of" id="classTeacherSelect" class="form-select">
+                                        <option value="">Select class</option>
+                                        {% for class_option in classes %}
+                                            <option value="{{ class_option }}">{{ class_option }}</option>
+                                        {% endfor %}
+                                    </select>
+                                    <div class="form-text">Select the class this teacher leads.</div>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">Stream</label>
+                                    <select name="class_teacher_stream" id="classTeacherStreamSelect" class="form-select">
+                                        <option value="">Select stream (optional)</option>
+                                        {% for stream_option in streams %}
+                                            <option value="{{ stream_option }}">{{ stream_option }}</option>
+                                        {% endfor %}
+                                    </select>
+                                    <div class="form-text">Select the stream within the class (if applicable).</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="studentSection" class="row g-3 mb-4 form-section form-section--student" style="display: none;">
+                        <div class="col-12">
+                            <h6 class="mb-2">Student Admission Details</h6>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Birth Certificate Number</label>
+                            <input type="text" name="birth_certificate_number" class="form-control">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Admission Number</label>
+                            <input type="text" name="admission_number" class="form-control">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Class Admitted</label>
+                            <select name="class_name" class="form-select">
+                                <option value="">Select class</option>
+                                {% for class_option in classes %}
+                                    <option value="{{ class_option }}">{{ class_option }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Gender</label>
+                            <select name="gender" class="form-select">
+                                <option value="">Prefer not to say</option>
+                                <option value="Female">Female</option>
+                                <option value="Male">Male</option>
+                                <option value="Other">Other</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Pathway <span class="text-muted">(optional)</span></label>
+                            <select name="pathway" class="form-select">
+                                <option value="">No pathway selected</option>
+                                {% for pathway in pathways %}<option value="{{ pathway.name }}">{{ pathway.name }}</option>{% endfor %}
+                            </select>
+                        </div>
+                    </div>
+
+                    <div id="studentParentSection" class="row g-3 mb-4 form-section form-section--parent" style="display: none;">
+                        <div class="col-12">
+                            <h6 class="mb-2">Parent / Guardian Details</h6>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Parent / Guardian Name</label>
+                            <input type="text" name="parent_name" class="form-control">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Parent / Guardian ID Number</label>
+                            <input type="text" name="parent_id_number" class="form-control">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Parent / Guardian Phone</label>
+                            <input type="text" name="parent_phone" class="form-control">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Parent / Guardian Email</label>
+                            <input type="email" name="parent_email" class="form-control" placeholder="parent@example.com">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Parent / Guardian Address</label>
+                            <textarea name="parent_address" class="form-control" rows="3" placeholder="Street, City, County"></textarea>
+                        </div>
+                    </div>
+                    <div id="studentTransportSection" class="row g-3 mb-4 form-section form-section--transport" style="display: none;">
+                        <div class="col-12">
+                            <h6 class="mb-2">Transport Details</h6>
+                            <p class="form-text">Optional transport information for learners who use school transport.</p>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Transport Mode</label>
+                            <input type="text" name="transport_mode" class="form-control" placeholder="Bus, Van, Walking, etc.">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Route / Vehicle</label>
+                            <input type="text" name="transport_route" class="form-control" placeholder="Route name or vehicle ID">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Pickup / Dropoff Point</label>
+                            <input type="text" name="transport_pickup_point" class="form-control" placeholder="Pickup or dropoff location">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Transport Contact Name</label>
+                            <input type="text" name="transport_contact_name" class="form-control" placeholder="Driver or guardian name">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Transport Contact Phone</label>
+                            <input type="text" name="transport_contact_phone" class="form-control" placeholder="Contact phone number">
+                        </div>
+                    </div>
+                    <!-- Account & Login (placed last for student flow) -->
+                    <div class="row g-3 mb-4 form-section form-section--credentials">
+                        <div class="col-12">
+                            <h6 class="mb-2">Account Credentials</h6>
+                            <p class="form-text">Create login credentials for the user. Username must be unique.</p>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Username *</label>
+                            <input type="text" name="username" class="form-control" required>
+                        </div>
+                        <div id="accountEmailContainer" class="col-md-6">
+                            <label class="form-label">Account Email</label>
+                            <input type="email" name="email" class="form-control">
+                            <div class="form-text">For student accounts, use the Parent / Guardian Email above.</div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Password</label>
+                            <input type="text" name="password" class="form-control">
+                            <div class="form-text">If left blank, a default password will be generated.</div>
+                        </div>
+                    </div>
+
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary">Register User</button>
+                        <a href="{% url 'user_management' %}" class="btn btn-secondary">Cancel</a>
+                    </div>
+                {% endif %}
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    function toggleRoleFields() {
+        let role = null;
+        const roleSelect = document.getElementById('roleSelect');
+        const roleHidden = document.querySelector('input[name="role"][type="hidden"]');
+
+        if (roleSelect) {
+            role = roleSelect.value;
+        } else if (roleHidden) {
+            role = roleHidden.value;
+        }
+
+        const studentSection = document.getElementById('studentSection');
+        const studentParentSection = document.getElementById('studentParentSection');
+        const studentTransportSection = document.getElementById('studentTransportSection');
+        const staffSection = document.getElementById('staffSection');
+        const departmentField = document.getElementById('departmentField');
+        const teacherSubjectsWrapper = document.getElementById('teacherSubjectsWrapper');
+        const teacherClassAssignmentWrapper = document.getElementById('teacherClassAssignmentWrapper');
+        const accountsClerkDepartmentField = document.getElementById('accountsClerkDepartmentField');
+
+        // Reset visibility
+        studentSection.style.display = 'none';
+        studentParentSection.style.display = 'none';
+        studentTransportSection.style.display = 'none';
+        staffSection.style.display = 'none';
+        departmentField.style.display = 'none';
+        teacherSubjectsWrapper.style.display = 'none';
+        teacherClassAssignmentWrapper.style.display = 'none';
+        accountsClerkDepartmentField.style.display = 'none';
+
+        // Reset required flags
+        studentSection.querySelectorAll('input, select, textarea').forEach(el => el.required = false);
+        studentParentSection.querySelectorAll('input, select, textarea').forEach(el => el.required = false);
+        studentTransportSection.querySelectorAll('input, select, textarea').forEach(el => el.required = false);
+        staffSection.querySelectorAll('input, select, textarea').forEach(el => el.required = false);
+
+        if (!role) return;
+
+        if (role === 'student') {
+            studentSection.style.display = 'flex';
+            studentParentSection.style.display = 'flex';
+            studentTransportSection.style.display = 'flex';
+            const accountEmailContainer = document.getElementById('accountEmailContainer');
+            if (accountEmailContainer) accountEmailContainer.style.display = 'none';
+            ['birth_certificate_number', 'admission_number', 'class_name'].forEach(name => {
+                const el = document.querySelector(`[name="${name}"]`);
+                if (el) el.required = true;
+            });
+        } else if (role === 'teacher') {
+            staffSection.style.display = 'flex';
+            departmentField.style.display = 'block';
+            teacherSubjectsWrapper.style.display = 'block';
+            teacherClassAssignmentWrapper.style.display = 'block';
+            const accountEmailContainer = document.getElementById('accountEmailContainer');
+            if (accountEmailContainer) accountEmailContainer.style.display = 'flex';
+            const el = document.querySelector('[name="department"]');
+            if (el) el.required = true;
+        } else if (role === 'accounts_clerk') {
+            staffSection.style.display = 'flex';
+            accountsClerkDepartmentField.style.display = 'block';
+            const accountEmailContainer = document.getElementById('accountEmailContainer');
+            if (accountEmailContainer) accountEmailContainer.style.display = 'flex';
+        } else if (role.startsWith('hod')) {
+            staffSection.style.display = 'none';
+            const accountEmailContainer = document.getElementById('accountEmailContainer');
+            if (accountEmailContainer) accountEmailContainer.style.display = 'flex';
+        }
+    }
+
+    document.addEventListener('DOMContentLoaded', function() {
+        toggleRoleFields();
+        initBulkCsvDropZone();
+        initClassTeacherToggle();
+    });
+
+    function initClassTeacherToggle() {
+        const checkbox = document.getElementById('isClassTeacher');
+        const fieldsDiv = document.getElementById('classTeacherFields');
+        const classSelect = document.getElementById('classTeacherSelect');
+        const streamSelect = document.getElementById('classTeacherStreamSelect');
+
+        if (!checkbox || !fieldsDiv) return;
+
+        const updateClassTeacherFields = () => {
+            if (checkbox.checked) {
+                fieldsDiv.style.display = 'block';
+                classSelect.required = true;
+            } else {
+                fieldsDiv.style.display = 'none';
+                classSelect.required = false;
+                if (classSelect) classSelect.value = '';
+                if (streamSelect) streamSelect.value = '';
+            }
+        };
+
+        checkbox.addEventListener('change', updateClassTeacherFields);
+        updateClassTeacherFields();
+    }
+
+    function initBulkCsvDropZone() {
+        const dropZone = document.getElementById('csvDropZone');
+        const fileInput = document.getElementById('csvFileInput');
+        const dropText = document.getElementById('csvDropText');
+        if (!dropZone || !fileInput || !dropText) return;
+
+        const updateDropText = (file) => {
+            dropText.textContent = file ? `Selected file: ${file.name}` : 'Drag & drop a .csv file here, or click to browse.';
+        };
+
+        dropZone.addEventListener('click', () => fileInput.click());
+        ['dragenter', 'dragover'].forEach(eventName => {
+            dropZone.addEventListener(eventName, (event) => {
+                event.preventDefault();
+                event.stopPropagation();
+                dropZone.classList.add('dragover');
+            });
+        });
+
+        ['dragleave', 'dragend', 'drop'].forEach(eventName => {
+            dropZone.addEventListener(eventName, (event) => {
+                event.preventDefault();
+                event.stopPropagation();
+                dropZone.classList.remove('dragover');
+            });
+        });
+
+        dropZone.addEventListener('drop', (event) => {
+            const files = event.dataTransfer && event.dataTransfer.files;
+            if (!files || !files.length) return;
+            fileInput.files = files;
+            updateDropText(files[0]);
+        });
+
+        fileInput.addEventListener('change', () => {
+            updateDropText(fileInput.files[0]);
+        });
+    }
+
+    // update role-specific title
+    function updateRoleTitle() {
+        const roleSelect = document.getElementById('roleSelect');
+        const roleHidden = document.querySelector('input[name="role"][type="hidden"]');
+        let role = null;
+        if (roleSelect) role = roleSelect.value;
+        else if (roleHidden) role = roleHidden.value;
+        const titleEl = document.getElementById('roleTitle');
+        if (!titleEl) return;
+        if (role === 'student') {
+            titleEl.textContent = 'Student Account Creation';
+        } else if (role === 'teacher') {
+            titleEl.textContent = 'Teacher Account Creation';
+        } else if (role === 'accounts_clerk') {
+            titleEl.textContent = 'Accounts Clerk Account Creation';
+        } else if (role && role.startsWith('hod')) {
+            titleEl.textContent = 'Head of Department Account Creation';
+        } else {
+            titleEl.textContent = '';
+        }
+    }
+    document.addEventListener('DOMContentLoaded', updateRoleTitle);
+    document.addEventListener('change', function(e){ if (e.target && e.target.id === 'roleSelect') { toggleRoleFields(); updateRoleTitle(); } });
+</script>
+{% else %}
+<div class="container">
+    <div class="card" style="background: #fff3cd; border: 1px solid #ffc107; margin-top: 20px;">
+        <div class="card-body" style="padding: 20px; text-align: center;">
+            <i class="fas fa-exclamation-triangle" style="color: #ff6b6b; font-size: 24px; margin-bottom: 10px;"></i>
+            <h5 style="color: #d39e00;">Access Denied</h5>
+            <p style="color: #856404; margin-bottom: 0;">You do not have permission to register new users. Admin privileges are required.</p>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

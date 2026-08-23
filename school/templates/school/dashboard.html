@@ -1,0 +1,116 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="{{ school_primary_color|default:'#244A86' }}">
+    <link rel="manifest" href="{% static 'manifest.webmanifest' %}">
+    <title>{% if is_site_admin %}EduSMART{% else %}{{ branding_name|default:school_name|default:'EduSMART' }}{% endif %}</title>
+    {% if school_favicon_url %}<link rel="icon" href="{{ school_favicon_url }}" type="image/png">{% else %}<link rel="icon" href="{% static 'edusmart-logo.svg' %}" type="image/svg+xml">{% endif %}
+    <style>
+        :root {
+            --school-primary: {{ school_primary_color|default:'#244A86' }};
+            --school-secondary: {{ school_accent_color|default:'#D6A928' }};
+            --school-on-primary: {{ school_on_primary|default:'#FFFFFF' }};
+            --school-soft: color-mix(in srgb, var(--school-primary) 8%, white);
+        }
+        .sidebar { background: linear-gradient(155deg, var(--school-primary), color-mix(in srgb, var(--school-primary) 72%, #101827)) !important; }
+        .btn-primary { background-color: var(--school-primary) !important; border-color: var(--school-primary) !important; color: var(--school-on-primary) !important; }
+    </style>
+    <link rel="stylesheet" href="{% static 'style.css' %}">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        html, body.dashboard-body { height: 100%; overflow: hidden; }
+        .dashboard-wrapper { height: 100vh; overflow: hidden; }
+        .dashboard-wrapper .sidebar { height: 100vh; overflow-y: auto; }
+        .dashboard-wrapper .main-content { height: 100vh; min-height: 0; overflow-y: auto; }
+        .dashboard-wrapper .top-bar { position: sticky; top: 16px; left: auto; right: auto; margin-bottom: 22px; }
+        .dashboard-wrapper #dynamicContent { min-height: calc(100vh - 112px); }
+    </style>
+</head>
+<script>
+if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => navigator.serviceWorker.register('{% static "service-worker.js" %}'));
+}
+</script>
+<script src="{% static 'pwa.js' %}"></script>
+<body class="dashboard-body">
+    <div class="dashboard-wrapper">
+        <!-- Sidebar -->
+        <button id="sidebarToggle" class="sidebar-toggle-btn" type="button" aria-label="Toggle sidebar">
+            <i class="fas fa-bars"></i>
+        </button>
+        <div class="sidebar">
+            <div class="sidebar-header">
+                <div class="sidebar-logo">
+                    {% if school_logo_url %}
+                        <img src="{{ school_logo_url }}" alt="School Logo" style="max-width: 60px; max-height: 60px; border-radius: 8px;">
+                    {% else %}
+                        <i class="fas fa-school"></i>
+                    {% endif %}
+                </div>
+                <h3>{{ branding_name|default:'School Portal' }}</h3>
+                <p>{{ branding_tagline|default:'Dashboard System' }}</p>
+            </div>
+            <div class="sidebar-menu" id="sidebarMenu">
+                <!-- Dynamic menu will load here -->
+            </div>
+        </div>
+        
+        <!-- Main Content -->
+        <div class="main-content">
+            <div class="top-bar">
+                <div class="page-title">
+                    <h2 id="pageTitle">{% block page_title %}Dashboard{% endblock %}</h2>
+                    <p id="pageSubtitle">{% block page_subtitle %}Hi, Welcome back!{% endblock %}</p>
+                </div>
+                <div class="top-actions">
+                    <a href="{% url 'clear_notifications' %}" class="notification-bell" title="Notifications">
+                        <i class="fas fa-bell"></i>
+                        {% if user_notifications %}
+                            <span class="notification-count">{{ user_notifications|length }}</span>
+                        {% endif %}
+                    </a>
+                    <div class="user-menu">
+                        <a href="{% url 'logout' %}" aria-label="Logout"><i class="fas fa-sign-out-alt logout-icon" id="logoutBtn" title="Logout"></i></a>
+                        <div class="user-info">
+                            <div class="user-name" id="userName">{{ user.get_full_name }}</div>
+                            <div class="user-role" id="userRole">{{ user.get_role_display }}</div>
+                        </div>
+                        <div class="user-avatar" id="userAvatar">{{ user.first_name|first }}</div>
+                    </div>
+                </div>
+            </div>
+            
+            <div id="dynamicContent">
+                {% block content %}
+                <!-- Dynamic content loads here -->
+                <div class="card">Loading dashboard...</div>
+                {% endblock %}
+            </div>
+        </div>
+    </div>
+    
+    <!-- Footer removed from this page — footer retained in sidebar only -->
+    
+    <script>
+        // Store user data FIRST
+        window.currentUser = {
+            id: {{ user.id }},
+            username: '{{ user.username }}',
+            fullName: '{{ user.get_full_name }}',
+            role: '{{ user.role }}',
+            firstName: '{{ user.first_name }}'
+        };
+        window.dashboardCounts = {
+            totalUsers: {{ dashboard_counts.total_users|default:0 }},
+            teachers: {{ dashboard_counts.teachers|default:0 }},
+            students: {{ dashboard_counts.students|default:0 }},
+            admins: {{ dashboard_counts.admins|default:0 }}
+        };
+    </script>
+    <script src="{% static 'script.js' %}?v={% now 'YmdHis' %}"></script>
+</body>
+</html>

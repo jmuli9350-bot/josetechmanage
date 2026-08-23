@@ -1,0 +1,33 @@
+{% extends 'site_admin/base_site_admin.html' %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <h2>Register New School</h2>
+    </div>
+    <div class="card-body">
+        <form method="post" novalidate>
+            {% csrf_token %}
+            {% for field in form.visible_fields %}
+                <div class="mb-3">
+                    <label for="id_{{ field.name }}" class="form-label">{{ field.label }}</label>
+                    {{ field }}
+                    {% if field.help_text %}
+                        <small class="form-text text-muted">{{ field.help_text }}</small>
+                    {% endif %}
+                    {% for error in field.errors %}
+                        <div class="text-danger">{{ error }}</div>
+                    {% endfor %}
+                </div>
+            {% endfor %}
+
+            <div class="alert alert-info">
+                An admin account will be created automatically. The admin username is generated from the school name and guaranteed unique.
+            </div>
+
+            <button type="submit" class="btn btn-primary">Register School</button>
+            <a href="{% url 'site_admin:school_list' %}" class="btn btn-secondary ms-2">Back to School List</a>
+        </form>
+    </div>
+</div>
+{% endblock %}

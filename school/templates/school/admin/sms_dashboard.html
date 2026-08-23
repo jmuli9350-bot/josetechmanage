@@ -1,0 +1,352 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}SMS Management{% endblock %}
+
+{% block content %}
+<div class="content">
+    <div class="container-fluid">
+        <!-- Page Header -->
+        <div class="page-header">
+            <div class="row align-items-center">
+                <div class="col-md-6">
+                    <h1 class="page-title">
+                        <i class="fas fa-comment-dots"></i> SMS Management Dashboard
+                    </h1>
+                </div>
+                <div class="col-md-6 text-end">
+                    <a href="{% url 'configure_sms_provider' %}" class="btn btn-primary">
+                        <i class="fas fa-cog"></i> Configure Provider
+                    </a>
+                    <a href="{% url 'manage_sms_rate' %}" class="btn btn-info">
+                        <i class="fas fa-tag"></i> Manage Rates
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Statistics Cards -->
+        <div class="row mb-4">
+            <div class="col-md-6 col-lg-3">
+                <div class="card stat-card">
+                    <div class="card-body">
+                        <div class="stat-icon bg-primary">
+                            <i class="fas fa-paper-plane"></i>
+                        </div>
+                        <div class="stat-info">
+                            <h6 class="stat-label">Total SMS Sent</h6>
+                            <h3 class="stat-value">{{ total_sms_sent|default:"0" }}</h3>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6 col-lg-3">
+                <div class="card stat-card">
+                    <div class="card-body">
+                        <div class="stat-icon bg-danger">
+                            <i class="fas fa-exclamation-circle"></i>
+                        </div>
+                        <div class="stat-info">
+                            <h6 class="stat-label">Failed SMS</h6>
+                            <h3 class="stat-value">{{ total_sms_failed|default:"0" }}</h3>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6 col-lg-3">
+                <div class="card stat-card">
+                    <div class="card-body">
+                        <div class="stat-icon bg-success">
+                            <i class="fas fa-money-bill-wave"></i>
+                        </div>
+                        <div class="stat-info">
+                            <h6 class="stat-label">Total Revenue</h6>
+                            <h3 class="stat-value">KES {{ total_sms_revenue|floatformat:0 }}</h3>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6 col-lg-3">
+                <div class="card stat-card">
+                    <div class="card-body">
+                        <div class="stat-icon bg-warning">
+                            <i class="fas fa-hourglass-half"></i>
+                        </div>
+                        <div class="stat-info">
+                            <h6 class="stat-label">Pending Approvals</h6>
+                            <h3 class="stat-value">{{ pending_recharges|default:"0" }}</h3>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Configuration Cards -->
+        <div class="row mb-4">
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="card-title mb-0">
+                            <i class="fas fa-plug"></i> Active SMS Provider
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        {% if active_provider %}
+                            <p><strong>Provider:</strong> {{ active_provider.get_provider_name_display }}</p>
+                            <p><strong>Sender ID:</strong> {{ active_provider.sender_id }}</p>
+                            <p><strong>Status:</strong> <span class="badge bg-success">Active</span></p>
+                            <a href="{% url 'configure_sms_provider' %}" class="btn btn-sm btn-primary">Edit</a>
+                        {% else %}
+                            <p class="text-muted">No SMS provider configured yet.</p>
+                            <a href="{% url 'configure_sms_provider' %}" class="btn btn-sm btn-primary">Configure Now</a>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="card-title mb-0">
+                            <i class="fas fa-tag"></i> Current SMS Rate
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        {% if current_rate %}
+                            <p><strong>Rate:</strong> KES {{ current_rate.rate_per_sms }} per SMS</p>
+                            <p><strong>Min Recharge:</strong> KES {{ current_rate.minimum_recharge }}</p>
+                            <p><strong>Max Recharge:</strong> KES {{ current_rate.maximum_recharge }}</p>
+                            <p><strong>Status:</strong> <span class="badge bg-success">Active</span></p>
+                            <a href="{% url 'manage_sms_rate' %}" class="btn btn-sm btn-primary">Edit</a>
+                        {% else %}
+                            <p class="text-muted">No SMS rate configured yet.</p>
+                            <a href="{% url 'manage_sms_rate' %}" class="btn btn-sm btn-primary">Set Rate</a>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SMS Usage Trends & Top Schools -->
+        <div class="row mb-4">
+            <div class="col-lg-8">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="card-title mb-0">SMS Sent (Last 30 Days)</h5>
+                    </div>
+                    <div class="card-body">
+                        <canvas id="smsChart" height="80"></canvas>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-4">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="card-title mb-0">Top Schools by Usage</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="list-group">
+                            {% for school in top_schools %}
+                                <a href="#" class="list-group-item list-group-item-action">
+                                    <div class="d-flex w-100 justify-content-between">
+                                        <h6 class="mb-1">{{ school.name }}</h6>
+                                        <span class="badge bg-primary">{{ school.sms_count }}</span>
+                                    </div>
+                                </a>
+                            {% empty %}
+                                <p class="text-muted">No SMS sent yet</p>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Recent Recharge Requests -->
+        <div class="card">
+            <div class="card-header">
+                <div class="row align-items-center">
+                    <div class="col">
+                        <h5 class="card-title mb-0">Recent Recharge Requests</h5>
+                    </div>
+                    <div class="col-auto">
+                        <a href="{% url 'sms_wallet_recharge_requests' %}" class="btn btn-sm btn-outline-primary">
+                            View All
+                        </a>
+                    </div>
+                </div>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>School</th>
+                            <th>Amount</th>
+                            <th>SMS Credits</th>
+                            <th>Method</th>
+                            <th>Status</th>
+                            <th>Date</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for transaction in recent_transactions %}
+                            <tr>
+                                <td>{{ transaction.school.name }}</td>
+                                <td>KES {{ transaction.amount }}</td>
+                                <td>{{ transaction.sms_credits }}</td>
+                                <td>
+                                    <span class="badge bg-info">{{ transaction.get_payment_method_display }}</span>
+                                </td>
+                                <td>
+                                    {% if transaction.status == 'pending' %}
+                                        <span class="badge bg-warning">Pending</span>
+                                    {% elif transaction.status == 'completed' %}
+                                        <span class="badge bg-success">Completed</span>
+                                    {% else %}
+                                        <span class="badge bg-danger">{{ transaction.status }}</span>
+                                    {% endif %}
+                                </td>
+                                <td>{{ transaction.created_at|date:"M d, Y" }}</td>
+                                <td>
+                                    {% if transaction.status == 'pending' %}
+                                        <a href="{% url 'approve_sms_recharge' transaction.id %}" class="btn btn-sm btn-success">
+                                            <i class="fas fa-check"></i>
+                                        </a>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% empty %}
+                            <tr>
+                                <td colspan="7" class="text-center text-muted">No recharge requests yet</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .page-header {
+        margin-bottom: 2rem;
+        padding-bottom: 1.5rem;
+        border-bottom: 1px solid #e5e7eb;
+    }
+
+    .page-title {
+        font-size: 1.875rem;
+        font-weight: 600;
+        color: #1f2937;
+    }
+
+    .stat-card {
+        border: none;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    }
+
+    .stat-card .card-body {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+    }
+
+    .stat-icon {
+        width: 60px;
+        height: 60px;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 24px;
+        color: white;
+    }
+
+    .stat-info h6 {
+        font-size: 0.875rem;
+        color: #6b7280;
+        margin-bottom: 0.25rem;
+    }
+
+    .stat-value {
+        font-size: 1.875rem;
+        font-weight: 700;
+        color: #1f2937;
+    }
+
+    .card {
+        border: none;
+        border-radius: 8px;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        margin-bottom: 1.5rem;
+    }
+
+    .card-header {
+        background: #f9fafb;
+        border-bottom: 1px solid #e5e7eb;
+        padding: 1.25rem;
+    }
+
+    .card-title {
+        font-size: 1rem;
+        font-weight: 600;
+        color: #1f2937;
+    }
+
+    .card-body {
+        padding: 1.25rem;
+    }
+
+    .table th {
+        font-weight: 600;
+        color: #6b7280;
+        font-size: 0.875rem;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+</style>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    // SMS Chart
+    const ctx = document.getElementById('smsChart').getContext('2d');
+    const smsData = {{ sms_daily_data|safe }};
+    
+    const dates = smsData.map(d => new Date(d.date).toLocaleDateString());
+    const counts = smsData.map(d => d.count);
+    
+    new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: dates,
+            datasets: [{
+                label: 'SMS Sent',
+                data: counts,
+                borderColor: '#2563eb',
+                backgroundColor: 'rgba(37, 99, 235, 0.1)',
+                fill: true,
+                tension: 0.4,
+                pointBackgroundColor: '#2563eb',
+                pointRadius: 4,
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: true,
+            plugins: {
+                legend: {
+                    display: false
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: {
+                        stepSize: 1
+                    }
+                }
+            }
+        }
+    });
+</script>
+{% endblock %}

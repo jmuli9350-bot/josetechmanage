@@ -1,0 +1,198 @@
+{% extends 'base.html' %}
+{% block title %}Activate School{% endblock %}
+{% block content %}
+<style>
+    .activation-shell {
+        padding: 36px 16px 80px;
+    }
+
+    .activation-wrapper {
+        max-width: 760px;
+        margin: 0 auto;
+    }
+
+    .activation-card {
+        background: rgba(255,255,255,0.92);
+        border: 1px solid rgba(148, 163, 184, 0.22);
+        border-radius: 26px;
+        box-shadow: 0 28px 60px rgba(15, 23, 42, 0.10);
+        overflow: hidden;
+    }
+
+    .activation-card .card-body {
+        padding: 34px 36px 28px;
+    }
+
+    .activation-title {
+        margin: 0 0 8px;
+        text-align: center;
+        font-size: clamp(2.1rem, 3vw, 3rem);
+        letter-spacing: -0.05em;
+        color: #0f172a;
+        font-weight: 800;
+    }
+
+    .activation-subtitle {
+        margin: 0 0 28px;
+        text-align: center;
+        color: #475569;
+        font-size: 1.05rem;
+        line-height: 1.6;
+    }
+
+    .activation-form {
+        display: grid;
+        gap: 20px;
+    }
+
+    .activation-field {
+        display: grid;
+        gap: 8px;
+    }
+
+    .activation-field label {
+        font-size: 0.92rem;
+        font-weight: 700;
+        color: #1e293b;
+    }
+
+    .activation-field input,
+    .activation-field select {
+        width: 100%;
+        border: 1px solid #dbe2f0;
+        background: #f8fafc;
+        border-radius: 12px;
+        padding: 0.9rem 1rem;
+        font-size: 1rem;
+        color: #0f172a;
+        transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+    }
+
+    .activation-field input:focus,
+    .activation-field select:focus {
+        outline: none;
+        border-color: rgba(99, 102, 241, 0.7);
+        box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.12);
+        background: #fff;
+    }
+
+    .activation-help {
+        color: #64748b;
+        font-size: 0.85rem;
+        margin-top: -2px;
+    }
+
+    .activation-info {
+        margin: 6px 0 0;
+        background: linear-gradient(135deg, rgba(99,102,241,0.08), rgba(168,85,247,0.08));
+        border: 1px solid rgba(99,102,241,0.12);
+        color: #334155;
+        border-radius: 14px;
+        padding: 14px 16px;
+        font-size: 0.96rem;
+        line-height: 1.6;
+    }
+
+    .activation-submit {
+        margin-top: 10px;
+        border: none;
+        border-radius: 14px;
+        background: linear-gradient(135deg, #4f46e5, #7c3aed);
+        color: white;
+        font-weight: 800;
+        font-size: 1.02rem;
+        padding: 0.95rem 1.2rem;
+        box-shadow: 0 12px 24px rgba(79, 70, 229, 0.22);
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .activation-submit:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 16px 28px rgba(79, 70, 229, 0.28);
+    }
+</style>
+
+<div class="activation-shell">
+    <div class="activation-wrapper">
+        <div class="activation-card">
+            <div class="card-body">
+                <h2 class="activation-title">Activate School</h2>
+                <p class="activation-subtitle">Redeem an activation code to activate an existing school or register a new school administrator account.</p>
+
+                <form method="post" class="activation-form">
+                    {% csrf_token %}
+
+                    <div class="activation-field">
+                        <label for="code">Activation Code</label>
+                        <input id="code" name="code" required placeholder="Enter activation code" value="{{ request.POST.code|default:'' }}" />
+                    </div>
+
+                    <div class="activation-field">
+                        <label for="school_select">Existing inactive or expired school</label>
+                        <select id="school_select" name="school_id">
+                            <option value="" data-has-admin="0">-- Select a school to activate --</option>
+                            {% for school in inactive_schools %}
+                                <option value="{{ school.id }}" data-has-admin="{% if school.has_admin %}1{% else %}0{% endif %}" {% if request.POST.school_id == school.id|stringformat:'s' %}selected{% endif %}>{{ school.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="activation-field">
+                        <label for="school_name">School Admin Username</label>
+                        <input id="school_name" name="school_name" placeholder="Enter username to use for login" value="{{ request.POST.school_name|default:'' }}" />
+                        <div class="activation-help">This username will be used together with the password to log in.</div>
+                    </div>
+
+                    <div id="admin_password_row" class="activation-field">
+                        <label for="admin_password_input">School Admin Password</label>
+                        <input id="admin_password_input" name="admin_password" type="password" placeholder="Set a secure password" />
+                        <div id="admin_password_help" class="activation-help">Use this password together with the username above to log in.</div>
+                    </div>
+
+                    <div class="activation-info">
+                        Use one activation code to activate an existing inactive school or register a new school. A code can only be used once.
+                    </div>
+
+                    <button type="submit" class="activation-submit">Activate School</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function(){
+    const schoolSelect = document.getElementById('school_select');
+    const pwdRow = document.getElementById('admin_password_row');
+    const pwdInput = document.getElementById('admin_password_input');
+    const schoolName = document.getElementById('school_name');
+
+    function updatePasswordVisibility(){
+        const selected = schoolSelect && schoolSelect.selectedIndex >= 0 ? schoolSelect.options[schoolSelect.selectedIndex] : null;
+        const hasAdmin = selected ? selected.dataset.hasAdmin === '1' : false;
+
+        if (selected && selected.value && hasAdmin){
+            pwdRow.style.display = 'none';
+            pwdInput.required = false;
+            pwdInput.value = '';
+        } else {
+            pwdRow.style.display = '';
+            pwdInput.required = true;
+        }
+
+        if (schoolName && schoolName.value.trim() !== ''){
+            pwdRow.style.display = '';
+            pwdInput.required = true;
+        }
+    }
+
+    if (schoolSelect){
+        schoolSelect.addEventListener('change', updatePasswordVisibility);
+    }
+    if (schoolName){
+        schoolName.addEventListener('input', updatePasswordVisibility);
+    }
+    updatePasswordVisibility();
+});
+</script>
+{% endblock %}

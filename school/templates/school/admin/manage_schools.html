@@ -1,0 +1,194 @@
+{% extends "base.html" %}
+{% block title %}Manage Schools{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1><i class="fas fa-school"></i> Manage Schools</h1>
+    <p>View and manage all schools registered on the platform.</p>
+</div>
+
+<!-- Filters and Search -->
+<div class="card mb-20" style="margin-bottom: 20px;">
+    <div class="card-body">
+        <form id="schoolFiltersForm" method="get" class="row g-3 align-items-end">
+            <div class="col-md-4">
+                <label class="form-label" style="font-size: 13px; font-weight: 600;">Search</label>
+                <input type="text" name="search" class="form-control" placeholder="Name, email, or address..." value="{{ search_query }}">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label" style="font-size: 13px; font-weight: 600;">Address</label>
+                <input type="text" name="address" class="form-control" placeholder="Filter by address..." value="{{ address_filter }}">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label" style="font-size: 13px; font-weight: 600;">Status</label>
+                <select name="status" class="form-select">
+                    <option value="">All Status</option>
+                    <option value="active" {% if status_filter == 'active' %}selected{% endif %}>Active</option>
+                    <option value="inactive" {% if status_filter == 'inactive' %}selected{% endif %}>Inactive</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <div class="alert alert-secondary mb-0 py-2 text-center" role="alert">
+                    <strong>{{ filtered_school_count }}</strong> schools
+                </div>
+            </div>
+            {% if search_query or address_filter or status_filter %}
+            <div class="col-md-12">
+                <a href="{% url 'admin_manage_schools' %}" class="btn btn-outline-secondary btn-sm"><i class="fas fa-times"></i> Clear Filters</a>
+            </div>
+            {% endif %}
+        </form>
+    </div>
+</div>
+
+<!-- Schools Table -->
+<div class="table-responsive">
+    <table class="table">
+        <thead>
+            <tr>
+                <th>School Name</th>
+                <th>Package</th>
+                <th>Package Expiry</th>
+                <th>Status</th>
+                <th>Users</th>
+                <th>Created</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% if schools %}
+                {% for school in schools %}
+                <tr>
+                    <td>
+                        <strong>{{ school.name }}</strong><br>
+                        <small class="text-muted">{{ school.address|default:"-" }}</small>
+                    </td>
+                    <td>
+                        {% with latest_sub=school.subscriptions.all|first %}
+                            {% if latest_sub %}
+                                <span class="badge bg-primary">{{ latest_sub.package.name }}</span>
+                            {% else %}
+                                <span class="badge bg-secondary">No Package</span>
+                            {% endif %}
+                        {% endwith %}
+                    </td>
+                    <td>
+                        {% with latest_sub=school.subscriptions.all|first %}
+                            {% if latest_sub %}
+                                {% if latest_sub.is_expired %}
+                                    <span style="color: red; font-weight: bold;">EXPIRED</span><br>
+                                    <small class="text-muted">{{ latest_sub.end_date|date:"M d, Y" }}</small>
+                                {% else %}
+                                    {{ latest_sub.end_date|date:"M d, Y" }}<br>
+                                    <small class="text-muted">{{ latest_sub.end_date|timeuntil }} remaining</small>
+                                {% endif %}
+                            {% else %}
+                                <span class="text-muted">-</span>
+                            {% endif %}
+                        {% endwith %}
+                    </td>
+                    <td>
+                        {% if school.is_active %}
+                            <span class="badge bg-success">Active</span>
+                        {% else %}
+                            <span class="badge bg-danger">Inactive</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <span class="badge bg-info">{{ school.users.count }} users</span>
+                    </td>
+                    <td>{{ school.created_at|date:"M d, Y" }}</td>
+                    <td>
+                        <a href="#" class="btn btn-sm btn-outline-primary" title="View details" onclick="return false;">
+                            <i class="fas fa-eye"></i>
+                        </a>
+                        <a href="#" class="btn btn-sm btn-outline-warning" title="Edit" onclick="return false;">
+                            <i class="fas fa-edit"></i>
+                        </a>
+                    </td>
+                </tr>
+                {% endfor %}
+            {% else %}
+                <tr>
+                    <td colspan="7" class="text-center py-4">
+                        <i class="fas fa-inbox" style="font-size: 40px; color: #ccc; margin-bottom: 10px;"></i><br>
+                        No schools found.
+                    </td>
+                </tr>
+            {% endif %}
+        </tbody>
+    </table>
+</div>
+
+<!-- Pagination (if needed) -->
+{% if is_paginated %}
+<nav aria-label="Page navigation" class="mt-4">
+    <ul class="pagination justify-content-center">
+        {% if page_obj.has_previous %}
+            <li class="page-item">
+                <a class="page-link" href="?page=1">First</a>
+            </li>
+            <li class="page-item">
+                <a class="page-link" href="?page={{ page_obj.previous_page_number }}">Previous</a>
+            </li>
+        {% endif %}
+
+        {% for num in page_obj.paginator.page_range %}
+            {% if page_obj.number == num %}
+                <li class="page-item active">
+                    <span class="page-link">{{ num }}</span>
+                </li>
+            {% else %}
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ num }}">{{ num }}</a>
+                </li>
+            {% endif %}
+        {% endfor %}
+
+        {% if page_obj.has_next %}
+            <li class="page-item">
+                <a class="page-link" href="?page={{ page_obj.next_page_number }}">Next</a>
+            </li>
+            <li class="page-item">
+                <a class="page-link" href="?page={{ page_obj.paginator.num_pages }}">Last</a>
+            </li>
+        {% endif %}
+    </ul>
+</nav>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Auto-filtering for manage schools
+document.addEventListener('DOMContentLoaded', function() {
+    const filterForm = document.getElementById('schoolFiltersForm');
+    if (filterForm) {
+        const filterInputs = filterForm.querySelectorAll('input, select');
+        
+        filterInputs.forEach(function(input) {
+            input.addEventListener('change', function() {
+                // Add delay for text inputs
+                if (input.type === 'text') {
+                    clearTimeout(input.filterTimeout);
+                    input.filterTimeout = setTimeout(function() {
+                        filterForm.submit();
+                    }, 500);
+                } else {
+                    filterForm.submit();
+                }
+            });
+            
+            if (input.type === 'text') {
+                input.addEventListener('input', function() {
+                    clearTimeout(input.filterTimeout);
+                    input.filterTimeout = setTimeout(function() {
+                        filterForm.submit();
+                    }, 500);
+                });
+            }
+        });
+    }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,464 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}SMS Management Hub{% endblock %}
+
+{% block extra_css %}
+<style>
+    .content {
+        padding: 24px;
+    }
+
+    .sms-header-stats {
+        margin-top: 18px;
+    }
+
+    .sms-header-stat {
+        background: rgba(255, 255, 255, 0.94);
+        border: 1px solid #e5e7eb;
+        border-left-width: 4px;
+        border-radius: 6px;
+        padding: 12px 14px;
+        min-height: 76px;
+    }
+
+    .sms-header-stat .stat-value {
+        color: #1f2937;
+        font-size: 1.1rem;
+        font-weight: 700;
+        line-height: 1.25;
+    }
+</style>
+{% endblock %}
+
+<!-- Send SMS Modal -->
+<div class="modal fade" id="sendSmsModal" tabindex="-1" aria-labelledby="sendSmsModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="sendSmsModalLabel">Compose SMS - Quick Presets</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p class="small text-muted">Choose the message type and audience. After selecting a preset you will be taken to the SMS composer with the preset already applied.</p>
+
+                <div class="list-group mb-3" id="smsPresetList">
+                    <label class="list-group-item">
+                        <input class="form-check-input me-1" type="radio" name="sms_preset" value="results">
+                        Results to students/parents
+                    </label>
+                    <label class="list-group-item">
+                        <input class="form-check-input me-1" type="radio" name="sms_preset" value="fee_reminder">
+                        Fee reminder to students/parents
+                    </label>
+                    <label class="list-group-item">
+                        <input class="form-check-input me-1" type="radio" name="sms_preset" value="attendance">
+                        Attendance update to students/parents
+                    </label>
+                    <label class="list-group-item">
+                        <input class="form-check-input me-1" type="radio" name="sms_preset" value="meeting">
+                        Meeting notice to teachers/parents/students/other
+                    </label>
+                    <label class="list-group-item">
+                        <input class="form-check-input me-1" type="radio" name="sms_preset" value="other">
+                        Custom / Other
+                    </label>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Audience</label>
+                    <select class="form-select" id="presetRecipients">
+                        <option value="students">Students</option>
+                        <option value="parents">Parents</option>
+                        <option value="teachers">Teachers</option>
+                        <option value="both">Students and parents</option>
+                        <option value="other">Other / custom audience</option>
+                    </select>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" id="sendPresetBtn" class="btn btn-primary" style="display:none;">Proceed to Send</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+        const sendBtn = document.getElementById('openSendModal');
+        const sendModalEl = document.getElementById('sendSmsModal');
+        const sendPresetBtn = document.getElementById('sendPresetBtn');
+        if (sendBtn && sendModalEl && sendPresetBtn) {
+                const bsModal = new bootstrap.Modal(sendModalEl);
+                sendBtn.addEventListener('click', () => bsModal.show());
+
+                const updatePresetButtonState = () => {
+                        const selectedPreset = document.querySelector('input[name="sms_preset"]:checked');
+                        sendPresetBtn.style.display = selectedPreset ? 'inline-block' : 'none';
+                };
+
+                document.querySelectorAll('input[name="sms_preset"]').forEach((radio) => {
+                        radio.addEventListener('change', updatePresetButtonState);
+                });
+
+                updatePresetButtonState();
+
+                sendPresetBtn.addEventListener('click', () => {
+                        const preset = document.querySelector('input[name="sms_preset"]:checked')?.value;
+                        const audience = document.getElementById('presetRecipients').value;
+                        if (!preset) return;
+
+                        if (preset === 'results') {
+                                window.location.href = '{% url "admin_send_results" %}';
+                                return;
+                        }
+
+                        if (preset === 'fee_reminder') {
+                                window.location.href = '{% url "admin_send_fee_reminder" %}?preset=fee_reminder';
+                                return;
+                        }
+
+                        if (preset === 'attendance') {
+                                window.location.href = '{% url "admin_send_attendance" %}?preset=attendance';
+                                return;
+                        }
+
+                        const params = new URLSearchParams();
+                        params.set('preset', preset);
+                        params.set('audience', audience);
+                        window.location.href = '{% url "send_sms" %}?' + params.toString();
+                });
+        }
+});
+</script>
+
+{% block content %}
+<div class="content">
+    <div class="container-fluid">
+        <!-- Page Header -->
+        <div class="page-header">
+            <div class="row align-items-center">
+                <div class="col-md-8">
+                    <h1 class="page-title">
+                        <i class="fas fa-sms"></i> SMS Management Hub
+                    </h1>
+                    <p class="text-muted">Centralized SMS management for all schools</p>
+                </div>
+                <div class="col-md-4 text-end">
+                    <a href="{% url 'configure_sms_provider' %}" class="btn btn-primary me-2">
+                        <i class="fas fa-cog"></i> Provider Config
+                    </a>
+                    <a href="{% url 'manage_sms_rate' %}" class="btn btn-info">
+                        <i class="fas fa-tag"></i> SMS Rates
+                    </a>
+                </div>
+            </div>
+            <div class="row g-2 sms-header-stats">
+                <div class="col-6 col-xl-3">
+                    <div class="sms-header-stat border-success">
+                        <div class="text-muted small text-uppercase">Site Admin Balance</div>
+                        <div class="stat-value">KES {{ active_provider.balance_amount|default:'0.00' }}</div>
+                        <small class="text-muted"><i class="fas fa-wallet text-success"></i> Provider wallet</small>
+                    </div>
+                </div>
+                <div class="col-6 col-xl-3">
+                    <div class="sms-header-stat border-primary">
+                        <div class="text-muted small text-uppercase">SMS Balance</div>
+                        <div class="stat-value">{{ active_provider.sms_balance|default:0 }}</div>
+                        <small class="text-muted"><i class="fas fa-sms text-primary"></i> Available credits</small>
+                    </div>
+                </div>
+                <div class="col-6 col-xl-3">
+                    <div class="sms-header-stat border-info">
+                        <div class="text-muted small text-uppercase">SMS Sent</div>
+                        <div class="stat-value">{{ total_sms_sent|default:0 }}</div>
+                        <small class="text-muted"><i class="fas fa-paper-plane text-info"></i> Delivered messages</small>
+                    </div>
+                </div>
+                <div class="col-6 col-xl-3">
+                    <div class="sms-header-stat border-warning">
+                        <div class="text-muted small text-uppercase">Current Rate</div>
+                        <div class="stat-value">KES {{ current_rate.rate_per_sms|default:'0.00' }}</div>
+                        <small class="text-muted"><i class="fas fa-tag text-warning"></i> Cost per SMS</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Transaction overview removed per request -->
+
+        <!-- Configuration Info -->
+        {% if active_provider %}
+        <div class="row mb-4">
+            <div class="col-md-12">
+                <div class="card border-left-info">
+                    <div class="card-header">
+                        <h5 class="card-title mb-0">
+                            <i class="fas fa-plug"></i> Active SMS Provider
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <p><strong>Provider:</strong> {{ active_provider.get_provider_name_display }}</p>
+                                <p><strong>Sender ID:</strong> {{ active_provider.sender_id }}</p>
+                            </div>
+                            <div class="col-md-6 text-end">
+                                <a href="{% url 'configure_sms_provider' %}" class="btn btn-sm btn-primary">
+                                    <i class="fas fa-edit"></i> Edit
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Quick Actions -->
+        <div class="row mb-4">
+            <div class="col-md-12">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="card-title mb-0">Quick Actions</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-6 col-lg-3">
+                                <a href="{% url 'superadmin_sms_self_recharge' %}" class="btn btn-outline-success btn-sm w-100 mb-2">
+                                    <i class="fas fa-wallet"></i> Top Up My Wallet
+                                </a>
+                            </div>
+                            <div class="col-md-6 col-lg-3">
+                                <a href="{% url 'superadmin_sms_school_recharge' %}" class="btn btn-outline-success btn-sm w-100 mb-2">
+                                    <i class="fas fa-wallet"></i> Top Up School Wallet
+                                </a>
+                            </div>
+                            <div class="col-md-6 col-lg-3">
+                                <a href="{% url 'sms_wallet_recharge_requests' %}" class="btn btn-outline-primary btn-sm w-100 mb-2">
+                                    <i class="fas fa-money-bill-wave"></i> Recharge Requests
+                                </a>
+                            </div>
+                            <div class="col-md-6 col-lg-3">
+                                <a href="{% url 'sms_usage_reports' %}" class="btn btn-outline-info btn-sm w-100 mb-2">
+                                    <i class="fas fa-chart-line"></i> Usage Reports
+                                </a>
+                            </div>
+                            <div class="col-md-6 col-lg-3">
+                                <a href="{% url 'configure_sms_provider' %}" class="btn btn-outline-secondary btn-sm w-100 mb-2">
+                                    <i class="fas fa-cog"></i> Provider Config
+                                </a>
+                            </div>
+                            <div class="col-md-6 col-lg-3">
+                                <button id="openSendModal" class="btn btn-success w-100 btn-sm mb-2">
+                                    <i class="fas fa-paper-plane"></i> Send SMS
+                                </button>
+                            </div>
+                            <div class="col-md-6 col-lg-3">
+                                <a href="{% url 'manage_sms_rate' %}" class="btn btn-outline-secondary btn-sm w-100 mb-2">
+                                    <i class="fas fa-tag"></i> Manage Rates
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Top Schools by SMS Usage -->
+        {% if top_schools %}
+        <div class="row mb-4">
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="card-title mb-0">
+                            <i class="fas fa-trophy"></i> Top Schools by SMS Usage
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <ul class="list-group list-group-flush">
+                            {% for school in top_schools %}
+                            <li class="list-group-item d-flex justify-content-between align-items-center">
+                                <div>
+                                    <h6 class="mb-0">{{ school.name }}</h6>
+                                    <small class="text-muted">{{ school.email }}</small>
+                                </div>
+                                <span class="badge badge-primary badge-pill">{{ school.sms_count }}</span>
+                            </li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Recent Transactions -->
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="card-title mb-0">
+                            <i class="fas fa-history"></i> Recent Transactions
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <ul class="list-group list-group-flush">
+                            {% for transaction in recent_transactions %}
+                            <li class="list-group-item d-flex justify-content-between align-items-center">
+                                <div>
+                                    <h6 class="mb-0">{{ transaction.school.name }}</h6>
+                                    <small class="text-muted">
+                                        KES {{ transaction.amount }} • {{ transaction.get_status_display }}
+                                    </small>
+                                </div>
+                                <span class="badge badge-{% if transaction.status == 'completed' %}success{% elif transaction.status == 'pending' %}warning{% else %}danger{% endif %}">
+                                    {{ transaction.get_status_display }}
+                                </span>
+                            </li>
+                            {% empty %}
+                            <li class="list-group-item text-muted">No recent transactions</li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Recent Messages -->
+        {% if recent_messages %}
+        <div class="row mb-4">
+            <div class="col-md-12">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="card-title mb-0">
+                            <i class="fas fa-comment"></i> Recent SMS Messages
+                        </h5>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>School</th>
+                                    <th>Recipient</th>
+                                    <th>Message</th>
+                                    <th>Status</th>
+                                    <th>Date</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for message in recent_messages %}
+                                <tr>
+                                    <td>
+                                        <strong>{{ message.school.name }}</strong>
+                                    </td>
+                                    <td>
+                                        <small>{{ message.recipient_phone }}</small>
+                                    </td>
+                                    <td>
+                                        <small>{{ message.message_text|truncatewords:8 }}</small>
+                                    </td>
+                                    <td>
+                                        <span class="badge badge-{% if message.status == 'delivered' %}success{% elif message.status == 'sent' %}info{% elif message.status == 'failed' %}danger{% else %}warning{% endif %}">
+                                            {{ message.get_status_display }}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <small class="text-muted">{{ message.created_at|date:"M d, H:i" }}</small>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+    </div>
+</div>
+
+<style>
+.stat-card {
+    border-radius: 8px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    transition: all 0.3s ease;
+}
+
+.stat-card:hover {
+    box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+    transform: translateY(-2px);
+}
+
+.stat-icon {
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-size: 24px;
+}
+
+.stat-label {
+    font-size: 12px;
+    color: #6c757d;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 5px;
+}
+
+.stat-value {
+    font-size: 28px;
+    font-weight: bold;
+    color: #333;
+}
+
+.border-left-primary { border-left: 4px solid #007bff !important; }
+.border-left-success { border-left: 4px solid #28a745 !important; }
+.border-left-warning { border-left: 4px solid #ffc107 !important; }
+.border-left-danger { border-left: 4px solid #dc3545 !important; }
+.border-left-info { border-left: 4px solid #17a2b8 !important; }
+
+.page-header {
+    padding: 20px 0;
+    margin-bottom: 30px;
+    border-bottom: 1px solid #dee2e6;
+}
+
+.page-title {
+    color: #333;
+    font-size: 28px;
+    font-weight: 600;
+    margin-bottom: 5px;
+}
+
+.card-header {
+    background-color: #f8f9fa;
+    border-bottom: 1px solid #dee2e6;
+    padding: 15px 20px;
+}
+
+.card-title {
+    font-size: 16px;
+    font-weight: 600;
+    color: #333;
+}
+
+.badge-pill {
+    padding: 6px 12px;
+    font-size: 12px;
+}
+
+.list-group-flush .list-group-item {
+    border-left: none;
+    border-right: none;
+    padding: 12px 0;
+}
+
+.list-group-flush .list-group-item:last-child {
+    border-bottom: none;
+}
+</style>
+{% endblock %}

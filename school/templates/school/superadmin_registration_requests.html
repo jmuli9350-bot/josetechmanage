@@ -1,0 +1,79 @@
+{% extends 'base.html' %}
+
+{% block title %}Registration Requests{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>School Registration Requests</h1>
+    <p class="subtitle">Review applicants who reached the payment confirmation step and issue their activation code.</p>
+</div>
+
+<div class="card p-3 mb-4">
+    <strong>{{ pending_count }}</strong> request{{ pending_count|pluralize }} waiting for an activation code.
+</div>
+
+<div class="table-responsive">
+    <table class="table table-hover align-middle">
+        <thead>
+            <tr>
+                <th>School</th>
+                <th>Applicant</th>
+                <th>Contact</th>
+                <th>Package</th>
+                <th>Submitted</th>
+                <th>Status</th>
+                <th>Action</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for registration in registration_requests %}
+            <tr>
+                <td>
+                    <strong>{{ registration.school_name }}</strong><br>
+                    <small class="text-muted">{{ registration.school_location }}</small>
+                </td>
+                <td>
+                    {{ registration.admin_full_name }}<br>
+                    <small class="text-muted">Username: {{ registration.username }}</small>
+                </td>
+                <td>
+                    {{ registration.admin_email }}<br>
+                    <small class="text-muted">{{ registration.admin_phone }}</small>
+                </td>
+                <td>{{ registration.package.name }}</td>
+                <td>{{ registration.created_at|date:'M d, Y H:i' }}</td>
+                <td>
+                    {% if registration.status == 'pending' %}
+                        {% if registration.activation_code and not registration.activation_code.used %}
+                            <span class="badge bg-info">Code issued</span>
+                        {% else %}
+                            <span class="badge bg-warning text-dark">Awaiting code</span>
+                        {% endif %}
+                    {% else %}
+                        <span class="badge bg-success">{{ registration.get_status_display }}</span>
+                    {% endif %}
+                </td>
+                <td>
+                    {% if registration.status == 'pending' %}
+                        {% if registration.activation_code and not registration.activation_code.used %}
+                            <code>{{ registration.activation_code.code }}</code>
+                        {% else %}
+                            <form method="post" action="{% url 'issue_registration_code' registration.id %}">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-sm btn-primary">Issue code</button>
+                            </form>
+                        {% endif %}
+                    {% elif registration.activation_code %}
+                        <code>{{ registration.activation_code.code }}</code>
+                    {% else %}
+                        <span class="text-muted">Completed</span>
+                    {% endif %}
+                </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="7" class="text-center py-4">No registration requests yet.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

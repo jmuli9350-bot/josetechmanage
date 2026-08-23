@@ -1,0 +1,51 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Registration Requirements{% endblock %}
+{% block page_title %}Registration Requirements{% endblock %}
+{% block page_subtitle %}Download the correct registration forms and bulk upload templates for each account type.{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="card">
+        <div class="card-header">
+            <h3>Requirements</h3>
+            <p class="form-text">Use these printable forms and CSV templates to capture all required fields before registering accounts.</p>
+        </div>
+        <div class="card-body">
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <div class="permission-card" style="padding:20px;">
+                        <h4>Student Registration</h4>
+                        <p style="margin:0 0 16px; color:#5f6f8a;">Printable student intake form and bulk upload template for student records. Use registered class names when uploading; matching is case-insensitive.</p>
+                        <a class="btn btn-primary" href="{% static 'forms/student_registration_form.html' %}" download>Download Printable Form</a>
+                        <a class="btn btn-outline-secondary" href="{% static 'forms/student_upload_template.csv' %}" download style="margin-left:10px;">Download CSV Template</a>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="permission-card" style="padding:20px;">
+                        <h4>Teacher Registration</h4>
+                        <p style="margin:0 0 16px; color:#5f6f8a;">Printable teacher profile form and bulk CSV template for teacher accounts. Use registered department names and class names when uploading; matching is case-insensitive.</p>
+                        <a class="btn btn-primary" href="{% static 'forms/teacher_registration_form.html' %}" download>Download Printable Form</a>
+                        <a class="btn btn-outline-secondary" href="{% static 'forms/teacher_upload_template.csv' %}" download style="margin-left:10px;">Download CSV Template</a>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="permission-card" style="padding:20px;">
+                        <h4>Accounts Clerk Registration</h4>
+                        <p style="margin:0 0 16px; color:#5f6f8a;">Printable form for accounts clerk onboarding and access requirements.</p>
+                        <a class="btn btn-primary" href="{% static 'forms/accounts_clerk_form.html' %}" download>Download Printable Form</a>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="permission-card" style="padding:20px;">
+                        <h4>HOD Registration</h4>
+                        <p style="margin:0 0 16px; color:#5f6f8a;">Printable HOD intake form for academics, sports, or counselling roles.</p>
+                        <a class="btn btn-primary" href="{% static 'forms/hod_registration_form.html' %}" download>Download Printable Form</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

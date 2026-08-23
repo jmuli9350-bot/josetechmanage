@@ -1,0 +1,8 @@
+{% extends 'base.html' %}
+{% block page_title %}My Assignments{% endblock %}
+{% block page_subtitle %}Work shared with you by your teachers{% endblock %}
+{% block content %}
+<div class="card shadow-sm border-0"><div class="card-body"><div class="d-flex justify-content-between align-items-center"><div><h5 class="mb-1">Recent work</h5><p class="text-muted mb-0">Assignments remain available until their deadline.</p></div><a href="{% url 'student_dashboard' %}" class="btn btn-outline-secondary btn-sm">Dashboard</a></div>
+<div class="row g-3 mt-2">{% for assignment in assignments %}<div class="col-md-6"><div class="border rounded p-3 h-100"><h6>{{ assignment.title }}</h6><p class="small text-muted mb-2">From {{ assignment.teacher.get_full_name }} | Due {{ assignment.expires_at|date:"M d, Y H:i" }}</p><p>{{ assignment.instructions|default:'No additional instructions.' }}</p><a href="{% url 'student_open_assignment' assignment.id %}" class="btn btn-primary btn-sm">Preview and print</a></div></div>{% empty %}<div class="col-12 text-muted py-4">No active assignments right now.</div>{% endfor %}</div>
+</div></div>
+{% endblock %}

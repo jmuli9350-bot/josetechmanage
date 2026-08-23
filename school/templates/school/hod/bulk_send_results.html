@@ -1,0 +1,290 @@
+{% extends 'base.html' %}
+{% block sidebar %}{% endblock %}
+{% block title %}Bulk Send Results - HOD Academics{% endblock %}
+{% block extra_css %}
+<style>
+    .bulk-header {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border-radius: 12px;
+        padding: 24px;
+        margin-bottom: 24px;
+    }
+    .bulk-header h3 {
+        color: white;
+        margin-bottom: 8px;
+    }
+    .assessment-card {
+        background: white;
+        border-radius: 12px;
+        padding: 20px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+        border: 1px solid #e5e7eb;
+        transition: all 0.3s ease;
+        cursor: pointer;
+    }
+    .assessment-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 16px rgba(0,0,0,0.12);
+    }
+    .assessment-card.selected {
+        border: 2px solid #667eea;
+        background: #f8fafc;
+    }
+    .assessment-card input[type="checkbox"] {
+        width: 20px;
+        height: 20px;
+        cursor: pointer;
+    }
+    .stat-badge {
+        padding: 6px 12px;
+        border-radius: 20px;
+        font-weight: 600;
+        font-size: 13px;
+    }
+    .btn-bulk {
+        padding: 12px 24px;
+        border-radius: 8px;
+        font-weight: 600;
+        font-size: 16px;
+        transition: all 0.3s ease;
+    }
+    .btn-bulk:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 16px rgba(0,0,0,0.15);
+    }
+    .select-all-container {
+        background: white;
+        border-radius: 12px;
+        padding: 20px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+        border: 1px solid #e5e7eb;
+        margin-bottom: 24px;
+    }
+</style>
+{% endblock %}
+{% block content %}
+<div class="bulk-header">
+    <div class="d-flex justify-content-between align-items-start flex-wrap gap-3">
+        <div>
+            <h3><i class="fas fa-paper-plane me-2"></i>Bulk Send Results</h3>
+            <p class="mb-0">Select multiple assessments and send results to students in one operation</p>
+        </div>
+        <a href="{% url 'hod_careers' %}" class="btn btn-light text-primary fw-semibold">
+            <i class="fas fa-arrow-left me-2"></i>Back to Dashboard
+        </a>
+    </div>
+</div>
+
+<!-- Simple Filters -->
+<div class="card mb-4">
+    <div class="card-header bg-white border-0 py-3">
+        <h5 class="mb-0"><i class="fas fa-filter me-2"></i>Filter Assessments</h5>
+    </div>
+    <div class="card-body">
+        <div class="row g-3">
+            <div class="col-md-3">
+                <label class="form-label fw-semibold">Subject</label>
+                <select id="filterSubject" class="form-select" onchange="autoFilterAssessments()">
+                    <option value="">All Subjects</option>
+                    {% for subject in subjects %}
+                        <option value="{{ subject.id }}">{{ subject.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label fw-semibold">Class</label>
+                <select id="filterClass" class="form-select" onchange="autoFilterAssessments()">
+                    <option value="">All Classes</option>
+                    {% for class_name in student_classes %}
+                        <option value="{{ class_name }}">{{ class_name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label fw-semibold">Assessment Type</label>
+                <select id="filterAssessmentType" class="form-select" onchange="autoFilterAssessments()">
+                    <option value="">All Types</option>
+                    <option value="exam">Exam</option>
+                    <option value="test">Test</option>
+                    <option value="assignment">Assignment</option>
+                    <option value="quiz">Quiz</option>
+                    <option value="project">Project</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label fw-semibold">Teacher</label>
+                <select id="filterTeacher" class="form-select" onchange="autoFilterAssessments()">
+                    <option value="">All Teachers</option>
+                    {% for teacher in teachers %}
+                        <option value="{{ teacher.id }}">{{ teacher.get_full_name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+        </div>
+        <div class="mt-3 pt-3 border-top">
+            <span class="text-muted">Showing <strong id="filteredCount">{{ submitted_assessments|length }}</strong> assessments</span>
+        </div>
+    </div>
+</div>
+
+<!-- Select All / Statistics -->
+<div class="select-all-container">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+        <div class="d-flex align-items-center gap-3">
+            <input type="checkbox" id="selectAll" class="form-check-input" style="width: 20px; height: 20px;" onchange="toggleAll()">
+            <label for="selectAll" class="fw-semibold mb-0">Select All Assessments</label>
+        </div>
+        <div class="d-flex gap-3">
+            <div class="text-center">
+                <div class="stat-badge bg-primary text-white" id="totalCount">{{ submitted_assessments|length }}</div>
+                <small class="text-muted d-block">Total</small>
+            </div>
+            <div class="text-center">
+                <div class="stat-badge bg-success text-white" id="selectedCount">0</div>
+                <small class="text-muted d-block">Selected</small>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Assessments Grid -->
+<form method="POST" id="bulkForm">
+    {% csrf_token %}
+    <div class="row g-4 mb-4" id="assessmentsGrid">
+        {% for assessment in submitted_assessments %}
+        <div class="col-md-6 col-lg-4 assessment-item" 
+             data-subject-id="{{ assessment.subject.id }}" 
+             data-class="{{ assessment.class_name|lower }}" 
+             data-assessment-type="{{ assessment.assessment_type|lower }}" 
+             data-teacher-id="{{ assessment.teacher.id }}">
+            <div class="assessment-card" onclick="toggleCard(this, {{ assessment.id }})">
+                <div class="d-flex justify-content-between align-items-start mb-3">
+                    <input type="checkbox" name="assessment_ids" value="{{ assessment.id }}" class="form-check-input" onchange="updateCount()">
+                    <span class="stat-badge bg-success text-white">Submitted</span>
+                </div>
+                <h5 class="fw-bold mb-2">{{ assessment.subject.name }}</h5>
+                <p class="text-muted mb-2">{{ assessment.class_name }}</p>
+                <div class="d-flex justify-content-between align-items-center">
+                    <span class="badge bg-light text-dark">{{ assessment.assessment_type }}</span>
+                    <small class="text-muted">{{ assessment.submitted_at|date:"M d, Y" }}</small>
+                </div>
+                <div class="mt-3 pt-3 border-top">
+                    <small class="text-muted">
+                        <i class="fas fa-user-tie me-1"></i>{{ assessment.teacher.get_full_name }}
+                    </small>
+                </div>
+            </div>
+        </div>
+        {% empty %}
+        <div class="col-12">
+            <div class="text-center py-5">
+                <i class="fas fa-inbox fa-3x text-muted mb-3"></i>
+                <p class="text-muted">No pending assessments to send.</p>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- Action Buttons -->
+    {% if submitted_assessments %}
+    <div class="d-flex gap-3 justify-content-center">
+        <button type="submit" class="btn btn-success btn-bulk" onclick="return confirm('Are you sure you want to send the selected assessment results to students? This action cannot be undone.');">
+            <i class="fas fa-paper-plane me-2"></i>Send Selected Results
+        </button>
+        <a href="{% url 'hod_careers' %}" class="btn btn-outline-secondary btn-bulk">
+            <i class="fas fa-times me-2"></i>Cancel
+        </a>
+    </div>
+    {% endif %}
+</form>
+
+<script>
+function autoFilterAssessments() {
+    const subjectId = document.getElementById('filterSubject').value;
+    const classFilter = document.getElementById('filterClass').value.toLowerCase();
+    const assessmentType = document.getElementById('filterAssessmentType').value.toLowerCase();
+    const teacherId = document.getElementById('filterTeacher').value;
+
+    const assessmentItems = document.querySelectorAll('.assessment-item');
+    let visibleCount = 0;
+
+    assessmentItems.forEach(item => {
+        const itemSubjectId = item.dataset.subjectId;
+        const itemClass = item.dataset.class;
+        const itemAssessmentType = item.dataset.assessmentType;
+        const itemTeacherId = item.dataset.teacherId;
+
+        let matches = true;
+
+        if (subjectId && itemSubjectId !== subjectId) matches = false;
+        if (classFilter && !itemClass.includes(classFilter)) matches = false;
+        if (assessmentType && !itemAssessmentType.includes(assessmentType)) matches = false;
+        if (teacherId && itemTeacherId !== teacherId) matches = false;
+
+        if (matches) {
+            item.style.display = '';
+            visibleCount++;
+        } else {
+            item.style.display = 'none';
+        }
+    });
+
+    document.getElementById('filteredCount').textContent = visibleCount;
+}
+
+function toggleCard(card, assessmentId) {
+    const checkbox = card.querySelector('input[type="checkbox"]');
+    if (event.target !== checkbox) {
+        checkbox.checked = !checkbox.checked;
+        updateCount();
+    }
+    if (checkbox.checked) {
+        card.classList.add('selected');
+    } else {
+        card.classList.remove('selected');
+    }
+}
+
+function toggleAll() {
+    const selectAll = document.getElementById('selectAll');
+    const checkboxes = document.querySelectorAll('input[name="assessment_ids"]');
+    const cards = document.querySelectorAll('.assessment-card');
+    
+    checkboxes.forEach((checkbox, index) => {
+        checkbox.checked = selectAll.checked;
+        if (selectAll.checked) {
+            cards[index].classList.add('selected');
+        } else {
+            cards[index].classList.remove('selected');
+        }
+    });
+    updateCount();
+}
+
+function updateCount() {
+    const checkboxes = document.querySelectorAll('input[name="assessment_ids"]:checked');
+    const selectedCount = document.getElementById('selectedCount');
+    selectedCount.textContent = checkboxes.length;
+    
+    // Update card styles
+    const allCheckboxes = document.querySelectorAll('input[name="assessment_ids"]');
+    const cards = document.querySelectorAll('.assessment-card');
+    allCheckboxes.forEach((checkbox, index) => {
+        if (checkbox.checked) {
+            cards[index].classList.add('selected');
+        } else {
+            cards[index].classList.remove('selected');
+        }
+    });
+    
+    // Update select all checkbox
+    const selectAll = document.getElementById('selectAll');
+    if (checkboxes.length === allCheckboxes.length && allCheckboxes.length > 0) {
+        selectAll.checked = true;
+    } else {
+        selectAll.checked = false;
+    }
+}
+</script>
+{% endblock %}

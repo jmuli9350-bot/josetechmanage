@@ -1,0 +1,303 @@
+{% extends 'school/accounts/base.html' %}
+
+{% block title %}Purchases - {{ school_name|default:'School Portal' }}{% endblock %}
+{% block page_title %}Purchases{% endblock %}
+{% block page_subtitle %}Record inventory purchases and update product stock levels.{% endblock %}
+
+{% block content %}
+    <style>
+        body {
+            background: #f8f9fa !important;
+        }
+        /* Ensure purchase form and panels are visible by default */
+        html, body, .main-content, .section-box, .form-card, .purchase-panels, .table-responsive, .empty-state {
+            display: block !important;
+            visibility: visible !important;
+            opacity: 1 !important;
+            color: #222 !important;
+            background: transparent !important;
+        }
+        .main-content, .section-box, .form-card, .purchase-panels {
+            position: relative !important;
+            z-index: 9999 !important;
+        }
+        .form-card { display: block !important; visibility: visible !important; }
+        .form-card.active { display: block !important; }
+        .form-card {
+            background: linear-gradient(135deg, #f5f7fa 0%, #e9ecef 100%) !important;
+            border: 1px solid #e0e0e0 !important;
+            border-radius: 12px !important;
+            padding: 28px !important;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08) !important;
+        }
+        .notification-banner {
+            position: fixed;
+            top: 90px;
+            left: calc(280px + 20px);
+            right: 20px;
+            z-index: 11000;
+            background: #fff9e6;
+            border: 1px solid #ffe0a3;
+            border-radius: 12px;
+            padding: 18px 22px;
+            margin: 0 0 24px 0;
+            box-shadow: 0 2px 18px rgba(0, 0, 0, 0.12);
+            max-height: 240px;
+            overflow: auto;
+            width: auto;
+            min-width: 320px;
+            max-width: calc(100% - 340px);
+        }
+        .notification-banner-empty {
+            color: #7a6640;
+            font-size: 0.95rem;
+            opacity: 0.8;
+        }
+        .notification-banner-header {
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+        .notification-title {
+            font-weight: 700;
+            color: #c47f00;
+        }
+        .notification-duration {
+            color: #8c6d1f;
+            font-size: 0.95rem;
+        }
+        .notification-list {
+            list-style: none;
+            margin: 0;
+            padding: 0;
+        }
+        .notification-list li {
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 10px 0;
+            border-top: 1px solid #ffecc7;
+        }
+        .notification-list li:first-child {
+            border-top: none;
+        }
+        .notification-text {
+            color: #5d4500;
+        }
+        .notification-meta {
+            color: #816015;
+            font-size: 0.9rem;
+            white-space: nowrap;
+        }
+        .notification-banner-empty {
+            color: #7a6640;
+            font-size: 0.95rem;
+            opacity: 0.9;
+        }
+        .form-card .section-title {
+            color: #2c3e50;
+            font-size: 16px !important;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #667eea;
+            padding-bottom: 12px;
+        }
+        .form-card input, .form-card select, .form-card textarea {
+            border: 1.5px solid #ddd;
+            border-radius: 8px;
+            padding: 10px 14px;
+            font-size: 14px;
+            transition: all 0.3s ease;
+        }
+        .form-card input:focus, .form-card select:focus, .form-card textarea:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+            background-color: #f9fafb;
+        }
+        .form-card label {
+            display: block;
+            font-weight: 600;
+            color: #34495e;
+            margin-bottom: 8px;
+            font-size: 13px;
+        }
+        .form-card .form-row {
+            display: flex;
+            gap: 16px;
+            margin-bottom: 18px;
+        }
+        .form-card .form-group {
+            flex: 1;
+        }
+        .form-card .action-btn {
+            width: 100%;
+            padding: 12px 24px;
+            font-size: 15px;
+            font-weight: 600;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            border-radius: 8px;
+            color: white;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        .form-card .action-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+        .purchase-panels {
+            display: flex !important;
+            gap: 24px;
+            flex-wrap: wrap;
+            align-items: flex-start;
+        }
+        .purchase-panels > .section-box {
+            flex: 1 1 0;
+            min-width: 420px;
+        }
+        .purchase-panels > .section-box:last-child {
+            flex: 0 0 420px;
+            max-width: 420px;
+        }
+        @media (max-width: 1024px) {
+            .purchase-panels {
+                display: block !important;
+            }
+            .purchase-panels > .section-box:last-child {
+                max-width: 100%;
+            }
+        }
+        /* Force readable text color for empty states and tables */
+        .purchase-panels, .section-box, .form-card, table, .empty-state { color: #222 !important; }
+        .empty-state { opacity: 1 !important; }
+    </style>
+
+    <div class="notification-banner">
+        <div class="notification-banner-header">
+            <span class="notification-title"><i class="fas fa-bell"></i> Notifications</span>
+            <span class="notification-duration">Showing messages from the last {{ school_settings.notification_expiry_days }} day{{ school_settings.notification_expiry_days|pluralize }}</span>
+        </div>
+        {% if user_notifications %}
+            <ul class="notification-list">
+                {% for note in user_notifications %}
+                    <li>
+                        <span class="notification-text">{{ note.message }}</span>
+                        <span class="notification-meta">{{ note.created_at|timesince }} ago</span>
+                    </li>
+                {% endfor %}
+            </ul>
+        {% else %}
+            <div class="notification-banner-empty">No new notifications at this time.</div>
+        {% endif %}
+    </div>
+
+    <div class="section-box">
+        <div class="section-header" style="justify-content: space-between; align-items: center;">
+            <div class="section-title"><i class="fas fa-shopping-cart"></i> Purchases</div>
+            <button onclick="document.getElementById('newPurchase').classList.toggle('active'); this.textContent = document.getElementById('newPurchase').classList.contains('active') ? 'Cancel' : 'Add Purchase';" class="action-btn secondary">Add Purchase</button>
+        </div>
+
+        <div class="form-card" id="newPurchase" style="margin-bottom: 30px; max-width: 600px;">
+            <h3 class="section-title" style="margin-bottom: 16px; font-size: 16px;"><i class="fas fa-plus-circle"></i> Record Purchase</h3>
+            <form method="POST">
+                {% csrf_token %}
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="product">Product</label>
+                        <select id="product" name="product" required>
+                            <option value="">-- Select Product --</option>
+                            {% for product in products %}
+                                <option value="{{ product.id }}">{{ product.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="quantity">Quantity</label>
+                        <input id="quantity" name="quantity" type="number" min="1" value="1" required>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group" style="flex: 1;">
+                        <label for="unit_cost">Unit Cost (Ksh)</label>
+                        <input id="unit_cost" name="unit_cost" type="number" step="0.01" value="0.00" required>
+                    </div>
+                </div>
+                <button type="submit" class="action-btn">Save Purchase</button>
+            </form>
+        </div>
+
+        <div class="purchase-panels">
+            <div class="section-box">
+                <div class="section-header" style="margin-bottom: 18px;">
+                    <div class="section-title"><i class="fas fa-history"></i> Purchase History</div>
+                </div>
+                {% if purchases %}
+                    <div class="table-responsive">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Product</th>
+                                    <th>Quantity</th>
+                                    <th>Total Cost</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for purchase in purchases %}
+                                    <tr>
+                                        <td>{{ purchase.purchase_date|date:'M d, Y' }}</td>
+                                        <td>{{ purchase.product.name }}</td>
+                                        <td>{{ purchase.quantity }}</td>
+                                        <td>Ksh {{ purchase.total_cost }}</td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <div class="empty-state">
+                        <i class="fas fa-shopping-bag"></i>
+                        <p>No purchase records available.</p>
+                    </div>
+                {% endif %}
+            </div>
+
+            <div class="section-box">
+                <div class="section-header" style="margin-bottom: 18px;">
+                    <div class="section-title"><i class="fas fa-boxes"></i> Inventory Summary</div>
+                </div>
+                {% if products %}
+                    <div class="table-responsive">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Product Category</th>
+                                    <th>Product Name</th>
+                                    <th>Quantity Remaining</th>
+                                    <th>Supplier</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for product in products %}
+                                    <tr>
+                                        <td>{{ product.category|default:'N/A' }}</td>
+                                        <td>{{ product.name }}</td>
+                                        <td>{{ product.current_stock }}</td>
+                                        <td>{% if product.supplier %}{{ product.supplier.name }}{% else %}N/A{% endif %}</td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <div class="empty-state">
+                        <i class="fas fa-box-open"></i>
+                        <p>No inventory products available.</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+{% endblock %}

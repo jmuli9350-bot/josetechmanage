@@ -1,0 +1,64 @@
+{% extends 'base.html' %}
+{% block title %}{% if package %}Edit Package{% else %}Create Package{% endif %}{% endblock %}
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="card p-4">
+            <h3>{% if package %}Edit Package{% else %}Create Package{% endif %}</h3>
+            <p class="text-muted">Use this form to create or update a package.</p>
+            <form method="post" class="mt-4">
+                {% csrf_token %}
+                <div class="row gx-3 gy-3">
+                    <div class="col-md-6">
+                        <label class="form-label">Package Name</label>
+                        <input type="text" name="name" class="form-control" value="{{ package.name|default_if_none:'' }}" required>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Price</label>
+                        <input type="number" name="price" step="0.01" class="form-control" value="{{ package.price|default_if_none:'0.00' }}" required>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Duration (days)</label>
+                        <input type="number" name="duration_days" class="form-control" value="{{ package.duration_days|default_if_none:'365' }}" required>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Maintenance Fee</label>
+                        <input type="number" name="maintenance_fee" step="0.01" min="0" class="form-control" value="{{ package.maintenance_fee|default_if_none:'0.00' }}" required>
+                        <small class="text-muted">Hosting, database and ongoing support.</small>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Lifetime Access Fee</label>
+                        <input type="number" name="lifetime_fee" step="0.01" min="0" class="form-control" value="{{ package.lifetime_fee|default_if_none:'0.00' }}" required>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label">Package Features</label>
+                        <div class="border rounded p-3 bg-light">
+                            {% with items=package.get_available_feature_items %}
+                                {% if items %}
+                                    {% for feature in items %}
+                                        <label class="d-flex align-items-center gap-2 mb-2 p-2 rounded border bg-white">
+                                            <input type="checkbox" name="feature_item" value="{{ feature.text }}" {% if feature.checked %}checked{% endif %}>
+                                            <span>{{ feature.text }}</span>
+                                        </label>
+                                    {% endfor %}
+                                {% else %}
+                                    <div class="text-muted small mb-2">No package features listed yet.</div>
+                                {% endif %}
+                            {% endwith %}
+
+                            <div class="mt-3">
+                                <label class="form-label small text-muted">Add a custom feature</label>
+                                <input type="text" name="new_feature" class="form-control" placeholder="e.g. AI learning assistant">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="mt-4">
+                    <button type="submit" class="btn btn-primary">{% if package %}Save Changes{% else %}Create Package{% endif %}</button>
+                    <a href="{% url 'manage_packages' %}" class="btn btn-outline-secondary ms-2">Back to Packages</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

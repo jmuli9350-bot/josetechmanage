@@ -1,0 +1,49 @@
+{% extends 'base.html' %}
+{% block sidebar %}{% endblock %}
+{% block page_title %}HOD Home{% endblock %}
+{% block page_subtitle %}Choose the HOD area you want to manage{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row gy-4">
+        <div class="col-12">
+            <div class="card shadow-sm border-0">
+                <div class="card-body">
+                    <h4 class="mb-3">Welcome, {{ user.get_full_name }}</h4>
+                    <p class="text-muted">Select your HOD area to continue. After choosing an area, the sidebar will remain focused on that section only.</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-body d-flex flex-column">
+                    <h5 class="mb-3"><i class="fas fa-briefcase"></i> Careers / Academics</h5>
+                    <p class="text-muted">Review assessments and academic oversight for your department.</p>
+                    <a href="{% url 'hod_careers' %}" class="btn btn-primary mt-auto">Go to Careers</a>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-body d-flex flex-column">
+                    <h5 class="mb-3"><i class="fas fa-futbol"></i> Games & Sports</h5>
+                    <p class="text-muted">Manage sports activities, events and student team performance.</p>
+                    <a href="{% url 'hod_games' %}" class="btn btn-success mt-auto">Go to Games</a>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-body d-flex flex-column">
+                    <h5 class="mb-3"><i class="fas fa-heart"></i> Guidance & Counselling</h5>
+                    <p class="text-muted">Support student wellbeing and counselling activities in your department.</p>
+                    <a href="{% url 'hod_guidance' %}" class="btn btn-info mt-auto">Go to Guidance</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

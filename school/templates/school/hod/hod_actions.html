@@ -1,0 +1,477 @@
+{% extends 'base.html' %}
+{% block sidebar %}{% endblock %}
+{% block page_title %}Academics - Actions {% endblock %}
+{% block page_subtitle %}Manage academic records and student communications{% endblock %}
+
+{% block content %}
+<style>
+
+    .action-card {
+        border: none;
+        border-radius: 12px;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+        transition: all 0.3s ease;
+        height: 100%;
+    }
+    
+    .action-card:hover {
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+        transform: translateY(-2px);
+    }
+    
+    .action-card-header {
+        border-radius: 12px 12px 0 0;
+        padding: 20px;
+        background: linear-gradient(135deg, var(--header-color) 0%, var(--header-color-light) 100%);
+        color: white;
+    }
+    
+    .action-card-header h5 {
+        margin: 0;
+        font-weight: 600;
+        font-size: 1.1rem;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+    
+    .action-card-header i {
+        font-size: 1.3rem;
+    }
+    
+    .action-card-body {
+        padding: 25px;
+    }
+    
+    .action-card-body p {
+        font-size: 0.95rem;
+        margin-bottom: 20px;
+    }
+    
+    .form-control, .form-select {
+        border-radius: 8px;
+        border: 1px solid #e0e0e0;
+        padding: 10px 12px;
+        font-size: 0.95rem;
+    }
+    
+    .form-control:focus, .form-select:focus {
+        border-color: #007bff;
+        box-shadow: 0 0 0 3px rgba(0, 123, 255, 0.1);
+    }
+    
+    .btn-action {
+        border-radius: 8px;
+        padding: 12px 20px;
+        font-weight: 500;
+        transition: all 0.3s ease;
+        border: none;
+    }
+    
+    .btn-action:hover {
+        transform: scale(1.02);
+    }
+    
+    .form-label {
+        font-weight: 600;
+        color: #333;
+        font-size: 0.95rem;
+        margin-bottom: 8px;
+    }
+    
+    .textarea-input {
+        border-radius: 8px;
+        border: 1px solid #e0e0e0;
+        padding: 12px;
+        font-size: 0.95rem;
+        font-family: inherit;
+    }
+    
+    .textarea-input:focus {
+        border-color: #007bff;
+        box-shadow: 0 0 0 3px rgba(0, 123, 255, 0.1);
+    }
+    
+    /* Header Gradient Colors */
+    .card-primary {
+        --header-color: #0d6efd;
+        --header-color-light: #3d8bfd;
+    }
+    
+    .card-info {
+        --header-color: #0dcaf0;
+        --header-color-light: #39d5f9;
+    }
+    
+    .card-success {
+        --header-color: #198754;
+        --header-color-light: #2da85e;
+    }
+    
+    .card-warning {
+        --header-color: #ffc107;
+        --header-color-light: #ffcd39;
+    }
+    
+    .section-divider {
+        height: 1px;
+        background: linear-gradient(90deg, transparent, #e0e0e0, transparent);
+        margin: 40px 0;
+    }
+    
+    .modal-overlay {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: rgba(0, 0, 0, 0.5);
+        display: none;
+        justify-content: center;
+        align-items: center;
+        z-index: 1050;
+    }
+    
+    .modal-overlay.show {
+        display: flex;
+    }
+    
+    .modal-content-custom {
+        background: white;
+        border-radius: 12px;
+        max-width: 500px;
+        width: 90%;
+        max-height: 80vh;
+        overflow-y: auto;
+        box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+    }
+    
+    .modal-header-custom {
+        padding: 20px;
+        border-bottom: 1px solid #e5e7eb;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+    
+    .modal-body-custom {
+        padding: 20px;
+    }
+    
+    .list-group-item-custom {
+        padding: 12px 16px;
+        border: 1px solid #e5e7eb;
+        border-radius: 8px;
+        margin-bottom: 8px;
+        cursor: pointer;
+        transition: all 0.2s ease;
+    }
+    
+    .list-group-item-custom:hover {
+        background: #f8fafc;
+        border-color: #667eea;
+    }
+</style>
+
+<div class="container-fluid">
+    <!-- Header Section -->
+    <div class="mb-4">
+        <h3 style="font-weight: 700; color: #1a1a1a; margin-bottom: 8px;">Academic Management Dashboard</h3>
+        <p class="text-muted" style="font-size: 1rem;">Streamline your academic operations with comprehensive management tools</p>
+    </div>
+
+    <div class="section-divider"></div>
+
+    <!-- Main Actions Grid -->
+    <div class="row g-4">
+        <!-- Send Transcripts -->
+        <div class="col-lg-4 col-xl-4">
+            <div class="card action-card card-primary">
+                <div class="action-card-header">
+                    <h5><i class="fas fa-file-pdf"></i> Send Transcripts</h5>
+                </div>
+                <div class="action-card-body">
+                    <p class="text-muted">Distribute academic transcripts to individual students or entire classes with ease.</p>
+                    <form method="post" action="{% url 'hod_send_transcripts' %}">
+                        {% csrf_token %}
+                        <div class="mb-3">
+                            <label class="form-label"><i class="fas fa-list"></i> Select Class</label>
+                            <select name="class_name" class="form-select">
+                                <option value="">All Classes</option>
+                                {% for class_name in student_classes %}
+                                    <option value="{{ class_name }}">{{ class_name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label"><i class="fas fa-user"></i> Select Student (Optional)</label>
+                            <select name="student_id" class="form-select">
+                                <option value="">All students in class</option>
+                                {% for student in students %}
+                                    <option value="{{ student.id }}">{{ student.get_full_name }} ({{ student.admission_number }})</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="form-check mb-3">
+                            <input class="form-check-input" type="checkbox" name="email_copy" id="sendTranscriptEmail">
+                            <label class="form-check-label" for="sendTranscriptEmail">Send copy to student email if available</label>
+                        </div>
+                        <button type="submit" class="btn btn-action btn-primary w-100"><i class="fas fa-paper-plane"></i> Send Transcripts</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Send Notifications -->
+        <div class="col-lg-4 col-xl-4">
+            <div class="card action-card card-info">
+                <div class="action-card-header">
+                    <h5><i class="fas fa-bell"></i> Send Notifications</h5>
+                </div>
+                <div class="action-card-body">
+                    <p class="text-muted">Send important announcements and notifications to students or specific groups.</p>
+                    <form method="post" action="{% url 'hod_send_notification' %}">
+                        {% csrf_token %}
+                        <div class="mb-3">
+                            <label class="form-label"><i class="fas fa-user-group"></i> Recipient Type</label>
+                            <select name="recipient_type" class="form-select" required>
+                                <option value="">Select recipient</option>
+                                <option value="all_students">All Students</option>
+                                <option value="class">By Class</option>
+                                <option value="individual">Individual Student</option>
+                            </select>
+                        </div>
+                        <div class="mb-3" id="class-select" style="display:none;">
+                            <label class="form-label"><i class="fas fa-list"></i> Select Class</label>
+                            <select name="class_name" class="form-select">
+                                <option value="">Select class</option>
+                                {% for class_name in student_classes %}
+                                    <option value="{{ class_name }}">{{ class_name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="mb-3" id="student-select" style="display:none;">
+                            <label class="form-label"><i class="fas fa-user"></i> Select Student</label>
+                            <select name="student_id" class="form-select">
+                                <option value="">Select student</option>
+                                {% for student in students %}
+                                    <option value="{{ student.id }}">{{ student.get_full_name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label"><i class="fas fa-comment"></i> Message</label>
+                            <textarea name="message" class="form-control textarea-input" rows="3" placeholder="Enter your message..." required></textarea>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label"><i class="fas fa-paper-plane"></i> Delivery Method</label>
+                            <select name="delivery_method" class="form-select">
+                                <option value="email">Email</option>
+                                <option value="sms">SMS</option>
+                            </select>
+                        </div>
+                        <button type="submit" class="btn btn-action btn-info w-100"><i class="fas fa-send"></i> Send Notification</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Generate Reports -->
+        <div class="col-lg-4 col-xl-4">
+            <div class="card action-card card-warning">
+                <div class="action-card-header" style="background: linear-gradient(135deg, #ffc107 0%, #ffcd39 100%);">
+                    <h5><i class="fas fa-file-alt"></i> Generate Student Report</h5>
+                </div>
+                <div class="action-card-body">
+                    <p class="text-muted">Generate a professional learner report with marks, teacher comments, and school details.</p>
+                    <form method="post" action="{% url 'hod_generate_report' %}">
+                        {% csrf_token %}
+                        <div class="mb-3">
+                            <label class="form-label"><i class="fas fa-list"></i> Select Class</label>
+                            <select name="class_name" class="form-select">
+                                <option value="">All Students</option>
+                                {% for class_name in student_classes %}
+                                    <option value="{{ class_name }}">{{ class_name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label"><i class="fas fa-user"></i> Select Student (Optional)</label>
+                            <select name="student_id" class="form-select">
+                                <option value="">All students in class</option>
+                                {% for student in students %}
+                                    <option value="{{ student.id }}">{{ student.get_full_name }} ({{ student.admission_number }})</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="form-check mb-3">
+                            <input class="form-check-input" type="checkbox" name="send_copy" id="sendReportEmail">
+                            <label class="form-check-label" for="sendReportEmail">Email report to learner if email exists</label>
+                        </div>
+                        <button type="submit" class="btn btn-action btn-warning w-100" style="color: #000;"><i class="fas fa-download"></i> Generate Report</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Class Analytics -->
+        <div class="col-lg-4 col-xl-4">
+            <div class="card action-card" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white;">
+                <div class="action-card-header" style="background: transparent; border: none;">
+                    <h5><i class="fas fa-chart-pie"></i> Class Analytics</h5>
+                </div>
+                <div class="action-card-body" style="color: rgba(255,255,255,0.9);">
+                    <p>View detailed class performance metrics, averages, and insights.</p>
+                    <button onclick="openClassModal()" class="btn btn-light btn-action w-100"><i class="fas fa-bar-chart"></i> Select Class</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Class Merit List -->
+        <div class="col-lg-4 col-xl-4">
+            <div class="card action-card" style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); color: white;">
+                <div class="action-card-header" style="background: transparent; border: none;">
+                    <h5><i class="fas fa-medal"></i> Class Merit List</h5>
+                </div>
+                <div class="action-card-body" style="color: rgba(255,255,255,0.9);">
+                    <p>Display student rankings and positions based on academic performance.</p>
+                    <a href="{% url 'hod_class_merit' %}" class="btn btn-light btn-action w-100"><i class="fas fa-list"></i> View Merit List</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Class Selection Modal -->
+<div class="modal-overlay" id="classModal">
+    <div class="modal-content-custom">
+        <div class="modal-header-custom">
+            <h5 class="mb-0"><i class="fas fa-chart-pie me-2"></i>Select Class for Analytics</h5>
+            <button onclick="closeClassModal()" class="btn btn-sm btn-outline-secondary">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        <div class="modal-body-custom">
+            {% if student_classes %}
+                {% for class_name in student_classes %}
+                    <div class="list-group-item-custom" onclick="selectClass('{{ class_name }}')">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <h6 class="mb-0">{{ class_name }}</h6>
+                            <i class="fas fa-arrow-right text-primary"></i>
+                        </div>
+                    </div>
+                {% endfor %}
+            {% else %}
+                <div class="text-center py-4">
+                    <i class="fas fa-inbox fa-2x text-muted mb-2"></i>
+                    <p class="text-muted">No classes available</p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Student Selection Modal -->
+<div class="modal-overlay" id="studentModal">
+    <div class="modal-content-custom">
+        <div class="modal-header-custom">
+            <h5 class="mb-0"><i class="fas fa-user-graduate me-2"></i>Select Student for Details</h5>
+            <button onclick="closeStudentModal()" class="btn btn-sm btn-outline-secondary">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        <div class="modal-body-custom">
+            <div class="mb-3">
+                <input type="text" id="studentSearch" class="form-control" placeholder="Search students..." onkeyup="filterStudents()">
+            </div>
+            <div id="studentList">
+                {% if students %}
+                    {% for student in students %}
+                        <div class="list-group-item-custom student-item" 
+                             data-name="{{ student.get_full_name|lower }}" 
+                             data-admission="{{ student.admission_number|lower }}"
+                             data-class="{{ student.class_name|lower }}"
+                             onclick="selectStudent({{ student.id }})">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <h6 class="mb-1">{{ student.get_full_name }}</h6>
+                                    <small class="text-muted">{{ student.admission_number }} - {{ student.class_name }}</small>
+                                </div>
+                                <i class="fas fa-arrow-right text-primary"></i>
+                            </div>
+                        </div>
+                    {% endfor %}
+                {% else %}
+                    <div class="text-center py-4">
+                        <i class="fas fa-inbox fa-2x text-muted mb-2"></i>
+                        <p class="text-muted">No students available</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.querySelector('select[name="recipient_type"]').addEventListener('change', function() {
+        document.getElementById('class-select').style.display = this.value === 'class' ? 'block' : 'none';
+        document.getElementById('student-select').style.display = this.value === 'individual' ? 'block' : 'none';
+    });
+
+    // Class Modal Functions
+    function openClassModal() {
+        document.getElementById('classModal').classList.add('show');
+    }
+
+    function closeClassModal() {
+        document.getElementById('classModal').classList.remove('show');
+    }
+
+    function selectClass(class_name) {
+        window.location.href = '{% url "hod_class_analytics" %}?class_name=' + class_name;
+    }
+
+    // Student Modal Functions
+    function openStudentModal() {
+        document.getElementById('studentModal').classList.add('show');
+    }
+
+    function closeStudentModal() {
+        document.getElementById('studentModal').classList.remove('show');
+    }
+
+    function selectStudent(student_id) {
+        window.location.href = '/hod/student/' + student_id + '/';
+    }
+
+    function filterStudents() {
+        const search = document.getElementById('studentSearch').value.toLowerCase();
+        const items = document.querySelectorAll('.student-item');
+        
+        items.forEach(item => {
+            const name = item.dataset.name;
+            const admission = item.dataset.admission;
+            const className = item.dataset.class;
+            
+            if (name.includes(search) || admission.includes(search) || className.includes(search)) {
+                item.style.display = '';
+            } else {
+                item.style.display = 'none';
+            }
+        });
+    }
+
+    // Close modals when clicking outside
+    document.getElementById('classModal').addEventListener('click', function(e) {
+        if (e.target === this) {
+            closeClassModal();
+        }
+    });
+
+    document.getElementById('studentModal').addEventListener('click', function(e) {
+        if (e.target === this) {
+            closeStudentModal();
+        }
+    });
+</script>
+{% endblock %}

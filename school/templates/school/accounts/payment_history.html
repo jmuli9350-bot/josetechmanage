@@ -1,0 +1,509 @@
+{% extends 'school/accounts/base.html' %}
+{% load static %}
+
+{% block title %}Payment History{% endblock %}
+{% block page_title %}Payment History{% endblock %}
+{% block page_subtitle %}Track all payments received{% endblock %}
+
+{% block extra_css %}
+<style>
+    .history-page { background: linear-gradient(135deg,#f5f7fa 0%,#c3cfe2 100%); padding: 18px 0; }
+
+    .history-wrapper { max-width: 1100px; margin:0 auto; padding:0 14px; }
+
+    .page-header { background:white; padding:18px; border-radius:12px; margin-bottom:18px; box-shadow:0 8px 20px rgba(0,0,0,0.06); }
+
+    .header-top { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:14px; }
+
+    .header-title h1 { font-size:28px; font-weight:800; color:#333; margin-bottom:4px; }
+    .header-title p { color:#999; font-size:13px; }
+
+    .total-box { background: linear-gradient(135deg,#10b981 0%,#059669 100%); color:white; padding:12px 18px; border-radius:10px; min-width:180px; }
+    .total-label { font-size:11px; text-transform:uppercase; opacity:0.9; }
+    .total-amount { font-size:22px; font-weight:800; }
+
+    .filters { display:flex; gap:10px; flex-wrap:wrap; }
+    .filter-input { padding:8px 12px; border:1px solid #e8e8e8; border-radius:8px; font-size:13px; }
+
+    .payment-table { background:white; border-radius:12px; overflow:hidden; box-shadow:0 8px 20px rgba(0,0,0,0.06); }
+    table { width:100%; border-collapse:collapse; }
+    thead tr { background: linear-gradient(135deg,#667eea 0%,#764ba2 100%); color:white; }
+    th { padding:12px 14px; text-align:left; font-weight:700; font-size:12px; text-transform:uppercase; }
+    td { padding:10px 14px; border-bottom:1px solid #f3f3f3; }
+
+    tbody tr:hover { background:#fbfbfb; }
+
+    .payment-info { display:flex; align-items:center; gap:10px; }
+    .payment-icon { width:36px; height:36px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-weight:700; color:white; }
+
+    .payment-details h4 { margin:0; font-size:13px; font-weight:600; color:#333; }
+    .payment-details p { margin:3px 0 0 0; font-size:12px; color:#999; }
+    .payment-amount { font-weight:700; font-size:14px; color:#10b981; }
+
+    .method-badge { display:inline-block; padding:6px 10px; background:#f0f0f0; color:#333; border-radius:8px; font-size:12px; }
+
+    .empty-state { text-align:center; padding:36px 18px; }
+
+    /* Receipt Modal Styles */
+    .receipt-modal {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0, 0, 0, 0.7);
+        z-index: 9999;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .receipt-modal.active {
+        display: flex;
+    }
+
+    .receipt-modal-content {
+        background: white;
+        border-radius: 12px;
+        max-width: 800px;
+        max-height: 90vh;
+        overflow-y: auto;
+        width: 95%;
+        position: relative;
+        box-shadow: 0 25px 50px rgba(0, 0, 0, 0.25);
+    }
+
+    .receipt-modal-header {
+        padding: 20px 24px;
+        border-bottom: 1px solid #e5e7eb;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border-radius: 12px 12px 0 0;
+    }
+
+    .receipt-modal-header h5 {
+        margin: 0;
+        color: white;
+        font-size: 18px;
+        font-weight: 600;
+    }
+
+    .receipt-modal-close {
+        background: rgba(255, 255, 255, 0.2);
+        border: none;
+        color: white;
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+        cursor: pointer;
+        font-size: 18px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: background 0.2s;
+    }
+
+    .receipt-modal-close:hover {
+        background: rgba(255, 255, 255, 0.3);
+    }
+
+    .receipt-modal-body {
+        padding: 24px;
+    }
+
+    .receipt-modal-footer {
+        padding: 16px 24px;
+        border-top: 1px solid #e5e7eb;
+        display: flex;
+        justify-content: flex-end;
+        gap: 12px;
+        background: #f9fafb;
+        border-radius: 0 0 12px 12px;
+    }
+
+    .receipt-loading {
+        text-align: center;
+        padding: 60px 20px;
+        color: #6b7280;
+    }
+
+    .receipt-loading i {
+        font-size: 48px;
+        margin-bottom: 16px;
+        animation: spin 1s linear infinite;
+    }
+
+    @keyframes spin {
+        from { transform: rotate(0deg); }
+        to { transform: rotate(360deg); }
+    }
+
+    @media print {
+        @page { size: auto; margin: 10mm; }
+        html, body { width: 100%; margin: 0; padding: 0; }
+        body * { visibility: hidden; }
+        .receipt-modal-content, .receipt-modal-content * { visibility: visible; }
+        .receipt-modal-content { position: absolute; left: 0; top: 0; width: 100%; max-width: 100%; box-shadow: none; border-radius: 0; background: white; }
+        .receipt-modal-header, .receipt-modal-footer { display: none !important; }
+        .receipt-modal-body { padding: 0; overflow: visible; }
+        .receipt-container { visibility: visible; position: relative; width: 100%; page-break-inside: avoid; }
+        .btn, .btn * { display: none !important; }
+    }
+
+    @media (max-width:768px) { .header-top { flex-direction:column; } .filters { flex-direction:column; } }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="history-page">
+    <div class="history-wrapper">
+        <div class="page-header">
+            <div class="header-top">
+                <div class="header-title">
+                    <h1><i class="fas fa-history"></i> Payment History</h1>
+                    <p>Track all payments received</p>
+                </div>
+                <div style="display: flex; gap: 12px; align-items: center;">
+                    {% if payment_receipts_enabled %}
+                        <button id="bulkPrintBtn" onclick="toggleBulkPrintMode()" class="btn" style="background:#ecfdf5;color:#047857;padding:10px 16px;border-radius:8px;text-decoration:none;font-weight:600;border:none;cursor:pointer;display:flex;align-items:center;gap:8px;">
+                            <i class="fas fa-print"></i> Bulk Print
+                        </button>
+                        <div id="bulkPrintActions" style="display:none; gap:8px; align-items:center;">
+                            <button onclick="printSelectedReceipts()" class="btn" style="background:#10b981;color:white;padding:10px 16px;border-radius:8px;text-decoration:none;font-weight:600;border:none;cursor:pointer;">
+                                <i class="fas fa-print"></i> Print Selected (<span id="selectedCount">0</span>)
+                            </button>
+                            <button onclick="cancelBulkPrint()" class="btn" style="background:#fee2e2;color:#7f1d1d;padding:10px 16px;border-radius:8px;text-decoration:none;font-weight:600;border:none;cursor:pointer;">
+                                Cancel
+                            </button>
+                        </div>
+                    {% endif %}
+                    <div class="total-box">
+                        <div class="total-label">Total Collected</div>
+                        <div class="total-amount">Ksh {{ total_collected }}</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="filters">
+                <form id="paymentFiltersForm" method="GET" style="display: flex; gap: 15px; width: 100%; flex-wrap: wrap;">
+                    <div style="flex: 1; min-width: 200px;">
+                        <label style="font-size: 12px; font-weight: 600; color: #666; margin-bottom: 4px; display: block;">Start Date</label>
+                        <input 
+                            type="date" 
+                            name="start_date" 
+                            class="filter-input"
+                            value="{{ request.GET.start_date }}"
+                            style="width: 100%;"
+                        >
+                    </div>
+                    <div style="flex: 1; min-width: 200px;">
+                        <label style="font-size: 12px; font-weight: 600; color: #666; margin-bottom: 4px; display: block;">End Date</label>
+                        <input 
+                            type="date" 
+                            name="end_date" 
+                            class="filter-input"
+                            value="{{ request.GET.end_date }}"
+                            style="width: 100%;"
+                        >
+                    </div>
+                    {% if request.GET.start_date or request.GET.end_date %}
+                    <div style="display: flex; align-items: flex-end;">
+                        <a href="{% url 'payment_history' %}" class="filter-input" style="background: #f0f2f5; color: #555; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; padding: 8px 16px; border-radius: 8px; font-weight: 500;">
+                            <i class="fas fa-times"></i> Clear
+                        </a>
+                    </div>
+                    {% endif %}
+                </form>
+            </div>
+        </div>
+
+        <div class="payment-table">
+            {% if payments %}
+                <table>
+                    <thead>
+                        <tr id="tableHeaderRow">
+                            <th class="bulk-select-col" style="display:none; width: 40px;"><input type="checkbox" id="selectAllCheckbox" onclick="toggleSelectAll()"></th>
+                            <th>Date</th>
+                            <th>Student/Payer</th>
+                            <th>Amount</th>
+                            <th>Method</th>
+                            <th>Receipt #</th>
+                            <th>Category</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for payment in payments %}
+                            <tr>
+                                <td class="bulk-select-col" style="display:none;"><input type="checkbox" class="payment-checkbox" value="{{ payment.id }}"></td>
+                                <td>{{ payment.payment_date|date:"M d, Y h:i A" }}</td>
+                                <td>
+                                    <div class="payment-info">
+                                        {% if payment.payment_method == 'cash' %}
+                                            <div class="payment-icon cash"><i class="fas fa-money-bill"></i></div>
+                                        {% elif payment.payment_method == 'check' %}
+                                            <div class="payment-icon check"><i class="fas fa-check"></i></div>
+                                        {% elif payment.payment_method == 'bank_transfer' %}
+                                            <div class="payment-icon transfer"><i class="fas fa-exchange-alt"></i></div>
+                                        {% elif payment.payment_method == 'mpesa' %}
+                                            <div class="payment-icon mpesa"><i class="fas fa-mobile"></i></div>
+                                        {% else %}
+                                            <div class="payment-icon"><i class="fas fa-credit-card"></i></div>
+                                        {% endif %}
+                                        <div class="payment-details">
+                                            <h4>{{ payment.student.get_full_name }}</h4>
+                                            <p>{{ payment.payer_name }}</p>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td class="payment-amount">Ksh {{ payment.amount }}</td>
+                                <td>
+                                    <span class="method-badge">{{ payment.get_payment_method_display }}</span>
+                                </td>
+                                <td>{{ payment.receipt_number }}</td>
+                                <td>{{ payment.category.name|default:"—" }}</td>
+                                <td>
+                                    <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+                                        {% if payment_receipts_enabled and payment.receipt_number %}
+                                            <button onclick="openReceiptModal({{ payment.id }})" class="btn" style="background:#ecfdf5;color:#047857;padding:6px 10px;border-radius:6px;text-decoration:none;font-weight:600;border:none;cursor:pointer;">Print</button>
+                                        {% endif %}
+                                        <a href="{% url 'delete_payment_confirm' payment.id %}" class="btn" style="background:#fee2e2;color:#7f1d1d;padding:6px 10px;border-radius:6px;text-decoration:none;font-weight:600;">Delete</a>
+                                    </div>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            {% else %}
+                <div class="empty-state">
+                    <i class="fas fa-inbox"></i>
+                    <p>No payments recorded yet</p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Receipt Preview Modal -->
+<div id="receiptModal" class="receipt-modal">
+    <div class="receipt-modal-content">
+        <div class="receipt-modal-header">
+            <h5><i class="fas fa-receipt"></i> Receipt Preview</h5>
+            <button class="receipt-modal-close" onclick="closeReceiptModal()">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        <div class="receipt-modal-body" id="receiptModalBody">
+            <div class="receipt-loading">
+                <i class="fas fa-spinner"></i>
+                <p>Loading receipt...</p>
+            </div>
+        </div>
+        <div class="receipt-modal-footer">
+            <button class="btn btn-secondary" onclick="closeReceiptModal()">Close</button>
+            <button class="btn btn-primary" onclick="printReceipt()">
+                <i class="fas fa-print"></i> Print Receipt
+            </button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Auto-filtering for payment history
+document.addEventListener('DOMContentLoaded', function() {
+    const filterForm = document.getElementById('paymentFiltersForm');
+    if (filterForm) {
+        const filterInputs = filterForm.querySelectorAll('input');
+
+        filterInputs.forEach(function(input) {
+            input.addEventListener('change', function() {
+                filterForm.submit();
+            });
+        });
+    }
+
+    // F6 keyboard shortcut for receipt preview
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'F6') {
+            e.preventDefault();
+            // Open the first available receipt
+            const firstPrintBtn = document.querySelector('button[onclick^="openReceiptModal"]');
+            if (firstPrintBtn) {
+                const paymentId = firstPrintBtn.getAttribute('onclick').match(/\d+/)[0];
+                openReceiptModal(parseInt(paymentId));
+            }
+        }
+    });
+
+    // Update selected count when checkboxes change
+    document.querySelectorAll('.payment-checkbox').forEach(function(checkbox) {
+        checkbox.addEventListener('change', updateSelectedCount);
+    });
+});
+
+function openReceiptModal(paymentId) {
+    const modal = document.getElementById('receiptModal');
+    const modalBody = document.getElementById('receiptModalBody');
+
+    modal.classList.add('active');
+    modalBody.innerHTML = '<div class="receipt-loading"><i class="fas fa-spinner"></i><p>Loading receipt...</p></div>';
+
+    // Fetch receipt HTML via AJAX
+    fetch(`/accounts/payment/${paymentId}/receipt/ajax/`)
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                modalBody.innerHTML = data.html;
+            } else {
+                modalBody.innerHTML = '<div class="alert alert-danger">Error loading receipt: ' + data.error + '</div>';
+            }
+        })
+        .catch(error => {
+            modalBody.innerHTML = '<div class="alert alert-danger">Error loading receipt. Please try again.</div>';
+        });
+}
+
+function closeReceiptModal() {
+    const modal = document.getElementById('receiptModal');
+    modal.classList.remove('active');
+}
+
+function printReceipt() {
+    window.print();
+}
+
+// Close modal on outside click
+document.getElementById('receiptModal').addEventListener('click', function(e) {
+    if (e.target === this) {
+        closeReceiptModal();
+    }
+});
+
+// Bulk print functions
+let bulkPrintMode = false;
+
+function toggleBulkPrintMode() {
+    bulkPrintMode = !bulkPrintMode;
+    const bulkPrintBtn = document.getElementById('bulkPrintBtn');
+    const bulkPrintActions = document.getElementById('bulkPrintActions');
+    const selectAllCheckbox = document.getElementById('selectAllCheckbox');
+    const checkboxes = document.querySelectorAll('.payment-checkbox');
+    const bulkSelectCols = document.querySelectorAll('.bulk-select-col');
+
+    if (bulkPrintMode) {
+        bulkPrintBtn.style.display = 'none';
+        bulkPrintActions.style.display = 'flex';
+        selectAllCheckbox.style.display = 'block';
+        checkboxes.forEach(cb => cb.style.display = 'block');
+        bulkSelectCols.forEach(col => col.style.display = 'table-cell');
+    } else {
+        cancelBulkPrint();
+    }
+}
+
+function cancelBulkPrint() {
+    bulkPrintMode = false;
+    const bulkPrintBtn = document.getElementById('bulkPrintBtn');
+    const bulkPrintActions = document.getElementById('bulkPrintActions');
+    const selectAllCheckbox = document.getElementById('selectAllCheckbox');
+    const checkboxes = document.querySelectorAll('.payment-checkbox');
+    const bulkSelectCols = document.querySelectorAll('.bulk-select-col');
+
+    bulkPrintBtn.style.display = 'flex';
+    bulkPrintActions.style.display = 'none';
+    selectAllCheckbox.style.display = 'none';
+    selectAllCheckbox.checked = false;
+    checkboxes.forEach(cb => {
+        cb.style.display = 'none';
+        cb.checked = false;
+    });
+    bulkSelectCols.forEach(col => col.style.display = 'none');
+    updateSelectedCount();
+}
+
+function toggleSelectAll() {
+    const selectAllCheckbox = document.getElementById('selectAllCheckbox');
+    const checkboxes = document.querySelectorAll('.payment-checkbox');
+    checkboxes.forEach(cb => cb.checked = selectAllCheckbox.checked);
+    updateSelectedCount();
+}
+
+function updateSelectedCount() {
+    const checkboxes = document.querySelectorAll('.payment-checkbox:checked');
+    const count = checkboxes.length;
+    document.getElementById('selectedCount').textContent = count;
+}
+
+async function printSelectedReceipts() {
+    const checkboxes = document.querySelectorAll('.payment-checkbox:checked');
+    const paymentIds = Array.from(checkboxes).map(cb => cb.value);
+
+    if (paymentIds.length === 0) {
+        alert('Please select at least one payment to print.');
+        return;
+    }
+
+    // Fetch all receipts
+    const receipts = [];
+    for (const paymentId of paymentIds) {
+        try {
+            const response = await fetch(`/accounts/payment/${paymentId}/receipt/ajax/`);
+            const data = await response.json();
+            if (data.success) {
+                receipts.push(data.html);
+            }
+        } catch (error) {
+            console.error('Error fetching receipt:', error);
+        }
+    }
+
+    if (receipts.length === 0) {
+        alert('Error loading receipts. Please try again.');
+        return;
+    }
+
+    // Print in the same tab instead of opening a separate browser tab.
+    const printFrame = document.createElement('iframe');
+    printFrame.style.position = 'fixed';
+    printFrame.style.width = '0';
+    printFrame.style.height = '0';
+    printFrame.style.border = '0';
+    printFrame.style.visibility = 'hidden';
+    document.body.appendChild(printFrame);
+
+    const frameDoc = printFrame.contentWindow.document;
+    frameDoc.open();
+    frameDoc.write(`
+        <!DOCTYPE html>
+        <html>
+        <head>
+            <title>Bulk Receipts Print</title>
+            <style>
+                @page { size: auto; margin: 10mm; }
+                body { margin: 0; padding: 0; }
+                .receipt-container { page-break-after: always; page-break-inside: avoid; }
+                .receipt-container:last-child { page-break-after: auto; }
+            </style>
+        </head>
+        <body>
+            ${receipts.join('')}
+        </body>
+        </html>
+    `);
+    frameDoc.close();
+    printFrame.contentWindow.focus();
+    printFrame.contentWindow.print();
+
+    setTimeout(() => {
+        document.body.removeChild(printFrame);
+    }, 1000);
+
+    // Exit bulk print mode
+    cancelBulkPrint();
+}
+</script>
+{% endblock %}

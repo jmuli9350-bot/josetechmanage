@@ -1,0 +1,187 @@
+{% extends 'base.html' %}
+{% block sidebar %}{% endblock %}
+{% block page_title %}Class Analytics - {{ class_name }}{% endblock %}
+{% block page_subtitle %}Performance metrics and analysis for {{ class_name }}{% endblock %}
+
+{% block content %}
+<style>
+
+    .stat-card {
+        border-left: 4px solid #0d6efd;
+        background: linear-gradient(135deg, #f8f9ff 0%, #f0f4ff 100%);
+    }
+    .chart-container {
+        min-height: 300px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: #f8f9fa;
+        border-radius: 8px;
+    }
+</style>
+
+<div class="container-fluid">
+    <div class="row g-4 mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h3 class="mb-1">{{ class_name }} Analytics</h3>
+                    <p class="text-muted">Comprehensive class performance overview and insights</p>
+                </div>
+                <div>
+                    <a href="{% url 'hod_class_analytics' %}" class="btn btn-outline-primary btn-sm me-2">Change Class</a>
+                    <a href="{% url 'hod_actions' %}" class="btn btn-outline-secondary btn-sm">Back</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Summary Cards -->
+    <div class="row g-4 mb-4">
+        <div class="col-lg-3 col-md-6">
+            <div class="card stat-card border-0 shadow-sm">
+                <div class="card-body">
+                    <p class="text-muted small mb-2 text-uppercase">Class Average</p>
+                    <h2 class="mb-0">{{ class_average }}%</h2>
+                    <small class="text-success">Overall performance</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-3 col-md-6">
+            <div class="card stat-card border-0 shadow-sm" style="border-left-color: #28a745;">
+                <div class="card-body">
+                    <p class="text-muted small mb-2 text-uppercase">Highest Score</p>
+                    <h2 class="mb-0">{{ highest_average }}%</h2>
+                    <small class="text-success">Top performer</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-3 col-md-6">
+            <div class="card stat-card border-0 shadow-sm" style="border-left-color: #ffc107;">
+                <div class="card-body">
+                    <p class="text-muted small mb-2 text-uppercase">Lowest Score</p>
+                    <h2 class="mb-0">{{ lowest_average }}%</h2>
+                    <small class="text-warning">Needs support</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-3 col-md-6">
+            <div class="card stat-card border-0 shadow-sm" style="border-left-color: #6f42c1;">
+                <div class="card-body">
+                    <p class="text-muted small mb-2 text-uppercase">Total Students</p>
+                    <h2 class="mb-0">{{ total_students }}</h2>
+                    <small class="text-info">Analyzed</small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Performance Table -->
+    <div class="row g-4">
+        <div class="col-12">
+            <div class="card shadow-sm border-0">
+                <div class="card-body">
+                    <h5 class="mb-4">Student Performance Details</h5>
+                    <div class="mb-3">
+                        <input type="text" id="analyticsFilter" class="form-control form-control-sm" placeholder="Filter performance table..." onkeyup="filterTable('analyticsFilter', 'analyticsTable')">
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0" id="analyticsTable">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Student Name</th>
+                                    <th>Admission Number</th>
+                                    <th>Average Score</th>
+                                    <th>Marks Submitted</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for entry in class_data %}
+                                    <tr>
+                                        <td>{{ entry.student_name }}</td>
+                                        <td>{{ entry.admission }}</td>
+                                        <td>
+                                            <span class="badge bg-{% if entry.average >= class_average %}success{% else %}warning{% endif %}">
+                                                {{ entry.average }}%
+                                            </span>
+                                        </td>
+                                        <td>{{ entry.marks_count }}</td>
+                                        <td>
+                                            {% if entry.average >= class_average %}
+                                                <span class="text-success"><i class="fas fa-check-circle"></i> Above Average</span>
+                                            {% else %}
+                                                <span class="text-warning"><i class="fas fa-exclamation-circle"></i> Below Average</span>
+                                            {% endif %}
+                                        </td>
+                                    </tr>
+                                {% empty %}
+                                    <tr>
+                                        <td colspan="5" class="text-muted text-center py-4">No student data available.</td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Insights Section -->
+    <div class="row g-4 mt-4">
+        <div class="col-lg-6">
+            <div class="card shadow-sm border-0">
+                <div class="card-body">
+                    <h5 class="mb-3">Key Insights</h5>
+                    <ul class="list-unstyled">
+                        <li class="mb-2"><i class="fas fa-lightbulb text-warning me-2"></i> <strong>Performance Gap:</strong> {% if lowest_average %}{{ highest_average }} - {{ lowest_average }} = {% endif %}Variance between top and lowest performers</li>
+                        <li class="mb-2"><i class="fas fa-chart-line text-info me-2"></i> <strong>Class Average:</strong> {{ class_average }}% indicates {% if class_average >= 70 %}strong{% elif class_average >= 50 %}moderate{% else %}weak{% endif %} overall performance</li>
+                        <li class="mb-2"><i class="fas fa-users text-primary me-2"></i> <strong>Total Assessed:</strong> {{ total_students }} students with submitted marks</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-6">
+            <div class="card shadow-sm border-0">
+                <div class="card-body">
+                    <h5 class="mb-3">Recommendations</h5>
+                    <ul class="list-unstyled">
+                        <li class="mb-2"><i class="fas fa-star text-success me-2"></i> Celebrate top performers and share their study strategies</li>
+                        <li class="mb-2"><i class="fas fa-hand-holding-heart text-danger me-2"></i> Provide additional support to students below average</li>
+                        <li class="mb-2"><i class="fas fa-book text-primary me-2"></i> Conduct targeted interventions in weak subject areas</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function filterTable(inputId, tableId) {
+    const input = document.getElementById(inputId);
+    const filter = input.value.toUpperCase();
+    const table = document.getElementById(tableId);
+    const rows = table.getElementsByTagName('tr');
+
+    for (let i = 1; i < rows.length; i++) {
+        const row = rows[i];
+        const cells = row.getElementsByTagName('td');
+        let found = false;
+
+        for (let j = 0; j < cells.length; j++) {
+            const cell = cells[j];
+            if (cell) {
+                const textValue = cell.textContent || cell.innerText;
+                if (textValue.toUpperCase().indexOf(filter) > -1) {
+                    found = true;
+                    break;
+                }
+            }
+        }
+
+        row.style.display = found ? '' : 'none';
+    }
+}
+</script>
+{% endblock %}

@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EduSMART - Smart Dashboard</title>
+    <link rel="icon" href="/static/edusmart-logo.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="/static/style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body class="dashboard-body">
+    <div class="dashboard-wrapper">
+        <!-- Sidebar -->
+        <div class="sidebar">
+            <div class="sidebar-header">
+                <div class="sidebar-logo">
+                    <i class="fas fa-school"></i>
+                </div>
+                <h3><span class="brand-edu">Edu</span><span class="brand-smart">SMART</span></h3>
+                <p>Smart System</p>
+            </div>
+            <div class="sidebar-menu" id="sidebarMenu">
+                <!-- Dynamic menu will load here -->
+            </div>
+        </div>
+        
+        <!-- Main Content -->
+        <div class="main-content">
+            <div class="top-bar">
+                <div class="page-title">
+                    <h2 id="pageTitle">Dashboard</h2>
+                    <p id="pageSubtitle">Hi, Welcome back!</p>
+                </div>
+                <div class="top-actions">
+                    <button id="sidebarToggle" class="sidebar-toggle-btn" type="button" aria-label="Toggle sidebar">
+                        <i class="fas fa-bars"></i>
+                    </button>
+                    <a href="{% url 'clear_notifications' %}" class="notification-bell" title="Notifications">
+                        <i class="fas fa-bell"></i>
+                        <span class="notification-count">0</span>
+                    </a>
+                    <div class="user-menu">
+                        <div class="user-info">
+                            <div class="user-name" id="userName">User Name</div>
+                            <div class="user-role" id="userRole">Role</div>
+                        </div>
+                        <div class="user-avatar" id="userAvatar">U</div>
+                        <i class="fas fa-sign-out-alt logout-icon" id="logoutBtn"></i>
+                    </div>
+                </div>
+            </div>
+            
+            <div id="dynamicContent">
+                <!-- Dynamic content loads here -->
+                <div class="card">Loading dashboard...</div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Footer removed from this page — footer retained in sidebar only -->
+    
+    <script src="/static/script.js"></script>
+</body>
+</html>

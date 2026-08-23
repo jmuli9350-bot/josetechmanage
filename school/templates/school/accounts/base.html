@@ -1,0 +1,32 @@
+{% extends 'base.html' %}
+
+{% block sidebar %}
+    <a href="{% url 'accounts_dashboard' %}" class="menu-item {% if section == 'dashboard' %}active{% endif %}">
+        <i class="fas fa-chart-line"></i>
+        <span>Dashboard Overview</span>
+    </a>
+    <a href="{% url 'student_balances' %}" class="menu-item {% if section == 'balances' %}active{% endif %}">
+        <i class="fas fa-wallet"></i>
+        <span>Student Balances</span>
+    </a>
+    <a href="{% url 'accounts_payments_overview' %}" class="menu-item {% if section == 'payments' or section == 'create_invoice' or section == 'invoices' or section == 'record_payment' or section == 'payment_history' %}active{% endif %}">
+        <i class="fas fa-credit-card"></i>
+        <span>Payments</span>
+    </a>
+    <a href="{% url 'expense_list' %}" class="menu-item {% if section == 'expenses' or section == 'record_expense' %}active{% endif %}">
+        <i class="fas fa-receipt"></i>
+        <span>Expenses</span>
+    </a>
+    <a href="{% url 'pos_dashboard' %}" class="menu-item {% if section == 'pos' %}active{% endif %}">
+        <i class="fas fa-store"></i>
+        <span>POS</span>
+    </a>
+    <a href="{% url 'financial_report' %}" class="menu-item {% if section == 'reports' %}active{% endif %}">
+        <i class="fas fa-chart-bar"></i>
+        <span>Financial Reports</span>
+    </a>
+    <a href="{% url 'accounts_settings' %}#finance-access-card" class="menu-item {% if section == 'settings' %}active{% endif %}">
+        <i class="fas fa-cog"></i>
+        <span>Settings</span>
+    </a>
+{% endblock %}

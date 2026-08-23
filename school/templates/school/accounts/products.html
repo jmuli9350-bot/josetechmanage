@@ -1,0 +1,223 @@
+{% extends 'school/accounts/base.html' %}
+
+{% block title %}Products - {{ school_name|default:'School Portal' }}{% endblock %}
+{% block page_title %}Products{% endblock %}
+{% block page_subtitle %}Track inventory items, pricing, and reorder levels for the POS system.{% endblock %}
+
+{% block content %}
+    <style>
+        .form-card { display: block; }
+        .form-card.active { display: block; }
+        .product-grid {
+            display: grid;
+            grid-template-columns: 1fr 1.4fr;
+            gap: 30px;
+            align-items: start;
+        }
+        .product-list-column {
+            background: #fff;
+            border: 1px solid #e0e0e0;
+            border-radius: 12px;
+            padding: 24px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.04);
+        }
+        .table-responsive {
+            overflow-x: auto;
+        }
+        .table-responsive table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 16px;
+            min-width: 650px;
+        }
+        .table-responsive th,
+        .table-responsive td {
+            text-align: left;
+            padding: 14px 16px;
+            border-bottom: 1px solid #e8eaed;
+            vertical-align: top;
+        }
+        .table-responsive th {
+            color: #2f3e56;
+            font-size: 13px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            background: #fbfdff;
+        }
+        .table-responsive tr:hover td {
+            background: #f8f9fb;
+        }
+        .table-action-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 90px;
+            padding: 8px 12px;
+            border-radius: 8px;
+            border: 1px solid #e0e0e0;
+            background: #fff;
+            color: #e74c3c;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .table-action-btn:hover {
+            background: #fdecea;
+            border-color: #e9b8b4;
+        }
+        .low-stock {
+            color: #e74c3c;
+            font-weight: 700;
+        }
+        .form-card {
+            background: linear-gradient(135deg, #f5f7fa 0%, #e9ecef 100%);
+            border: 1px solid #e0e0e0;
+            border-radius: 12px;
+            padding: 28px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        }
+        .form-card .section-title {
+            color: #2c3e50;
+            font-size: 16px !important;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #667eea;
+            padding-bottom: 12px;
+        }
+        .form-card input, .form-card select, .form-card textarea {
+            border: 1.5px solid #ddd;
+            border-radius: 8px;
+            padding: 10px 14px;
+            font-size: 14px;
+            transition: all 0.3s ease;
+        }
+        .form-card input:focus, .form-card select:focus, .form-card textarea:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+            background-color: #f9fafb;
+        }
+        .form-card label {
+            display: block;
+            font-weight: 600;
+            color: #34495e;
+            margin-bottom: 8px;
+            font-size: 13px;
+        }
+        .form-card .form-row {
+            display: flex;
+            gap: 16px;
+            margin-bottom: 18px;
+        }
+        .form-card .form-group {
+            flex: 1;
+        }
+        .form-card .action-btn {
+            width: 100%;
+            padding: 12px 24px;
+            font-size: 15px;
+            font-weight: 600;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            border-radius: 8px;
+            color: white;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        .form-card .action-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+    </style>
+
+    <div class="section-box">
+        <div class="section-header" style="justify-content: space-between; align-items: center;">
+            <div class="section-title"><i class="fas fa-boxes"></i> Products</div>
+            <button onclick="document.getElementById('newProduct').classList.toggle('active'); this.textContent = document.getElementById('newProduct').classList.contains('active') ? 'Cancel' : 'Add Product';" class="action-btn secondary">Add Product</button>
+        </div>
+
+        <div class="product-grid">
+            <div class="form-card" id="newProduct">
+                <h3 class="section-title" style="margin-bottom: 16px; font-size: 16px;"><i class="fas fa-plus-circle"></i> Add New Product</h3>
+                <form method="POST">
+                    {% csrf_token %}
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="name">Product Name</label>
+                            <input id="name" name="name" type="text" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="category">Category</label>
+                            <input id="category" name="category" type="text" placeholder="e.g., Stationery">
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="purchase_price">Unit Price (Ksh)</label>
+                            <input id="purchase_price" name="purchase_price" type="number" step="0.01" value="0.00" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="selling_price">Sell Price (Ksh)</label>
+                            <input id="selling_price" name="selling_price" type="number" step="0.01" value="0.00" required>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="reorder_level">Reorder Level</label>
+                            <input id="reorder_level" name="reorder_level" type="number" value="5">
+                        </div>
+                        <div class="form-group">
+                            <label for="quantity">Quantity</label>
+                            <input id="quantity" name="quantity" type="number" value="0">
+                        </div>
+                    </div>
+                    <button type="submit" class="action-btn">Create Product</button>
+                </form>
+            </div>
+
+            <div class="product-list-column">
+                        <div class="section-header" style="margin-bottom: 18px;">
+                        <div class="section-title"><i class="fas fa-warehouse"></i> Product List</div>
+                    </div>
+                    {% if products %}
+                    <div class="table-responsive">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>#</th>
+                                    <th>Name</th>
+                                    <th>Unit Price</th>
+                                    <th>Remaining</th>
+                                    <th>Sell Price</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for product in products %}
+                                    <tr>
+                                        <td>{{ forloop.counter }}</td>
+                                        <td>{{ product.name }}</td>
+                                        <td>Ksh {{ product.purchase_price }}</td>
+                                        <td class="{% if product.current_stock < product.reorder_level %}low-stock{% endif %}">{{ product.current_stock }}</td>
+                                        <td>Ksh {{ product.selling_price }}</td>
+                                        <td>
+                                            <form method="post" action="{% url 'delete_product' product.id %}" onsubmit="return confirm('Delete this product?');">
+                                                {% csrf_token %}
+                                                <button type="submit" class="table-action-btn">Delete</button>
+                                            </form>
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <div class="empty-state">
+                        <i class="fas fa-box-open"></i>
+                        <p>No products added yet.</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+{% endblock %}

@@ -1,0 +1,336 @@
+{% extends 'base.html' %}
+{% block title %}{{ school.name }} Details{% endblock %}
+
+{% block sidebar %}{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* Hide sidebar and adjust main content */
+    .sidebar {
+        display: none !important;
+    }
+    .main-content {
+        margin-left: 0 !important;
+    }
+
+    /* Receipt Modal Styles */
+    .receipt-modal {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0, 0, 0, 0.7);
+        z-index: 9999;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .receipt-modal.active {
+        display: flex;
+    }
+
+    .receipt-modal-content {
+        background: white;
+        border-radius: 12px;
+        max-width: 800px;
+        max-height: 90vh;
+        overflow-y: auto;
+        width: 95%;
+        position: relative;
+        box-shadow: 0 25px 50px rgba(0, 0, 0, 0.25);
+    }
+
+    .receipt-modal-header {
+        padding: 20px 24px;
+        border-bottom: 1px solid #e5e7eb;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border-radius: 12px 12px 0 0;
+    }
+
+    .receipt-modal-header h5 {
+        margin: 0;
+        color: white;
+        font-size: 18px;
+        font-weight: 600;
+    }
+
+    .receipt-modal-close {
+        background: rgba(255, 255, 255, 0.2);
+        border: none;
+        color: white;
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+        cursor: pointer;
+        font-size: 18px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: background 0.2s;
+    }
+
+    .receipt-modal-close:hover {
+        background: rgba(255, 255, 255, 0.3);
+    }
+
+    .receipt-modal-body {
+        padding: 24px;
+    }
+
+    .receipt-modal-footer {
+        padding: 16px 24px;
+        border-top: 1px solid #e5e7eb;
+        display: flex;
+        justify-content: flex-end;
+        gap: 12px;
+        background: #f9fafb;
+        border-radius: 0 0 12px 12px;
+    }
+
+    .receipt-loading {
+        text-align: center;
+        padding: 60px 20px;
+        color: #6b7280;
+    }
+
+    .receipt-loading i {
+        font-size: 48px;
+        margin-bottom: 16px;
+        animation: spin 1s linear infinite;
+    }
+
+    @keyframes spin {
+        from { transform: rotate(0deg); }
+        to { transform: rotate(360deg); }
+    }
+
+    @media print {
+        @page { size: auto; margin: 10mm; }
+        html, body { width: 100%; margin: 0; padding: 0; }
+        body * { visibility: hidden; }
+        .receipt-modal-content, .receipt-modal-content * { visibility: visible; }
+        .receipt-modal-content { position: absolute; left: 0; top: 0; width: 100%; max-width: 100%; box-shadow: none; border-radius: 0; background: white; }
+        .receipt-modal-header, .receipt-modal-footer { display: none !important; }
+        .receipt-modal-body { padding: 0; overflow: visible; }
+        .receipt-container { visibility: visible; position: relative; width: 100%; page-break-inside: avoid; }
+        .btn, .btn * { display: none !important; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-start mb-4">
+            <div>
+                <h3>{{ school.name }}</h3>
+                <p class="text-muted">School administration details and current subscriptions.</p>
+            </div>
+            <div class="d-flex gap-2">
+                <a href="{% url 'admin_panel_school_list' %}" class="btn btn-outline-secondary">Back to Registered Schools</a>
+                {% if school.is_active %}
+                    <form method="post" action="{% url 'suspend_school' school.id %}" style="display:inline-block; margin:0;">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-warning">Suspend School</button>
+                    </form>
+                {% else %}
+                    <form method="post" action="{% url 'unsuspend_school' school.id %}" style="display:inline-block; margin:0;">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-success">Reactivate School</button>
+                    </form>
+                {% endif %}
+                <a href="{% url 'delete_school_confirm' school.id %}" class="btn btn-danger">Delete School</a>
+            </div>
+        </div>
+        <div class="card p-4 mb-4">
+            <div class="row gx-4 gy-4">
+                <div class="col-md-6">
+                    <h5>School Details</h5>
+                    <p><strong>Email:</strong> {{ school.email|default:'—' }}</p>
+                    <p><strong>Phone:</strong> {{ school.phone|default:'—' }}</p>
+                    <p><strong>Website:</strong> {{ school.website|default:'—' }}</p>
+                    <p><strong>Address:</strong> {{ school.address|default:'—' }}</p>
+                    <p><strong>Status:</strong> {{ school.is_active|yesno:'Active,Inactive' }}</p>
+                </div>
+                <div class="col-md-6">
+                    <h5>School Logo</h5>
+                    {% if school.logo %}
+                        <img src="{{ school.logo.url }}" alt="{{ school.name }} logo" class="img-fluid rounded" style="max-height: 220px;">
+                    {% elif school.logo_url %}
+                        <img src="{{ school.logo_url }}" alt="{{ school.name }} logo" class="img-fluid rounded" style="max-height: 220px;">
+                    {% else %}
+                        <div class="p-4 bg-light rounded text-center">No logo available.</div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        <div class="row gx-4 gy-4">
+            <div class="col-lg-6">
+                <div class="card p-4">
+                    <h5>Subscriptions</h5>
+                    <p class="text-muted small mb-2">{{ subscriptions|length }} subscription{{ subscriptions|length|pluralize }} found</p>
+                    <div class="mb-3">
+                        <input type="text" id="subscriptionFilter" class="form-control form-control-sm" placeholder="Filter subscriptions..." onkeyup="filterTable('subscriptionFilter', 'subscriptionTable')">
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-sm" id="subscriptionTable">
+                            <thead>
+                                <tr>
+                                    <th>Package</th>
+                                    <th>Active</th>
+                                    <th>Starts</th>
+                                    <th>Ends</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for sub in subscriptions %}
+                                    <tr>
+                                        <td>{{ sub.package.name }}</td>
+                                        <td>{{ sub.active|yesno:'Yes,No' }}</td>
+                                        <td>{{ sub.start_date|date:'Y-m-d' }}</td>
+                                        <td>{{ sub.end_date|date:'Y-m-d' }}</td>
+                                        <td>
+                                            <button onclick="openSubscriptionReceipt({{ sub.id }})" class="btn btn-sm btn-outline-success" style="border:none;cursor:pointer;">
+                                                <i class="fas fa-print"></i> Receipt
+                                            </button>
+                                        </td>
+                                    </tr>
+                                {% empty %}
+                                    <tr><td colspan="5">No subscriptions found.</td></tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-6">
+                <div class="card p-4">
+                    <h5>Activation Codes Used</h5>
+                    <p class="text-muted small mb-2">{{ activation_codes|length }} activation code{{ activation_codes|length|pluralize }} used</p>
+                    <div class="mb-3">
+                        <input type="text" id="activationFilter" class="form-control form-control-sm" placeholder="Filter activation codes..." onkeyup="filterTable('activationFilter', 'activationTable')">
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-sm" id="activationTable">
+                            <thead>
+                                <tr>
+                                    <th>Code</th>
+                                    <th>Package</th>
+                                    <th>Used At</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for code in activation_codes %}
+                                    <tr>
+                                        <td>{{ code.code }}</td>
+                                        <td>{{ code.package.name }}</td>
+                                        <td>{{ code.used_at|date:'Y-m-d H:i' }}</td>
+                                    </tr>
+                                {% empty %}
+                                    <tr><td colspan="3">No activation codes have been used by this school yet.</td></tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Subscription Receipt Modal -->
+<div id="receiptModal" class="receipt-modal">
+    <div class="receipt-modal-content">
+        <div class="receipt-modal-header">
+            <h5><i class="fas fa-receipt"></i> Subscription Receipt Preview</h5>
+            <button class="receipt-modal-close" onclick="closeReceiptModal()">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        <div class="receipt-modal-body" id="receiptModalBody">
+            <div class="receipt-loading">
+                <i class="fas fa-spinner"></i>
+                <p>Loading receipt...</p>
+            </div>
+        </div>
+        <div class="receipt-modal-footer">
+            <button class="btn btn-secondary" onclick="closeReceiptModal()">Close</button>
+            <button class="btn btn-primary" onclick="printReceipt()">
+                <i class="fas fa-print"></i> Print Receipt
+            </button>
+        </div>
+    </div>
+</div>
+
+<script>
+function filterTable(inputId, tableId) {
+    const input = document.getElementById(inputId);
+    const filter = input.value.toUpperCase();
+    const table = document.getElementById(tableId);
+    const rows = table.getElementsByTagName('tr');
+
+    for (let i = 1; i < rows.length; i++) {
+        const row = rows[i];
+        const cells = row.getElementsByTagName('td');
+        let found = false;
+
+        for (let j = 0; j < cells.length; j++) {
+            const cell = cells[j];
+            if (cell) {
+                const textValue = cell.textContent || cell.innerText;
+                if (textValue.toUpperCase().indexOf(filter) > -1) {
+                    found = true;
+                    break;
+                }
+            }
+        }
+
+        row.style.display = found ? '' : 'none';
+    }
+}
+
+function openSubscriptionReceipt(subscriptionId) {
+    const modal = document.getElementById('receiptModal');
+    const modalBody = document.getElementById('receiptModalBody');
+
+    modal.classList.add('active');
+    modalBody.innerHTML = '<div class="receipt-loading"><i class="fas fa-spinner"></i><p>Loading receipt...</p></div>';
+
+    // Fetch receipt HTML via AJAX
+    fetch(`/superadmin/subscription/${subscriptionId}/receipt/ajax/`)
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                modalBody.innerHTML = data.html;
+            } else {
+                modalBody.innerHTML = '<div class="alert alert-danger">Error loading receipt: ' + data.error + '</div>';
+            }
+        })
+        .catch(error => {
+            modalBody.innerHTML = '<div class="alert alert-danger">Error loading receipt. Please try again.</div>';
+        });
+}
+
+function closeReceiptModal() {
+    const modal = document.getElementById('receiptModal');
+    modal.classList.remove('active');
+}
+
+function printReceipt() {
+    window.print();
+}
+
+// Close modal on outside click
+document.getElementById('receiptModal').addEventListener('click', function(e) {
+    if (e.target === this) {
+        closeReceiptModal();
+    }
+});
+</script>
+{% endblock %}

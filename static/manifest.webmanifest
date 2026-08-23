@@ -1,0 +1,20 @@
+{
+  "name": "EduSMART School Management",
+  "short_name": "EduSMART",
+  "id": "/welcome/",
+  "description": "School operations, finance, academics, attendance and communication.",
+  "start_url": "/welcome/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f5f7fb",
+  "theme_color": "#263878",
+  "categories": ["business", "education", "productivity"],
+  "shortcuts": [
+    {"name": "Sign in", "url": "/login/", "icons": [{"src": "/static/edusmart-logo.svg", "sizes": "180x180", "type": "image/svg+xml"}]},
+    {"name": "Create account", "url": "/register/", "icons": [{"src": "/static/edusmart-logo.svg", "sizes": "180x180", "type": "image/svg+xml"}]}
+  ],
+  "icons": [
+    {"src": "/static/edusmart-logo.svg", "sizes": "180x180", "type": "image/svg+xml", "purpose": "any"}
+  ]
+}

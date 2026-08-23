@@ -1,0 +1,128 @@
+{% extends 'base.html' %}
+
+{% block page_title %}Academics{% endblock %}
+{% block page_subtitle %}Your academic progress and learning summary{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-0">
+    <div class="row g-4">
+        <div class="col-12">
+            <div class="card shadow-sm border-0">
+                <div class="card-body">
+                    <div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center">
+                        <div>
+                            <h5 class="mb-1">Academic Snapshot</h5>
+                            <p class="text-muted mb-0">Track your term performance, attendance, subjects, and upcoming assessments.</p>
+                        </div>
+                        <div class="mt-3 mt-md-0">
+                            <span class="badge bg-primary">Class {{ student.class_name|default:'Not assigned' }}</span>
+                            {% if student.pathway %}<span class="badge bg-info text-dark">{{ student.pathway }}</span>{% endif %}
+                            <span class="badge bg-secondary">{{ selected_term }}</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-3 col-md-6">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-body">
+                    <p class="text-uppercase text-muted small mb-2">Average Score</p>
+                    <h2 class="mb-0">{{ average_score|default:'N/A' }}{% if average_score %}%{% endif %}</h2>
+                    <p class="text-success small mb-0">{% if average_score %}Updated from submitted marks{% else %}No marks available yet{% endif %}</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-3 col-md-6">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-body">
+                    <p class="text-uppercase text-muted small mb-2">Attendance</p>
+                    <h2 class="mb-0">94%</h2>
+                    <p class="text-success small mb-0">Excellent attendance</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-3 col-md-6">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-body">
+                    <p class="text-uppercase text-muted small mb-2">Published Records</p>
+                    <h2 class="mb-0">{{ subject_count|default:'0' }}</h2>
+                    <p class="text-muted small mb-0">Submitted subject marks</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-12">
+            <div class="card shadow-sm border-0">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center mb-4">
+                        <div>
+                            <h5 class="mb-1">Subject Progress</h5>
+                            <p class="text-muted mb-0">Your current performance per subject.</p>
+                        </div>
+                        <form method="get" action="{% url 'student_view_report' %}" class="d-flex align-items-center gap-2 flex-wrap">
+                            <div class="input-group input-group-sm">
+                                <label class="input-group-text" for="assessmentTypeSelect">Assessment Type</label>
+                                <select id="assessmentTypeSelect" name="assessment_type" class="form-select">
+                                    <option value="">Select assessment type</option>
+                                    {% for atype in assessment_types %}
+                                        <option value="{{ atype }}" {% if selected_assessment_type == atype %}selected{% endif %}>{{ atype }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="input-group input-group-sm">
+                                <label class="input-group-text" for="termSelect">Term</label>
+                                <select id="termSelect" name="term" class="form-select">
+                                    <option value="">Select term</option>
+                                    <option value="Term 1" {% if selected_term == 'Term 1' %}selected{% endif %}>Term 1</option>
+                                    <option value="Term 2" {% if selected_term == 'Term 2' %}selected{% endif %}>Term 2</option>
+                                    <option value="Term 3" {% if selected_term == 'Term 3' %}selected{% endif %}>Term 3</option>
+                                </select>
+                            </div>
+                            <div class="input-group input-group-sm">
+                                <label class="input-group-text" for="classSelect">Class</label>
+                                <select id="classSelect" name="class" class="form-select">
+                                    <option value="" {% if not student_class %}selected{% endif %}>Select class</option>
+                                    {% for class_name in class_options %}
+                                        <option value="{{ class_name }}" {% if student_class == class_name %}selected{% endif %}>{{ class_name }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <button type="submit" class="btn btn-primary btn-sm"><i class="fas fa-download"></i> View Full Report</button>
+                        </form>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0 w-100">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Subject</th>
+                                    <th>Teacher</th>
+                                    <th>Grade</th>
+                                    <th>Teacher Comment</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% if subjects %}
+                                    {% for s in subjects %}
+                                        <tr>
+                                            <td>{{ s.name }}</td>
+                                            <td>{{ s.teacher_name }}</td>
+                                            <td>{{ s.grade }}</td>
+                                            <td>{{ s.comment }}</td>
+                                        </tr>
+                                    {% endfor %}
+                                {% else %}
+                                    <tr>
+                                        <td colspan="4" class="text-muted py-4">No academic records available for this student.</td>
+                                    </tr>
+                                {% endif %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+{% endblock %}

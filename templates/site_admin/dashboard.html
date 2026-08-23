@@ -1,0 +1,89 @@
+{% extends 'site_admin/base_site_admin.html' %}
+
+{% block content %}
+<div class="dashboard-overview">
+    <h2>Dashboard Overview</h2>
+    <p class="text-muted">Welcome to the Superadmin Dashboard</p>
+</div>
+
+<div class="row mt-4">
+    <div class="col-md-3">
+        <div class="card text-white bg-primary mb-3">
+            <div class="card-header">Total Schools</div>
+            <div class="card-body">
+                <h1 class="card-title">{{ total_schools }}</h1>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-white bg-success mb-3">
+            <div class="card-header">Total Packages</div>
+            <div class="card-body">
+                <h1 class="card-title">{{ total_packages|default:0 }}</h1>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-white bg-warning mb-3">
+            <div class="card-header">Activation Codes</div>
+            <div class="card-body">
+                <h1 class="card-title">{{ total_activation_codes }}</h1>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-white bg-info mb-3">
+            <div class="card-header">Active Subscriptions</div>
+            <div class="card-body">
+                <h1 class="card-title">{{ active_subscriptions|default:0 }}</h1>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mt-4">
+    <div class="col-md-12">
+        <div class="card mb-4">
+            <div class="card-header bg-primary text-white">
+                <i class="fas fa-chart-bar"></i> Top Activity Schools
+            </div>
+            <div class="card-body">
+                <table class="table table-striped mb-0">
+                    <thead>
+                        <tr>
+                            <th>School Name</th>
+                            <th>Activity</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for school in top_activity_schools %}
+                        <tr>
+                            <td>{{ school.name }}</td>
+                            <td>{{ school.user_count|default:0 }} users</td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="2" class="text-center">No activity data available</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mt-4">
+    <div class="col-md-12">
+        <div class="card mb-4">
+            <div class="card-header bg-info text-white">
+                <i class="fas fa-users"></i> Total Users
+            </div>
+            <div class="card-body">
+                <h1 class="card-title">{{ total_users|default:0 }}</h1>
+                <p class="text-muted">Registered users across all schools</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

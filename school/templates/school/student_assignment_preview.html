@@ -1,0 +1,34 @@
+{% extends 'base.html' %}
+
+{% block page_title %}{{ assignment.title }}{% endblock %}
+{% block page_subtitle %}Assignment preview{% endblock %}
+
+{% block content %}
+<div class="card shadow-sm border-0">
+    <div class="card-body">
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-3">
+            <div>
+                <h4 class="mb-1">{{ assignment.title }}</h4>
+                <p class="text-muted mb-0">From {{ assignment.teacher.get_full_name }} | Due {{ assignment.expires_at|date:"M d, Y H:i" }}</p>
+            </div>
+            <div class="d-flex gap-2">
+                <button type="button" class="btn btn-primary" onclick="window.print()"><i class="fas fa-print me-2"></i>Print</button>
+                <a href="{% url 'student_assignments' %}" class="btn btn-outline-secondary">Back</a>
+            </div>
+        </div>
+        {% if assignment.instructions %}<div class="alert alert-light border mb-3"><strong>Instructions</strong><div class="mt-1">{{ assignment.instructions|linebreaksbr }}</div></div>{% endif %}
+        <div class="assignment-preview border rounded overflow-hidden">
+            <iframe src="{{ attachment_url }}" title="{{ assignment.title }}" style="width:100%; height:75vh; border:0;" loading="lazy"></iframe>
+        </div>
+    </div>
+</div>
+<style>
+    @media print {
+        .sidebar, .top-bar, .btn, .alert { display: none !important; }
+        .main-content { margin: 0; padding: 0; }
+        .card { border: 0 !important; box-shadow: none !important; }
+        .assignment-preview { border: 0 !important; }
+        iframe { height: 100vh !important; }
+    }
+</style>
+{% endblock %}

@@ -1,0 +1,58 @@
+{% extends "school/admin/base.html" %}
+{% block title %}System Settings{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1><i class="fas fa-cog"></i> System Settings</h1>
+    <p>Configure global system settings and preferences.</p>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h5><i class="fas fa-building"></i> System Information</h5>
+    </div>
+    <form method="post" class="card-body">
+        {% csrf_token %}
+
+        <div class="mb-3">
+            <label class="form-label" for="school_name">School Name</label>
+            <input type="text" class="form-control" id="school_name" name="school_name"
+                   value="{{ settings.school_name }}" required>
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label" for="tagline">Tagline</label>
+            <input type="text" class="form-control" id="tagline" name="tagline"
+                   value="{{ settings.tagline }}">
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label" for="school_email">Email</label>
+            <input type="email" class="form-control" id="school_email" name="school_email"
+                   value="{{ settings.school_email }}">
+        </div>
+
+        <div class="row">
+            <div class="col-md-6 mb-3">
+                <label class="form-label" for="school_phone">Phone</label>
+                <input type="tel" class="form-control" id="school_phone" name="school_phone"
+                       value="{{ settings.school_phone }}">
+            </div>
+            <div class="col-md-6 mb-3">
+                <label class="form-label" for="school_address">Address</label>
+                <input type="text" class="form-control" id="school_address" name="school_address"
+                       value="{{ settings.school_address }}">
+            </div>
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label" for="footer_text">Footer Text</label>
+            <textarea class="form-control" id="footer_text" name="footer_text" rows="3">{{ settings.footer_text }}</textarea>
+        </div>
+
+        <button type="submit" class="btn btn-primary">
+            <i class="fas fa-save"></i> Save Settings
+        </button>
+    </form>
+</div>
+{% endblock %}

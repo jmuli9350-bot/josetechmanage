@@ -1,0 +1,41 @@
+{% extends 'base.html' %}
+
+{% block title %}Create Superadmin{% endblock %}
+
+{% block content %}
+<div class="auth-container">
+    <div class="auth-header">
+        <h1>Create Superadmin Account</h1>
+        <p>Set up the first EduSMART superadmin user.</p>
+    </div>
+
+    {% if messages %}
+        <div class="messages">
+            {% for message in messages %}
+                <div class="message {{ message.tags }}">{{ message }}</div>
+            {% endfor %}
+        </div>
+    {% endif %}
+
+    <form method="POST" action="" class="auth-form">
+        {% csrf_token %}
+        <label for="username">Username</label>
+        <input id="username" name="username" type="text" required autofocus>
+
+        <label for="email">Email (optional)</label>
+        <input id="email" name="email" type="email">
+
+        <label for="password">Password</label>
+        <input id="password" name="password" type="password" required>
+
+        <label for="password_confirm">Confirm Password</label>
+        <input id="password_confirm" name="password_confirm" type="password" required>
+
+        <button type="submit" class="primary-button">Create Superadmin</button>
+    </form>
+
+    <p class="small-text">
+        Already have an account? <a href="{% url 'login' %}">Sign in</a>.
+    </p>
+</div>
+{% endblock %}

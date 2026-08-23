@@ -1,0 +1,379 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ student.get_full_name }} - Account Details</title>
+    <link rel="stylesheet" href="{% static 'style.css' %}">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body { font-family: 'Inter', sans-serif; background: #f4f7fb; color: #17233d; }
+        .detail-page { max-width: 820px; margin: 16px auto; padding: 0 12px; }
+        .detail-card { background: #ffffff; border-radius: 16px; box-shadow: 0 12px 30px rgba(15, 23, 42, 0.06); overflow: hidden; }
+        .detail-header { background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%); color: white; padding: 16px 18px; display: grid; grid-template-columns: auto 1fr; gap: 14px; align-items: center; }
+        .detail-avatar { width: 72px; height: 72px; border-radius: 50%; background: rgba(255,255,255,0.18); display: flex; align-items: center; justify-content: center; font-size: 26px; font-weight: 800; }
+        .detail-info h1 { margin:0; font-size: 24px; letter-spacing: -0.03em; }
+        .detail-info p { margin: 5px 0; opacity: 0.85; font-size: 13px; }
+        .status-pill { display:inline-flex; align-items:center; gap:6px; background:#eef2ff; color:#4338ca; border-radius:999px; padding:5px 10px; font-size:12px; font-weight:600; }
+        .status-pill.suspended { background:#fee2e2; color:#b91c1c; }
+        .detail-grid { display:grid; grid-template-columns: 1fr 1fr; gap: 16px; padding: 20px 22px; }
+        .section-card { background:#f8fafc; border:1px solid #e2e8f0; border-radius:14px; padding:16px; }
+        .section-title { display:flex; align-items:center; gap:10px; margin-bottom:12px; font-size:14px; font-weight:700; color:#111827; }
+        .section-title i { color:#4f46e5; }
+        .info-row { display:grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .info-item { margin-bottom: 10px; }
+        .info-item strong { display:block; margin-bottom:4px; color:#334155; font-size:13px; }
+        .info-item span { color:#475569; font-size:13px; }
+        .details-table { width:100%; border-collapse:collapse; }
+        .details-table th, .details-table td { padding: 10px 8px; border-bottom:1px solid #e2e8f0; text-align:left; }
+        .details-table th { background:#f1f5f9; color:#475569; font-size:12px; text-transform:uppercase; letter-spacing:0.02em; }
+        .badge { display:inline-flex; align-items:center; padding:4px 10px; border-radius:999px; font-size:11px; font-weight:700; }
+        .badge-primary { background:#e0e7ff; color:#3730a3; }
+        .actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:14px; }
+        .actions a { text-decoration:none; padding:10px 14px; border-radius:10px; font-weight:600; font-size:13px; transition: all 0.2s ease; }
+        .actions .btn-primary { background:#4f46e5; color:white; }
+        .actions .btn-secondary { background:#f1f5f9; color:#334155; }
+        .actions .btn-primary:hover { transform: translateY(-2px); }
+        @media (max-width: 820px) { .detail-header, .detail-grid { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+    <div class="detail-page">
+        <div class="detail-card">
+            <div class="detail-header">
+                <div class="detail-avatar">{{ student.first_name|first }}</div>
+                <div class="detail-info">
+                    <h1>{{ student.get_full_name }}</h1>
+                    <p><i class="fas fa-user"></i> {{ student.username }}</p>
+                    <p><i class="fas fa-envelope"></i> {{ student.email|default:'No email provided' }}</p>
+                    <p><i class="fas fa-briefcase"></i> {{ student.get_role_display }}</p>
+                    <div class="status-pill {% if not student.is_active %}suspended{% endif %}">
+                        <i class="fas fa-user-shield"></i>
+                        {% if student.is_active %}
+                            Active
+                        {% else %}
+                            Suspended
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <div class="detail-grid">
+                <div class="section-card">
+                    <div class="section-title"><i class="fas fa-id-badge"></i> Account Summary</div>
+                    <div class="info-row">
+                        <div class="info-item"><strong>Role</strong><span>{{ student.get_role_display }}</span></div>
+                        <div class="info-item"><strong>Username</strong><span>{{ student.username }}</span></div>
+                        <div class="info-item"><strong>Email</strong><span>{{ student.email|default:'N/A' }}</span></div>
+                        <div class="info-item"><strong>Account Created</strong><span>{{ student.date_joined|date:'M d, Y' }}</span></div>
+                    </div>
+                </div>
+                <div class="section-card">
+                    <div class="section-title"><i class="fas fa-address-card"></i> Personal Info</div>
+                    <div class="info-row">
+                        <div class="info-item"><strong>First name</strong><span>{{ student.first_name|default:'N/A' }}</span></div>
+                        <div class="info-item"><strong>Last name</strong><span>{{ student.last_name|default:'N/A' }}</span></div>
+                        <div class="info-item"><strong>Date of birth</strong><span>{{ student.date_of_birth|date:'M d, Y'|default:'N/A' }}</span></div>
+                        <div class="info-item"><strong>Phone</strong><span>{{ student.phone|default:'N/A' }}</span></div>
+                    </div>
+                </div>
+            </div>
+
+            {% if student.role == 'student' %}
+            <div class="detail-grid">
+                <div class="section-card">
+                    <div class="section-title"><i class="fas fa-school"></i> Student Admission</div>
+                    <div class="info-row">
+                        <div class="info-item"><strong>Admission number</strong><span>{{ student.admission_number|default:'N/A' }}</span></div>
+                        <div class="info-item"><strong>Class admitted</strong><span>{{ student.class_name|default:'N/A' }}</span></div>
+                        <div class="info-item"><strong>Birth certificate</strong><span>{{ student.birth_certificate_number|default:'N/A' }}</span></div>
+                        <div class="info-item"><strong>Guardian email</strong><span>{{ student.parent_email|default:'N/A' }}</span></div>
+                    </div>
+                </div>
+                <div class="section-card">
+                    <div class="section-title"><i class="fas fa-user-friends"></i> Parent / Guardian</div>
+                    <div class="info-row">
+                        <div class="info-item"><strong>Name</strong><span>{{ student.parent_name|default:'N/A' }}</span></div>
+                        <div class="info-item"><strong>Phone</strong><span>{{ student.parent_phone|default:'N/A' }}</span></div>
+                        <div class="info-item" style="grid-column: span 2;"><strong>Address</strong><span>{{ student.parent_address|default:'N/A' }}</span></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="section-card">
+                <div class="section-title"><i class="fas fa-bus"></i> Transport Information</div>
+                <div class="info-row">
+                    <div class="info-item"><strong>Mode</strong><span>{{ student.transport_mode|default:'N/A' }}</span></div>
+                    <div class="info-item"><strong>Route / Vehicle</strong><span>{{ student.transport_route|default:'N/A' }}</span></div>
+                    <div class="info-item"><strong>Pickup / Dropoff</strong><span>{{ student.transport_pickup_point|default:'N/A' }}</span></div>
+                    <div class="info-item"><strong>Contact</strong><span>{{ student.transport_contact_name|default:'N/A' }}{% if student.transport_contact_phone %}, {{ student.transport_contact_phone }}{% endif %}</span></div>
+                </div>
+            </div>
+
+            <div class="section-card">
+                <div class="section-title"><i class="fas fa-file-invoice-dollar"></i> Financial data</div>
+                {% if invoices or payments %}
+                <table class="details-table">
+                    <thead>
+                        <tr><th>Type</th><th>Details</th></tr>
+                    </thead>
+                    <tbody>
+                        {% with due=computed_due|default:balance.amount_due total=total_paid|default:balance.total_paid %}
+                        <tr><td>Balance</td><td>Ksh {{ due }}</td></tr>
+                        <tr><td>Total Paid</td><td>Ksh {{ total }}</td></tr>
+                        {% endwith %}
+                    </tbody>
+                </table>
+                {% else %}
+                <p style="color:#475569;">No invoice or payment history available for this student.</p>
+                {% endif %}
+            </div>
+
+            <div class="actions">
+                <a href="{% url 'user_management' %}" class="btn btn-secondary"><i class="fas fa-arrow-left"></i> Back to users</a>
+                <button type="button" id="open-edit-modal" class="btn btn-primary" style="margin-left:8px;"><i class="fas fa-edit"></i> Edit</button>
+            </div>
+            {% endif %}
+            <div id="edit-inline-message" style="margin-top:12px;display:none;padding:10px;border-radius:8px;"></div>
+            <!-- Edit Modal -->
+            <div id="edit-modal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.4); z-index:1000; align-items:center; justify-content:center;">
+                <div style="background:#fff; width:820px; max-width:95%; border-radius:12px; padding:18px; box-shadow:0 20px 50px rgba(0,0,0,0.3); position:relative;">
+                    <button id="close-edit-modal" style="position:absolute; right:12px; top:12px; border:none; background:transparent; font-size:18px; cursor:pointer;"><i class="fas fa-times"></i></button>
+                    <h3 style="margin-top:0;">Edit User</h3>
+                    <form id="modal-edit-form">
+                        {% csrf_token %}
+                        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+                            <!-- Always visible fields -->
+                            <div>
+                                <label>First name</label>
+                                <input type="text" name="first_name" id="modal-first-name" value="{{ student.first_name }}" class="form-control">
+                            </div>
+                            <div>
+                                <label>Last name</label>
+                                <input type="text" name="last_name" id="modal-last-name" value="{{ student.last_name }}" class="form-control">
+                            </div>
+                            <div>
+                                <label>Username</label>
+                                <input type="text" name="username" id="modal-username" value="{{ student.username }}" class="form-control">
+                            </div>
+                            <div>
+                                <label>Email</label>
+                                <input type="email" name="email" id="modal-email" value="{{ student.email }}" class="form-control">
+                            </div>
+                            {% if request.user.role == 'site_admin' or request.user.role == 'school_admin' %}
+                            <div>
+                                <label>Role</label>
+                                <select name="role" id="modal-role" class="form-control">
+                                    {% for key,label in role_choices %}
+                                        <option value="{{ key }}" {% if student.role == key %}selected{% endif %}>{{ label }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            {% else %}
+                            <input type="hidden" name="role" id="modal-role" value="{{ student.role }}">
+                            {% endif %}
+                            <div>
+                                <label>Phone</label>
+                                <input type="text" name="phone" id="modal-phone" value="{{ student.phone }}" class="form-control">
+                            </div>
+
+                            <!-- Student-specific fields -->
+                            {% if student.role == 'student' %}
+                            <div>
+                                <label>Class</label>
+                                <input type="text" name="class_name" id="modal-class-name" value="{{ student.class_name }}" class="form-control">
+                            </div>
+                            <div>
+                                <label>Admission number</label>
+                                <input type="text" name="admission_number" id="modal-admission" value="{{ student.admission_number }}" class="form-control">
+                            </div>
+                            <div>
+                                <label>Birth certificate number</label>
+                                <input type="text" name="birth_certificate_number" id="modal-birth-cert" value="{{ student.birth_certificate_number }}" class="form-control">
+                            </div>
+                            <div>
+                                <label>Date of birth</label>
+                                <input type="date" name="date_of_birth" id="modal-dob" value="{% if student.date_of_birth %}{{ student.date_of_birth|date:'Y-m-d' }}{% endif %}" class="form-control">
+                            </div>
+                            <div style="grid-column: span 2;">
+                                <label>Parent / Guardian Name</label>
+                                <input type="text" name="parent_name" id="modal-parent-name" value="{{ student.parent_name }}" class="form-control">
+                            </div>
+                            <div>
+                                <label>Parent phone</label>
+                                <input type="text" name="parent_phone" id="modal-parent-phone" value="{{ student.parent_phone }}" class="form-control">
+                            </div>
+                            <div>
+                                <label>Parent email</label>
+                                <input type="email" name="parent_email" id="modal-parent-email" value="{{ student.parent_email }}" class="form-control">
+                            </div>
+                            <div style="grid-column: span 2;">
+                                <label>Parent address</label>
+                                <input type="text" name="parent_address" id="modal-parent-address" value="{{ student.parent_address }}" class="form-control">
+                            </div>
+                            <div style="grid-column: span 2;">
+                                <label>Transport mode</label>
+                                <input type="text" name="transport_mode" id="modal-transport-mode" value="{{ student.transport_mode }}" class="form-control">
+                            </div>
+                            <div>
+                                <label>Transport route / vehicle</label>
+                                <input type="text" name="transport_route" id="modal-transport-route" value="{{ student.transport_route }}" class="form-control">
+                            </div>
+                            <div>
+                                <label>Pickup / dropoff point</label>
+                                <input type="text" name="transport_pickup_point" id="modal-transport-pickup-point" value="{{ student.transport_pickup_point }}" class="form-control">
+                            </div>
+                            <div>
+                                <label>Transport contact name</label>
+                                <input type="text" name="transport_contact_name" id="modal-transport-contact-name" value="{{ student.transport_contact_name }}" class="form-control">
+                            </div>
+                            <div>
+                                <label>Transport contact phone</label>
+                                <input type="text" name="transport_contact_phone" id="modal-transport-contact-phone" value="{{ student.transport_contact_phone }}" class="form-control">
+                            </div>
+                            {% endif %}
+
+                            <!-- Teacher-specific fields -->
+                            {% if student.role == 'teacher' %}
+                            <div style="grid-column: span 2;">
+                                <label>Teacher subjects (comma separated)</label>
+                                <input type="text" name="teacher_subjects" id="modal-teacher-subjects" value="{{ student.teacher_subjects }}" class="form-control">
+                            </div>
+                            <div>
+                                <label style="display:block;">Is class teacher</label>
+                                <input type="checkbox" name="is_class_teacher" id="modal-is-class-teacher" {% if student.is_class_teacher %}checked{% endif %}>
+                            </div>
+                            <div>
+                                <label>Class teacher of</label>
+                                <input type="text" name="class_teacher_of" id="modal-class-teacher-of" value="{{ student.class_teacher_of }}" class="form-control">
+                            </div>
+                            <div>
+                                <label>Class teacher stream</label>
+                                <input type="text" name="class_teacher_stream" id="modal-class-teacher-stream" value="{{ student.class_teacher_stream }}" class="form-control">
+                            </div>
+                            {% endif %}
+
+                            <!-- Always visible: Status and password -->
+                            {% if request.user.role == 'site_admin' or request.user.role == 'school_admin' %}
+                            <div>
+                                <label style="display:block;">Active</label>
+                                <input type="checkbox" name="is_active" id="modal-is-active" {% if student.is_active %}checked{% endif %}>
+                            </div>
+                            {% endif %}
+                            <div>
+                                <label>New password (leave blank to keep)</label>
+                                <input type="password" name="password" id="modal-password" class="form-control">
+                            </div>
+                        </div>
+                        <div style="margin-top:12px; display:flex; gap:8px; align-items:center;">
+                            <button type="submit" class="btn btn-primary">Save changes</button>
+                            <button type="button" id="modal-cancel" class="btn btn-secondary">Cancel</button>
+                            <div id="modal-message" style="margin-left:8px; font-weight:600;"></div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+<script>
+function getCookie(name) {
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== '') {
+        const cookies = document.cookie.split(';');
+        for (let i = 0; i < cookies.length; i++) {
+            const cookie = cookies[i].trim();
+            if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                break;
+            }
+        }
+    }
+    return cookieValue;
+}
+
+document.addEventListener('DOMContentLoaded', function(){
+    const openBtn = document.getElementById('open-edit-modal');
+    const modal = document.getElementById('edit-modal');
+    const closeBtn = document.getElementById('close-edit-modal');
+    const cancelBtn = document.getElementById('modal-cancel');
+    const inlineMsg = document.getElementById('edit-inline-message');
+    const modalMessage = document.getElementById('modal-message');
+
+    function showModal(){ modal.style.display = 'flex'; modalMessage.innerText = ''; }
+    function hideModal(){ modal.style.display = 'none'; }
+
+    if (openBtn) openBtn.addEventListener('click', showModal);
+    if (closeBtn) closeBtn.addEventListener('click', hideModal);
+    if (cancelBtn) cancelBtn.addEventListener('click', hideModal);
+
+    const form = document.getElementById('modal-edit-form');
+    form.addEventListener('submit', function(e){
+        e.preventDefault();
+        modalMessage.style.color = '';
+        const firstName = document.getElementById('modal-first-name').value.trim();
+        const lastName = document.getElementById('modal-last-name').value.trim();
+        const username = document.getElementById('modal-username').value.trim();
+        const role = document.getElementById('modal-role').value;
+
+        // Basic client-side validation - always required
+        if (!firstName || !lastName || !username){
+            modalMessage.style.color = '#b91c1c';
+            modalMessage.innerText = 'First name, last name and username are required.';
+            return;
+        }
+
+        // Role-specific validation
+        if (role === 'student'){
+            const admission = document.getElementById('modal-admission').value.trim();
+            const className = document.getElementById('modal-class-name').value.trim();
+            if (!admission || !className){
+                modalMessage.style.color = '#b91c1c';
+                modalMessage.innerText = 'Students must have an admission number and class.';
+                return;
+            }
+        }
+
+        const data = new FormData(form);
+        const csrftoken = getCookie('csrftoken');
+        const url = window.location.pathname + '?format=json';
+        
+        fetch(url, {
+            method: 'POST',
+            headers: { 'X-Requested-With': 'XMLHttpRequest', 'X-CSRFToken': csrftoken },
+            body: data
+        })
+        .then(r => {
+            if (!r.ok) throw new Error('HTTP ' + r.status);
+            return r.json();
+        })
+        .then(resp=>{
+            if (resp.status === 'ok'){
+                // show inline success message
+                inlineMsg.style.display = 'block'; inlineMsg.style.background = '#d1fae5'; inlineMsg.style.color = '#065f46'; inlineMsg.innerText = resp.message || 'Saved successfully.';
+                modalMessage.style.color = '#16a34a'; modalMessage.innerText = 'Saved.';
+                // update visible fields on page
+                const nameHeader = document.querySelector('.detail-info h1');
+                if (nameHeader) nameHeader.innerText = document.getElementById('modal-first-name').value + ' ' + document.getElementById('modal-last-name').value;
+                const usernameEl = document.querySelector('.detail-info p i + text') || null;
+                // update username and email where present
+                const emailP = Array.from(document.querySelectorAll('.detail-info p')).find(p => p.innerText.includes('@') || p.innerText.includes('No email') );
+                if (emailP) emailP.innerHTML = '<i class="fas fa-envelope"></i> ' + (document.getElementById('modal-email').value || 'No email provided');
+                // close modal after short delay
+                setTimeout(()=>{ hideModal(); }, 800);
+            } else {
+                modalMessage.style.color = '#b91c1c';
+                modalMessage.innerText = (resp.errors && typeof resp.errors === 'object') ? JSON.stringify(resp.errors) : (resp.message || 'Error saving');
+            }
+        })
+        .catch(err=>{
+            console.error('Save error:', err);
+            modalMessage.style.color = '#b91c1c';
+            modalMessage.innerText = 'Error: ' + err.message;
+        });
+    });
+});
+</script>
+</html>

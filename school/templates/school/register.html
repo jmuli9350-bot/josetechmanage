@@ -1,0 +1,1207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>School Registration | EduSMART</title>
+  <link rel="icon" href="/static/edusmart-logo.svg" type="image/svg+xml" />
+  <style>
+    .brand-edu { color: #16803c; }
+    .brand-smart { color: #f28c28; }
+    :root {
+      --bg-1: #f3f4fb;
+      --bg-2: #eef2ff;
+      --panel: rgba(255, 255, 255, 0.92);
+      --text: #101827;
+      --muted: #5b6475;
+      --border: rgba(99, 102, 241, 0.18);
+      --primary: #5a5ce6;
+      --primary-2: #7c3aed;
+      --dark: #1a2448;
+      --success: #18a957;
+      --shadow: 0 28px 70px rgba(15, 23, 42, 0.12);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: Inter, Arial, sans-serif;
+      background: linear-gradient(135deg, var(--bg-2) 0%, var(--bg-1) 100%);
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 28px 16px;
+    }
+
+    .shell {
+      width: min(1060px, 100%);
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 28px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      padding: 26px 30px 18px;
+      border-bottom: 1px solid rgba(15, 23, 42, 0.06);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-weight: 800;
+      letter-spacing: -0.05em;
+      font-size: clamp(1.4rem, 2vw, 2rem);
+      color: var(--dark);
+    }
+
+    .brand-mark {
+      width: 38px;
+      height: 38px;
+      object-fit: contain;
+    }
+
+    .meta-pill {
+      background: rgba(90, 92, 230, 0.08);
+      color: var(--primary);
+      border: 1px solid rgba(90, 92, 230, 0.12);
+      border-radius: 999px;
+      padding: 0.55rem 0.9rem;
+      font-size: 0.8rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .content {
+      display: grid;
+      grid-template-columns: 290px 1fr;
+      min-height: 700px;
+    }
+
+    .sidebar {
+      background: linear-gradient(180deg, #f7f8ff 0%, #eef2ff 100%);
+      border-right: 1px solid rgba(15, 23, 42, 0.06);
+      padding: 28px 22px;
+    }
+
+    .step-list {
+      display: grid;
+      gap: 12px;
+      margin-top: 10px;
+    }
+
+    .step-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 10px;
+      border-radius: 14px;
+      color: var(--muted);
+      border: 1px solid transparent;
+      background: transparent;
+      transition: 0.2s ease;
+    }
+
+    .step-item.active {
+      background: rgba(90, 92, 230, 0.08);
+      border-color: rgba(90, 92, 230, 0.15);
+      color: var(--dark);
+      font-weight: 700;
+    }
+
+    .step-num {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      background: rgba(90, 92, 230, 0.12);
+      color: var(--primary);
+      font-weight: 800;
+      font-size: 0.82rem;
+    }
+
+    .step-item.active .step-num {
+      background: linear-gradient(135deg, var(--primary), var(--primary-2));
+      color: white;
+    }
+
+    .form-panel {
+      padding: 32px 34px 28px;
+    }
+
+    .heading {
+      margin: 0 0 8px;
+      font-size: clamp(2rem, 2.3vw, 2.8rem);
+      letter-spacing: -0.06em;
+      color: var(--dark);
+    }
+
+    .subtitle {
+      margin: 0 0 24px;
+      color: var(--muted);
+      font-size: 1.02rem;
+    }
+
+    .form-step {
+      display: none;
+      animation: fadeIn 0.25s ease;
+    }
+
+    .form-step.active {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .field-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+    }
+
+    .field {
+      display: grid;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .field.full { grid-column: 1 / -1; }
+
+    label {
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: #3a4558;
+    }
+
+    input, select, textarea {
+      width: 100%;
+      border: 1px solid rgba(148, 163, 184, 0.6);
+      border-radius: 12px;
+      padding: 12px 12px;
+      font-size: 1rem;
+      background: #fff;
+      color: var(--text);
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    textarea { min-height: 120px; resize: vertical; }
+
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: rgba(90, 92, 230, 0.9);
+      box-shadow: 0 0 0 4px rgba(90, 92, 230, 0.08);
+    }
+
+    .terms-box {
+      border: 1px solid var(--border);
+      background: #f8faff;
+      border-radius: 16px;
+      padding: 18px 20px;
+      max-height: 260px;
+      overflow: auto;
+      color: var(--muted);
+      line-height: 1.7;
+      margin-top: 10px;
+    }
+
+    .terms-intro { margin: 0 0 18px; color: #475569; }
+    .terms-clause { padding: 13px 0 14px; border-top: 1px solid rgba(148, 163, 184, 0.24); }
+    .terms-clause:first-of-type { border-top: 0; padding-top: 0; }
+    .terms-clause h4 { margin: 0 0 5px; font-size: 0.92rem; font-weight: 800; letter-spacing: 0.01em; }
+    .terms-clause p { margin: 0; color: #526176; font-size: 0.9rem; line-height: 1.65; }
+    .terms-clause.blue h4 { color: #2563eb; }
+    .terms-clause.teal h4 { color: #0f766e; }
+    .terms-clause.amber h4 { color: #b45309; }
+    .terms-clause.violet h4 { color: #7c3aed; }
+    .terms-clause.rose h4 { color: #be123c; }
+    .terms-clause.green h4 { color: #15803d; }
+    .terms-clause.slate h4 { color: #475569; }
+
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 16px;
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    .checkbox-row input {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--primary);
+    }
+
+    .package-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+      margin-top: 8px;
+    }
+
+    .package-option {
+      position: relative;
+      border: 1px solid rgba(148, 163, 184, 0.65);
+      border-radius: 20px;
+      background: #fff;
+      padding: 20px 18px;
+      cursor: pointer;
+      transition: 0.2s ease;
+    }
+
+    .package-option.active {
+      border-color: rgba(90, 92, 230, 0.9);
+      box-shadow: 0 16px 30px rgba(90, 92, 230, 0.10);
+      background: linear-gradient(180deg, rgba(90, 92, 230, 0.04), rgba(124, 58, 237, 0.02));
+    }
+
+    .package-option input {
+      position: absolute;
+      right: 18px;
+      top: 18px;
+      width: 18px;
+      height: 18px;
+      accent-color: var(--primary);
+    }
+
+    .package-name {
+      font-weight: 800;
+      margin: 0 0 12px;
+      font-size: 1.35rem;
+      letter-spacing: -0.04em;
+      color: var(--dark);
+    }
+
+    .price {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .price strong {
+      font-size: 2.2rem;
+      letter-spacing: -0.06em;
+      color: var(--dark);
+    }
+
+    .price span {
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .package-option ul {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: grid;
+      gap: 8px;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    .package-option li::before {
+      content: "✓";
+      color: var(--success);
+      font-weight: 800;
+      margin-right: 8px;
+    }
+
+    .promo {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 14px;
+      background: rgba(90, 92, 230, 0.06);
+      border: 1px solid rgba(90, 92, 230, 0.12);
+      border-radius: 12px;
+      color: var(--primary);
+      font-weight: 700;
+      margin-bottom: 18px;
+    }
+
+    .action-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      margin-top: 26px;
+      padding-top: 18px;
+      border-top: 1px solid rgba(15, 23, 42, 0.06);
+    }
+
+    .btn {
+      appearance: none;
+      border: none;
+      border-radius: 14px;
+      padding: 0.95rem 1.5rem;
+      font-size: 1rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      box-shadow: none;
+      transform: none;
+    }
+
+    .btn:hover:not(:disabled) { transform: translateY(-1px); }
+
+    .btn.primary {
+      background: linear-gradient(135deg, var(--primary), var(--primary-2));
+      color: white;
+      box-shadow: 0 16px 28px rgba(90, 92, 230, 0.22);
+    }
+
+    .btn.secondary {
+      background: #fff;
+      border: 1px solid rgba(148, 163, 184, 0.7);
+      color: var(--text);
+    }
+
+    .top-links {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      color: var(--muted);
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+
+    .top-links a {
+      color: var(--muted);
+      text-decoration: none;
+    }
+
+    .top-links a:hover {
+      color: var(--dark);
+    }
+
+    .divider-dot {
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+      background: rgba(15, 23, 42, 0.28);
+    }
+
+    .bottom-link {
+      text-align: center;
+      margin-top: 18px;
+      color: var(--muted);
+      font-size: 0.96rem;
+    }
+
+    .bottom-link a {
+      color: var(--primary);
+      font-weight: 700;
+      text-decoration: none;
+    }
+
+    .password-wrap {
+      position: relative;
+      display: block;
+    }
+
+    .password-wrap input {
+      width: 100%;
+      padding-right: 42px;
+      min-height: 46px;
+    }
+
+    .toggle-password {
+      position: absolute;
+      right: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      border: none;
+      background: rgba(148, 163, 184, 0.08);
+      color: var(--muted);
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      padding: 0;
+      font-size: 0.95rem;
+      transition: all 0.2s ease;
+    }
+
+    .toggle-password:hover {
+      background: rgba(90, 92, 230, 0.08);
+      color: var(--primary);
+    }
+
+    .password-hint {
+      display: block;
+      color: var(--muted);
+      font-size: 0.76rem;
+      margin-top: 4px;
+      line-height: 1.4;
+    }
+
+    .field-error {
+      color: #dc2626;
+      font-size: 0.8rem;
+      min-height: 18px;
+      display: block;
+      margin-top: 4px;
+    }
+
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 500;
+      padding: 24px;
+    }
+
+    .modal-overlay.visible {
+      display: flex;
+    }
+
+    .modal-card {
+      width: min(620px, 100%);
+      background: #fff;
+      border-radius: 26px;
+      box-shadow: 0 30px 90px rgba(15, 23, 42, 0.22);
+      border: 1px solid rgba(99, 102, 241, 0.15);
+      overflow: hidden;
+    }
+
+    .modal-header {
+      padding: 20px 22px 16px;
+      border-bottom: 1px solid rgba(15, 23, 42, 0.06);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .modal-title {
+      font-size: 1.35rem;
+      font-weight: 800;
+      letter-spacing: -0.04em;
+      color: var(--dark);
+    }
+
+    .modal-close {
+      border: none;
+      background: #f5f5ff;
+      color: var(--dark);
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      font-size: 1.2rem;
+      cursor: pointer;
+    }
+
+    .modal-body {
+      padding: 22px;
+    }
+
+    .summary-box {
+      background: linear-gradient(180deg, #f8f8ff, #f3f4ff);
+      border: 1px solid rgba(90, 92, 230, 0.12);
+      border-radius: 18px;
+      padding: 18px;
+      margin-bottom: 18px;
+    }
+
+    .summary-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 8px 0;
+      border-bottom: 1px solid rgba(15, 23, 42, 0.06);
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    .summary-row:last-child {
+      border-bottom: none;
+    }
+
+    .summary-row strong {
+      color: var(--dark);
+    }
+
+    .phone-field label {
+      display: block;
+      margin-bottom: 8px;
+      font-weight: 700;
+      color: var(--dark);
+    }
+
+    .phone-field input {
+      width: 100%;
+      border: 1px solid rgba(148, 163, 184, 0.7);
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 1rem;
+      background: #fff;
+    }
+
+    .code-box {
+      display: none;
+      background: #f8fafc;
+      border: 1px solid rgba(148, 163, 184, 0.5);
+      border-radius: 16px;
+      padding: 18px;
+      margin-top: 14px;
+    }
+
+    .code-box.visible {
+      display: block;
+    }
+
+    .code-label {
+      display: block;
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      margin-bottom: 8px;
+      font-weight: 800;
+    }
+
+    .activation-code {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 16px 18px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #eef2ff, #f8fafc);
+      border: 1px solid rgba(90, 92, 230, 0.18);
+      font-size: 1.3rem;
+      font-weight: 800;
+      color: var(--dark);
+      letter-spacing: 0.08em;
+    }
+
+    .copy-btn {
+      border: 1px solid rgba(90, 92, 230, 0.18);
+      background: #fff;
+      color: var(--primary);
+      padding: 0.7rem 0.9rem;
+      border-radius: 12px;
+      cursor: pointer;
+      font-weight: 700;
+    }
+
+    .modal-actions {
+      padding: 0 22px 22px;
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .modal-actions .btn {
+      flex: 1;
+    }
+
+    @media (max-width: 880px) {
+      .content { grid-template-columns: 1fr; }
+      .sidebar { border-right: none; border-bottom: 1px solid rgba(15, 23, 42, 0.06); }
+      .step-list { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+      .step-item { justify-content: center; text-align: center; }
+      .step-item .step-label { display: none; }
+    }
+
+    @media (max-width: 640px) {
+      .field-grid,
+      .package-grid { grid-template-columns: 1fr; }
+      .topbar { flex-direction: column; align-items: flex-start; }
+      .form-panel { padding: 24px 18px 20px; }
+      .action-row { flex-direction: column-reverse; }
+      .action-row > * { width: 100%; }
+      .btn { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <div class="topbar">
+      <div class="brand">
+        <img class="brand-mark" src="/static/edusmart-logo.svg" alt="edu smart logo">
+        <span><span class="brand-edu">Edu</span><span class="brand-smart">SMART</span></span>
+      </div>
+      <div class="top-links">
+        <a href="{% url 'welcome_page' %}">Home</a>
+        <span class="divider-dot"></span>
+        <a href="{% url 'login' %}">Login</a>
+      </div>
+      <div class="meta-pill">School Setup</div>
+    </div>
+
+    <div class="content">
+      <aside class="sidebar">
+        <div class="step-list" aria-label="Registration steps">
+          <div class="step-item active" data-step-indicator="1">
+            <div class="step-num">1</div>
+            <div class="step-label">Admin Info</div>
+          </div>
+          <div class="step-item" data-step-indicator="2">
+            <div class="step-num">2</div>
+            <div class="step-label">School Details</div>
+          </div>
+          <div class="step-item" data-step-indicator="3">
+            <div class="step-num">3</div>
+            <div class="step-label">Terms</div>
+          </div>
+          <div class="step-item" data-step-indicator="4">
+            <div class="step-num">4</div>
+            <div class="step-label">Package</div>
+          </div>
+          <div class="step-item" data-step-indicator="5">
+            <div class="step-num">5</div>
+            <div class="step-label">Validation</div>
+          </div>
+        </div>
+      </aside>
+
+      <main class="form-panel">
+        <h1 class="heading">Create your school account</h1>
+        <p class="subtitle">Complete each step to set up your school and activate your management workspace.</p>
+
+        <form method="post" action="{% url 'register' %}">
+          {% csrf_token %}
+          <input type="hidden" name="pending_request_id" id="pendingRequestId" value="" />
+
+          <section class="form-step active" data-step="1">
+            <div class="field-grid">
+              <div class="field">
+                <label for="admin_full_name">Full name</label>
+                <input id="admin_full_name" name="admin_full_name" type="text" placeholder="John Doe" required />
+              </div>
+
+              <div class="field">
+                <label for="admin_role">Role</label>
+                <input id="admin_role" name="admin_role" type="text" placeholder="School Administrator" required />
+              </div>
+
+              <div class="field">
+                <label for="username">Username</label>
+                <input id="username" name="username" type="text" placeholder="schooladmin" required />
+              </div>
+
+              <div class="field full">
+                <label for="admin_email">Email address</label>
+                <input id="admin_email" name="admin_email" type="email" placeholder="admin@school.com" required />
+              </div>
+
+              <div class="field full">
+                <label for="admin_phone">Phone number</label>
+                <input id="admin_phone" name="admin_phone" type="tel" placeholder="+254 712 345 678" required />
+              </div>
+            </div>
+          </section>
+
+          <section class="form-step" data-step="2">
+            <div class="field-grid">
+              <div class="field full">
+                <label for="school_name">School name</label>
+                <input id="school_name" name="school_name" type="text" placeholder="Bright Horizon Academy" required />
+              </div>
+
+              <div class="field">
+                <label for="school_type">School type</label>
+                <select id="school_type" name="school_type" required>
+                  <option value="">Select one</option>
+                  <option>Primary School</option>
+                  <option>Secondary School</option>
+                  <option>College</option>
+                  <option>University</option>
+                  <option>International School</option>
+                </select>
+              </div>
+
+              <div class="field">
+                <label for="school_location">School location</label>
+                <input id="school_location" name="school_location" type="text" placeholder="Nairobi, Kenya" required />
+              </div>
+
+              <div class="field full">
+                <label for="school_address">Physical address</label>
+                <textarea id="school_address" name="school_address" placeholder="Street, estate, town, country" required></textarea>
+              </div>
+
+              <div class="field">
+                <label for="password">Set password</label>
+                <div class="password-wrap">
+                  <input id="password" name="password" type="password" placeholder="Create your password" required />
+                  <button type="button" class="toggle-password" data-target="password" aria-label="Show password">👁</button>
+                </div>
+                <span class="password-hint">At least 8 characters, 1 uppercase letter, and 1 special character.</span>
+                <span class="field-error" id="password_error"></span>
+              </div>
+
+              <div class="field">
+                <label for="confirm_password">Confirm password</label>
+                <div class="password-wrap">
+                  <input id="confirm_password" name="confirm_password" type="password" placeholder="Re-enter your password" required />
+                  <button type="button" class="toggle-password" data-target="confirm_password" aria-label="Show password">👁</button>
+                </div>
+                <span class="field-error" id="confirm_password_error"></span>
+              </div>
+            </div>
+          </section>
+
+          <section class="form-step" data-step="3">
+            <div class="promo">Review and accept the platform terms before proceeding.</div>
+            <div class="terms-box">
+              <p class="terms-intro"><strong>Terms and Conditions</strong><br />These summarized terms explain the responsibilities of the school and the services provided by EduSMART. Please read each section before accepting.</p>
+
+              <div class="terms-clause blue">
+                <h4>1. Account Authority</h4>
+                <p>The person creating this account confirms that they are authorized to represent the school. Registration details must be truthful, current, and complete.</p>
+              </div>
+              <div class="terms-clause teal">
+                <h4>2. School Data Ownership</h4>
+                <p>The school retains ownership of its institutional, learner, staff, finance, and academic records. EduSMART processes that information only to provide and improve the subscribed services.</p>
+              </div>
+              <div class="terms-clause violet">
+                <h4>3. Privacy and Responsible Access</h4>
+                <p>The school must protect personal information, use role-based access responsibly, and follow applicable education, privacy, and data-protection requirements. Access should be limited to people who need it for their duties.</p>
+              </div>
+              <div class="terms-clause amber">
+                <h4>4. Hosting and Maintenance Cost</h4>
+                <p>Running the service requires continuing infrastructure costs, including database hosting, file storage, backups, security, monitoring, bandwidth, maintenance, and related operational services. The selected package or renewal fee contributes toward keeping the platform available and maintained.</p>
+              </div>
+              <div class="terms-clause green">
+                <h4>5. Subscription and Billing</h4>
+                <p>Subscription pricing, duration, included features, renewal terms, and any applicable taxes or charges are determined by the package selected during setup. Access may be limited when a subscription expires or an account remains unpaid.</p>
+              </div>
+              <div class="terms-clause blue">
+                <h4>6. Service Availability</h4>
+                <p>We aim to keep the platform stable and available. Short interruptions may occur during planned maintenance, upgrades, security work, provider outages, or circumstances outside our reasonable control.</p>
+              </div>
+              <div class="terms-clause teal">
+                <h4>7. Backups and School Records</h4>
+                <p>EduSMART uses reasonable technical measures to protect and back up platform data. The school should still maintain appropriate exports or offline records for critical legal, academic, and financial information.</p>
+              </div>
+              <div class="terms-clause rose">
+                <h4>8. Acceptable Use</h4>
+                <p>The platform must not be used for unlawful activity, harassment, fraud, unauthorized access, harmful uploads, credential sharing, or attempts to disrupt the service or another school’s data.</p>
+              </div>
+              <div class="terms-clause violet">
+                <h4>9. Support and Changes</h4>
+                <p>Support is provided through the contact channels published by EduSMART. Features, documentation, security practices, and support processes may evolve as the platform is maintained.</p>
+              </div>
+              <div class="terms-clause slate">
+                <h4>10. Suspension and Closure</h4>
+                <p>Access may be suspended for serious misuse, security risks, non-payment, or breach of these terms. The school remains responsible for settling applicable charges and handling its records when an account is closed.</p>
+              </div>
+              <div class="terms-clause amber">
+                <h4>11. Agreement to Updates</h4>
+                <p>By continuing to use the service after an updated notice, the school accepts the revised terms. Material changes will be communicated through reasonable platform or account channels.</p>
+              </div>
+            </div>
+
+            <label class="checkbox-row">
+              <input type="checkbox" name="accept_terms" required />
+              <span>I accept the terms and conditions for this school account.</span>
+            </label>
+          </section>
+
+          <section class="form-step" data-step="4">
+            <div class="package-grid">
+              {% if packages %}
+                {% for package in packages %}
+                  <label class="package-option{% if forloop.first %} active{% endif %}">
+                    <input type="radio" name="package" value="{{ package.id }}" {% if forloop.first %}checked{% endif %} />
+                    <div class="package-name">{{ package.name }}</div>
+                    <div class="price"><strong>Ksh {{ package.price|default:'0' }}</strong><span>/{{ package.duration_days }} days</span></div>
+                    <div class="package-fees">Maintenance: Ksh {{ package.maintenance_fee|default:'0' }} &middot; Lifetime access: Ksh {{ package.lifetime_fee|default:'0' }}</div>
+                    <ul>
+                      {% for item in package.get_feature_items %}
+                        <li>{{ item.text }}</li>
+                      {% empty %}
+                        <li>School management features included</li>
+                      {% endfor %}
+                    </ul>
+                  </label>
+                {% endfor %}
+              {% else %}
+                <div class="promo">No packages are available yet. Please contact the site administrator.</div>
+              {% endif %}
+            </div>
+          </section>
+
+          <section class="form-step" data-step="5">
+            <div class="promo">Final activation step</div>
+            <div class="field full">
+              <label for="activation_code">Activation code</label>
+              <input id="activation_code" name="activation_code" type="text" placeholder="Paste your activation code here" required />
+            </div>
+            <div class="subtitle">This final section is used only for entering the activation code to validate the account.</div>
+          </section>
+
+          <div class="action-row">
+            <button type="button" class="btn secondary" id="backBtn">Back</button>
+            <button type="button" class="btn primary" id="nextBtn">Next</button>
+          </div>
+        </form>
+
+        <div class="bottom-link">
+          Already have an account? <a href="{% url 'login' %}">Sign in</a>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="paymentModal" aria-modal="true" role="dialog">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div class="modal-title">School setup payment</div>
+        <button type="button" class="modal-close" id="closeModal" aria-label="Close">×</button>
+      </div>
+
+      <div class="modal-body" id="modalBody">
+        <div class="summary-box" id="summaryBox">
+          <div class="summary-row"><span>School</span><strong id="summarySchool">—</strong></div>
+          <div class="summary-row"><span>Location</span><strong id="summaryLocation">—</strong></div>
+          <div class="summary-row"><span>Package</span><strong id="summaryPackage">—</strong></div>
+          <div class="summary-row"><span>Admin</span><strong id="summaryAdmin">—</strong></div>
+        </div>
+
+        <div class="phone-field">
+          <label for="paymentPhone">Phone number for M-Pesa STK push</label>
+          <input id="paymentPhone" type="tel" value="" />
+        </div>
+
+        <div class="code-box" id="activationCodeBox">
+          <span class="code-label">Activation code</span>
+          <div class="activation-code">
+            <span id="activationCodeText">Waiting for confirmed payment...</span>
+            <button type="button" class="copy-btn" id="copyCodeBtn">Copy</button>
+          </div>
+          <p class="payment-status" id="paymentStatus">Your activation code will be created only after the payment is successfully received and confirmed.</p>
+        </div>
+      </div>
+
+      <div class="modal-actions">
+        <button type="button" class="btn secondary" id="modalBackBtn">Back</button>
+        <button type="button" class="btn secondary" id="modalCodeBtn">I have the code</button>
+        <button type="button" class="btn primary" id="modalNextBtn">Next</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const steps = Array.from(document.querySelectorAll('.form-step'));
+    const indicators = Array.from(document.querySelectorAll('.step-item'));
+    const nextBtn = document.getElementById('nextBtn');
+    const backBtn = document.getElementById('backBtn');
+    const paymentModal = document.getElementById('paymentModal');
+    const modalBackBtn = document.getElementById('modalBackBtn');
+    const modalCodeBtn = document.getElementById('modalCodeBtn');
+    const modalNextBtn = document.getElementById('modalNextBtn');
+    const closeModalBtn = document.getElementById('closeModal');
+    const paymentPhone = document.getElementById('paymentPhone');
+    const summarySchool = document.getElementById('summarySchool');
+    const summaryLocation = document.getElementById('summaryLocation');
+    const summaryPackage = document.getElementById('summaryPackage');
+    const summaryAdmin = document.getElementById('summaryAdmin');
+    const activationCodeBox = document.getElementById('activationCodeBox');
+    const activationCodeText = document.getElementById('activationCodeText');
+    const copyCodeBtn = document.getElementById('copyCodeBtn');
+    const pendingRequestId = document.getElementById('pendingRequestId');
+    let currentStep = 1;
+    let modalState = 'payment';
+
+    document.addEventListener('keydown', function(event) {
+      if (event.key === 'Escape' && paymentModal.classList.contains('visible')) {
+        closeModalBtn.click();
+        event.preventDefault();
+      }
+    });
+
+    function validatePassword(password) {
+      if (!password || password.length < 8) return 'Password must be at least 8 characters long.';
+      if (!/[A-Z]/.test(password)) return 'Password must contain at least 1 uppercase letter.';
+      if (!/[!@#$%^&*(),.?":{}|<>]/.test(password)) return 'Password must contain at least 1 special character.';
+      return '';
+    }
+
+    function isStepValid(stepNumber) {
+      const step = document.querySelector(`.form-step[data-step="${stepNumber}"]`);
+      if (!step) return false;
+
+      const requiredFields = step.querySelectorAll('input[required], select[required], textarea[required]');
+      for (const field of requiredFields) {
+        if (field.type === 'checkbox') {
+          if (!field.checked) return false;
+          continue;
+        }
+
+        if (field.type === 'radio') {
+          const selected = step.querySelector('input[name="package"]:checked');
+          if (!selected) return false;
+          continue;
+        }
+
+        if (!field.value.trim()) return false;
+      }
+
+      if (stepNumber === 2) {
+        const password = document.getElementById('password').value;
+        const confirmPassword = document.getElementById('confirm_password').value;
+        const passwordError = validatePassword(password);
+        const confirmError = password && confirmPassword && password !== confirmPassword ? 'Passwords do not match.' : '';
+
+        document.getElementById('password_error').textContent = passwordError;
+        document.getElementById('confirm_password_error').textContent = confirmError;
+
+        if (passwordError || confirmError) return false;
+
+        if (!password || !confirmPassword) return false;
+      }
+
+      if (stepNumber === 3) {
+        const acceptTerms = step.querySelector('input[name="accept_terms"]');
+        if (!acceptTerms.checked) return false;
+      }
+
+      if (stepNumber === 4) {
+        const selectedPackage = step.querySelector('input[name="package"]:checked');
+        if (!selectedPackage) return false;
+      }
+
+      if (stepNumber === 5) {
+        const codeInput = document.getElementById('activation_code');
+        if (!codeInput || !codeInput.value.trim()) return false;
+      }
+
+      return true;
+    }
+
+    function updateStepUI() {
+      steps.forEach((step) => {
+        step.classList.toggle('active', Number(step.dataset.step) === currentStep);
+      });
+
+      indicators.forEach((item) => {
+        item.classList.toggle('active', Number(item.dataset.stepIndicator) === currentStep);
+      });
+
+      backBtn.style.visibility = currentStep === 1 ? 'hidden' : 'visible';
+      nextBtn.disabled = !isStepValid(currentStep);
+      nextBtn.textContent = currentStep === steps.length ? 'Create Account' : 'Next';
+    }
+
+    function updateSummary() {
+      const schoolName = document.getElementById('school_name').value.trim() || '—';
+      const schoolLocation = document.getElementById('school_location').value.trim() || '—';
+      const selectedPackage = document.querySelector('input[name="package"]:checked');
+      const adminName = document.getElementById('admin_full_name').value.trim() || '—';
+      const phoneValue = document.getElementById('admin_phone').value.trim();
+
+      summarySchool.textContent = schoolName;
+      summaryLocation.textContent = schoolLocation;
+      summaryPackage.textContent = selectedPackage ? selectedPackage.parentElement.querySelector('.package-name').textContent : '—';
+      summaryAdmin.textContent = adminName;
+      paymentPhone.value = phoneValue || '';
+    }
+
+    function showModal() {
+      updateSummary();
+      paymentModal.classList.add('visible');
+      modalState = 'payment';
+      activationCodeBox.classList.remove('visible');
+      modalBackBtn.textContent = 'Back';
+      modalCodeBtn.style.display = 'inline-flex';
+      modalNextBtn.textContent = 'Next';
+      modalNextBtn.disabled = false;
+      activationCodeText.textContent = 'Waiting for confirmed payment...';
+      document.getElementById('paymentStatus').textContent = 'Your activation code will be created only after the payment is successfully received and confirmed.';
+    }
+
+    function closeModal() {
+      paymentModal.classList.remove('visible');
+      modalState = 'payment';
+      activationCodeBox.classList.remove('visible');
+      modalNextBtn.disabled = false;
+    }
+
+    document.querySelectorAll('.package-option').forEach((option) => {
+      option.addEventListener('click', () => {
+        document.querySelectorAll('.package-option').forEach((item) => item.classList.remove('active'));
+        option.classList.add('active');
+        option.querySelector('input').checked = true;
+        updateStepUI();
+      });
+    });
+
+    document.querySelectorAll('.toggle-password').forEach((toggle) => {
+      toggle.addEventListener('click', () => {
+        const targetId = toggle.dataset.target;
+        const input = document.getElementById(targetId);
+        const isPassword = input.type === 'password';
+        input.type = isPassword ? 'text' : 'password';
+        toggle.textContent = isPassword ? '🙈' : '👁';
+        toggle.setAttribute('aria-label', isPassword ? 'Hide password' : 'Show password');
+      });
+    });
+
+    document.querySelectorAll('input, select, textarea').forEach((field) => {
+      field.addEventListener('input', () => {
+        if (field.id === 'password' || field.id === 'confirm_password') {
+          const password = document.getElementById('password').value;
+          const confirmPassword = document.getElementById('confirm_password').value;
+          document.getElementById('password_error').textContent = validatePassword(password);
+          if (password && confirmPassword && password !== confirmPassword) {
+            document.getElementById('confirm_password_error').textContent = 'Passwords do not match.';
+          } else {
+            document.getElementById('confirm_password_error').textContent = '';
+          }
+        }
+
+        updateStepUI();
+      });
+
+      field.addEventListener('change', updateStepUI);
+    });
+
+    nextBtn.addEventListener('click', () => {
+      if (!isStepValid(currentStep)) return;
+
+      if (currentStep === 4) {
+        showModal();
+        return;
+      }
+
+      if (currentStep < steps.length) {
+        currentStep += 1;
+        updateStepUI();
+        return;
+      }
+
+      document.querySelector('form').submit();
+    });
+
+    backBtn.addEventListener('click', () => {
+      if (currentStep > 1) {
+        currentStep -= 1;
+        updateStepUI();
+      }
+    });
+
+    modalBackBtn.addEventListener('click', () => {
+      if (modalState === 'code') {
+        modalState = 'payment';
+        activationCodeBox.classList.remove('visible');
+        modalBackBtn.textContent = 'Back';
+        modalCodeBtn.style.display = 'inline-flex';
+        modalNextBtn.textContent = 'Next';
+        return;
+      }
+      closeModal();
+      currentStep = 4;
+      updateStepUI();
+    });
+
+    modalCodeBtn.addEventListener('click', () => {
+      if (!pendingRequestId.value) {
+        alert('Complete the payment request first so the site administrator can review it.');
+        return;
+      }
+      closeModal();
+      currentStep = 5;
+      updateStepUI();
+    });
+
+    modalNextBtn.addEventListener('click', () => {
+      if (modalState === 'payment') {
+        const phone = paymentPhone.value.trim();
+        if (!phone) {
+          alert('Please enter the phone number for the STK push.');
+          return;
+        }
+
+        modalState = 'payment_pending';
+        activationCodeBox.classList.add('visible');
+        modalCodeBtn.style.display = 'none';
+        modalNextBtn.textContent = 'Payment pending';
+        modalNextBtn.disabled = true;
+        document.getElementById('paymentStatus').textContent = 'Payment request sent. Your activation code will appear here after the payment is received and confirmed.';
+        const requestData = new FormData(document.querySelector('form'));
+        requestData.append('payment_phone', paymentPhone.value.trim());
+        fetch('{% url "save_registration_request" %}', {
+          method: 'POST',
+          body: requestData,
+          headers: { 'X-Requested-With': 'XMLHttpRequest' },
+        })
+          .then((response) => response.json().then((data) => ({ ok: response.ok, data })))
+          .then(({ ok, data }) => {
+            if (!ok || !data.ok) throw new Error(data.error || 'Unable to save the registration request.');
+            pendingRequestId.value = data.request_id;
+            modalCodeBtn.style.display = 'inline-flex';
+            modalCodeBtn.textContent = 'Enter activation code';
+            const statusUrl = '{% url "registration_request_status" 0 %}'.replace('/0/', `/${data.request_id}/`);
+            const checkApproval = setInterval(() => {
+              fetch(statusUrl, { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+                .then((response) => response.json())
+                .then((status) => {
+                  if (status.status === 'activated' && status.login_url) {
+                    clearInterval(checkApproval);
+                    window.location.href = status.login_url;
+                  }
+                })
+                .catch(() => {});
+            }, 5000);
+          })
+          .catch((error) => {
+            modalNextBtn.disabled = false;
+            modalState = 'payment';
+            activationCodeBox.classList.remove('visible');
+            alert(error.message);
+          });
+        return;
+      }
+
+      closeModal();
+      currentStep = 5;
+      updateStepUI();
+    });
+
+    closeModalBtn.addEventListener('click', closeModal);
+
+    copyCodeBtn.addEventListener('click', async () => {
+      const value = activationCodeText.textContent.trim();
+      if (!value || value.indexOf('Waiting') === 0) return;
+      try {
+        await navigator.clipboard.writeText(value);
+        copyCodeBtn.textContent = 'Copied';
+        setTimeout(() => { copyCodeBtn.textContent = 'Copy'; }, 1200);
+      } catch (error) {
+        copyCodeBtn.textContent = 'Copy failed';
+      }
+    });
+
+    updateStepUI();
+  </script>
+</body>
+</html>

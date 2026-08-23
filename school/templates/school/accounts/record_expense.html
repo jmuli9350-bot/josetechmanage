@@ -1,0 +1,286 @@
+{% extends 'school/accounts/base.html' %}
+
+{% block extra_css %}
+    <style>
+        .expense-page {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            min-height: calc(100vh - 100px);
+            padding: 30px 0;
+        }
+
+        .expense-wrapper {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 0 20px;
+        }
+
+        .form-card {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.1);
+        }
+
+        .form-header {
+            margin-bottom: 40px;
+            text-align: center;
+        }
+
+        .form-header h1 {
+            font-size: 36px;
+            font-weight: 800;
+            color: #333;
+            margin-bottom: 10px;
+        }
+
+        .form-header p {
+            color: #999;
+            font-size: 16px;
+        }
+
+        .form-section {
+            margin-bottom: 40px;
+        }
+
+        .section-title {
+            font-size: 18px;
+            font-weight: 700;
+            color: #333;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #f0f0f0;
+        }
+
+        .section-title i {
+            color: #667eea;
+            font-size: 22px;
+        }
+
+        .form-group {
+            margin-bottom: 25px;
+        }
+
+        .form-group label {
+            display: block;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 8px;
+            font-size: 14px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 14px;
+            font-family: inherit;
+            transition: all 0.3s ease;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 25px;
+        }
+
+        .help-text {
+            font-size: 12px;
+            color: #999;
+            margin-top: 5px;
+        }
+
+        .info-box {
+            background: #eff6ff;
+            border-left: 4px solid #667eea;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 25px;
+            color: #0c4a6e;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 15px;
+            margin-top: 40px;
+        }
+
+        .btn {
+            flex: 1;
+            padding: 14px 30px;
+            border: none;
+            border-radius: 10px;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #ef4444 0%, #991b1b 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(239, 68, 68, 0.4);
+        }
+
+        .btn-secondary {
+            background: #f0f0f0;
+            color: #333;
+            border: 2px solid #e0e0e0;
+        }
+
+        .btn-secondary:hover {
+            background: #e0e0e0;
+        }
+
+        @media (max-width: 768px) {
+            .form-row {
+                grid-template-columns: 1fr;
+            }
+
+            .button-group {
+                flex-direction: column-reverse;
+            }
+
+            .form-card {
+                padding: 25px;
+            }
+        }
+    </style>
+{% endblock %}
+
+{% block page_title %}Record Expense{% endblock %}
+{% block page_subtitle %}Log school expenses for salaries, utilities, maintenance, and supplies.{% endblock %}
+
+{% block content %}
+    <div class="expense-page">
+        <div class="expense-wrapper">
+            <div class="form-card">
+                <div class="form-header">
+                    <h1><i class="fas fa-receipt"></i> Record Expense</h1>
+                    <p>Log school expenses for salaries, utilities, maintenance, and supplies</p>
+                </div>
+
+                <form method="POST">
+                    {% csrf_token %}
+
+                    <div class="info-box">
+                        <i class="fas fa-lightbulb"></i>
+                        Record all school expenses including teacher & staff salaries, utilities, maintenance, and supplies.
+                    </div>
+
+                    <div class="form-section">
+                        <h3 class="section-title">
+                            <i class="fas fa-wallet"></i> Expense Information
+                        </h3>
+
+                        <div class="form-group">
+                            <label for="expense_type">Expense Type *</label>
+                            <select id="expense_type" name="expense_type" required>
+                                <option value="">-- Select Type --</option>
+                                <option value="teacher_salary">Teacher Salary</option>
+                                <option value="staff_salary">Staff Salary</option>
+                                <option value="utilities">Utilities (Water, Electricity)</option>
+                                <option value="maintenance">Maintenance & Repairs</option>
+                                <option value="supplies">Office & School Supplies</option>
+                                <option value="transport">Transport</option>
+                                <option value="other">Other</option>
+                            </select>
+                            <div class="help-text">Select the type of expense</div>
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="amount">Amount (Ksh) *</label>
+                                <input 
+                                    type="number" 
+                                    id="amount" 
+                                    name="amount" 
+                                    step="0.01" 
+                                    required
+                                    placeholder="0.00"
+                                >
+                            </div>
+
+                            <div class="form-group">
+                                <label for="payee_name">Payee Name *</label>
+                                <input 
+                                    type="text" 
+                                    id="payee_name" 
+                                    name="payee_name" 
+                                    required
+                                    placeholder="Name of person/entity receiving payment"
+                                >
+                                <div class="help-text">e.g., John Smith, ABC Supplies Ltd</div>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="description">Description *</label>
+                            <textarea 
+                                id="description" 
+                                name="description" 
+                                required
+                                placeholder="Detailed description of the expense"
+                                rows="3"
+                            ></textarea>
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="reference_number">Reference Number</label>
+                                <input 
+                                    type="text" 
+                                    id="reference_number" 
+                                    name="reference_number" 
+                                    placeholder="Invoice #, PO #, Check #"
+                                >
+                                <div class="help-text">Reference for tracking</div>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="receipt_number">Receipt Number</label>
+                                <input 
+                                    type="text" 
+                                    id="receipt_number" 
+                                    name="receipt_number" 
+                                    placeholder="Receipt or transaction #"
+                                >
+                                <div class="help-text">For verification</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="button-group">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-save"></i> Record Expense
+                        </button>
+                        <a href="{% url 'expense_list' %}" class="btn btn-secondary" style="text-decoration: none; display: flex; align-items: center; justify-content: center;">
+                            <i class="fas fa-arrow-left"></i> Back
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+{% endblock %}

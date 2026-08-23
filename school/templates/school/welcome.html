@@ -1,0 +1,1149 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#263878" />
+    <link rel="manifest" href="{% static 'manifest.webmanifest' %}">
+    <title>EduSMART</title>
+    <link rel="icon" href="{% static 'favicon.svg' %}" type="image/svg+xml">
+    <style>
+        .brand-edu { color: #16803c; }
+        .brand-smart { color: #f28c28; }
+        :root {
+            --bg: #f3f4fb;
+            --panel: #ffffff;
+            --text: #101827;
+            --muted: #5d6a7a;
+            --line: rgba(91, 102, 145, 0.18);
+            --primary: #4f46e5;
+            --primary-2: #7c3aed;
+            --deep: #1b2759;
+            --deep-2: #0f173b;
+            --soft: #eef2ff;
+            --success: #28c76f;
+            --shadow: 0 28px 60px rgba(31, 41, 55, 0.12);
+            --radius: 24px;
+        }
+
+        * { box-sizing: border-box; }
+        html { scroll-behavior: smooth; }
+
+        body {
+            margin: 0;
+            font-family: Inter, "Segoe UI", Arial, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.6;
+        }
+
+        img { max-width: 100%; display: block; }
+        a { text-decoration: none; }
+        .container { width: min(1200px, 92vw); margin: 0 auto; }
+
+        .topbar {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background: rgba(243, 244, 251, 0.84);
+            backdrop-filter: blur(14px);
+            border-bottom: 1px solid var(--line);
+        }
+
+        .nav {
+            min-height: 78px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 20px;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: clamp(1.7rem, 2vw, 2.5rem);
+            font-weight: 800;
+            letter-spacing: -0.05em;
+            color: var(--deep);
+        }
+
+        .brand-mark {
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(135deg, #5a6cff, #a855f7);
+            border-radius: 12px;
+            display: grid;
+            place-items: center;
+            color: #fff;
+            font-size: 1.1rem;
+            box-shadow: 0 12px 28px rgba(79,70,229,0.28);
+        }
+
+        .nav-links {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 34px;
+            font-weight: 600;
+            color: var(--muted);
+        }
+
+        .nav-links a {
+            color: var(--muted);
+            text-decoration: none;
+        }
+        .nav-links a:hover {
+            color: var(--text);
+            text-decoration: none;
+        }
+
+        .nav-actions {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        [data-install-app][hidden] { display: none; }
+
+        .button {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0.9rem 1.5rem;
+            border-radius: 14px;
+            font-weight: 700;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+            border: 1px solid transparent;
+        }
+
+        .button:hover { transform: translateY(-1px); }
+
+        .button.secondary {
+            background: rgba(255,255,255,0.75);
+            color: var(--text);
+            border-color: var(--line);
+        }
+
+        .button.primary {
+            background: linear-gradient(135deg, var(--primary), var(--primary-2));
+            color: #fff;
+            box-shadow: 0 14px 28px rgba(79, 70, 229, 0.24);
+        }
+
+        .hero {
+            padding: 70px 0 36px;
+            background:
+                linear-gradient(180deg, rgba(245, 247, 255, 0.62), rgba(245, 247, 255, 0.76)),
+                url('https://images.unsplash.com/photo-1503676260728-1c00da094a0b?auto=format&fit=crop&w=1800&q=80') center/cover no-repeat;
+            border-bottom: 1px solid var(--line);
+            min-height: 560px;
+            display: flex;
+            align-items: center;
+            width: min(1200px, 92vw);
+            margin: 0 auto 18px;
+            border-radius: 0 0 28px 28px;
+        }
+
+        .section {
+            position: relative;
+            overflow: hidden;
+            width: min(1200px, 92vw);
+            margin: 0 auto 18px;
+            border-radius: 28px;
+            box-shadow: 0 18px 32px rgba(15, 23, 42, 0.04);
+        }
+
+        .section#features {
+            background:
+                linear-gradient(180deg, rgba(246, 248, 255, 0.80), rgba(244, 246, 255, 0.92)),
+                url('https://images.unsplash.com/photo-1522202176988-66273c2fd55f?auto=format&fit=crop&w=1600&q=80') center/cover no-repeat;
+        }
+
+        .section#modules {
+            background:
+                linear-gradient(180deg, rgba(246, 249, 255, 0.82), rgba(241, 245, 255, 0.92)),
+                url('https://images.unsplash.com/photo-1523240795612-9a054b0db644?auto=format&fit=crop&w=1600&q=80') center/cover no-repeat;
+        }
+
+        .section#testimonials {
+            background:
+                linear-gradient(180deg, rgba(248, 249, 255, 0.85), rgba(242, 245, 255, 0.92)),
+                url('https://images.unsplash.com/photo-1513258496099-48168024aec0?auto=format&fit=crop&w=1600&q=80') center/cover no-repeat;
+        }
+
+        .hero-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            align-items: center;
+            justify-items: center;
+            gap: 32px;
+            width: min(1100px, 94vw);
+            min-width: 0;
+            margin: 0 auto;
+        }
+
+        .hero-copy {
+            text-align: center;
+            width: min(920px, 100%);
+            min-width: 0;
+            background: rgba(255, 255, 255, 0.10);
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            backdrop-filter: blur(8px);
+            border-radius: 28px;
+            padding: clamp(28px, 4vw, 40px) clamp(20px, 3vw, 32px);
+            box-shadow: 0 25px 50px rgba(15, 23, 42, 0.08);
+        }
+
+        .eyebrow {
+            display: inline-flex;
+            align-items: center;
+            border-radius: 999px;
+            background: rgba(79,70,229,0.08);
+            border: 1px solid rgba(79,70,229,0.10);
+            color: var(--primary);
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            font-size: 0.78rem;
+            padding: 0.55rem 0.9rem;
+            text-transform: uppercase;
+        }
+
+        h1 {
+            margin: 22px auto 20px;
+            max-width: 760px;
+            font-size: clamp(3.1rem, 5vw, 6rem);
+            line-height: 0.93;
+            letter-spacing: -0.06em;
+            color: var(--deep-2);
+            text-shadow: 0 2px 10px rgba(255,255,255,0.35);
+        }
+
+        .hero-copy p {
+            margin: 0 auto;
+            max-width: 760px;
+            font-size: clamp(1.12rem, 2vw, 1.48rem);
+            line-height: 1.6;
+            color: rgba(17, 24, 39, 0.82);
+        }
+
+        .hero-actions {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 16px;
+            margin-top: 28px;
+        }
+
+        .proof {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 14px;
+            margin-top: 28px;
+            color: rgba(17, 24, 39, 0.82);
+            font-weight: 600;
+        }
+
+        .proof .avatar-stack {
+            display: flex;
+            align-items: center;
+        }
+
+        .proof .avatar-stack span {
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            border: 2px solid #fff;
+            background: linear-gradient(135deg, #c7d2fe, #e9d5ff);
+            margin-left: -8px;
+        }
+
+        .proof .avatar-stack span:first-child { margin-left: 0; }
+
+        .stats-strip { padding: 26px 0 14px; }
+
+        .stats-row {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(140px, 1fr));
+            gap: 18px;
+            background: rgba(255,255,255,0.8);
+            border: 1px solid var(--line);
+            border-radius: 24px;
+            box-shadow: 0 18px 32px rgba(15, 23, 42, 0.04);
+            padding: 24px 22px;
+        }
+
+        .stat-box {
+            text-align: center;
+            padding: 8px 10px;
+        }
+
+        .stat-box strong {
+            display: block;
+            font-size: clamp(2.5rem, 3vw, 3.1rem);
+            letter-spacing: -0.07em;
+            line-height: 1;
+            margin-bottom: 8px;
+            color: var(--deep-2);
+        }
+
+        .stat-box span {
+            color: var(--muted);
+            font-weight: 600;
+            font-size: 0.95rem;
+        }
+
+        .section { padding: 88px 0; }
+
+        .section-header {
+            text-align: center;
+            margin: 0 auto 32px;
+            max-width: 780px;
+        }
+
+        .section-header h2 {
+            margin: 16px 0 0;
+            font-size: clamp(2.4rem, 2.8vw, 3.5rem);
+            letter-spacing: -0.05em;
+            color: var(--deep-2);
+        }
+
+        .section-header p {
+            margin-top: 14px;
+            color: var(--muted);
+            font-size: 1.08rem;
+        }
+
+        .feature-grid {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 20px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .feature-card {
+            background: rgba(255,255,255,0.82);
+            border: 1px solid rgba(91, 102, 145, 0.14);
+            border-radius: var(--radius);
+            overflow: hidden;
+            box-shadow: 0 18px 30px rgba(15, 23, 42, 0.08);
+            backdrop-filter: blur(4px);
+        }
+
+        .feature-card img {
+            height: 190px;
+            width: 100%;
+            object-fit: cover;
+        }
+
+        .feature-inner {
+            padding: 20px 18px 22px;
+        }
+
+        .feature-card h3 {
+            margin: 0 0 12px;
+            font-size: 1.32rem;
+            letter-spacing: -0.04em;
+        }
+
+        .feature-card p {
+            margin: 0;
+            color: var(--muted);
+        }
+
+        .package-wrap {
+            background: linear-gradient(180deg, #eef3ff 0%, #f8f8ff 100%);
+            border-top: 1px solid var(--line);
+            border-bottom: 1px solid var(--line);
+        }
+
+        .packages-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 24px;
+        }
+
+        .package-card {
+            background: rgba(255,255,255,0.85);
+            border: 1px solid var(--line);
+            border-radius: 28px;
+            padding: 24px;
+            box-shadow: 0 18px 26px rgba(15, 23, 42, 0.04);
+            position: relative;
+        }
+
+        .package-card.popular {
+            background: linear-gradient(180deg, #f6f4ff, #fff);
+            border-color: rgba(79,70,229,0.35);
+            box-shadow: 0 20px 38px rgba(79,70,229,0.10);
+        }
+
+        .popular-badge {
+            position: absolute;
+            right: 22px;
+            top: 18px;
+            font-size: 0.72rem;
+            background: rgba(79,70,229,0.10);
+            color: var(--primary);
+            font-weight: 800;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            padding: 0.42rem 0.7rem;
+            border-radius: 999px;
+        }
+
+        .package-card h3 {
+            margin-top: 0;
+            font-size: 1.6rem;
+            letter-spacing: -0.04em;
+        }
+
+        .price {
+            display: flex;
+            align-items: baseline;
+            gap: 8px;
+            margin: 12px 0 20px;
+        }
+
+        .price strong {
+            font-size: 2.5rem;
+            letter-spacing: -0.06em;
+            color: var(--deep-2);
+        }
+
+        .price span {
+            color: var(--muted);
+            font-weight: 600;
+        }
+
+        .package-card ul {
+            list-style: none;
+            margin: 0 0 22px;
+            padding: 0;
+            display: grid;
+            gap: 10px;
+            color: var(--muted);
+        }
+
+        .package-card li::before {
+            content: "✓";
+            color: var(--primary);
+            font-weight: 800;
+            margin-right: 10px;
+        }
+
+        .module-grid {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 18px;
+        }
+
+        .module-card {
+            position: relative;
+            background: linear-gradient(180deg, rgba(255,255,255,0.96), rgba(248,250,255,0.96));
+            border: 1px solid rgba(148, 163, 184, 0.2);
+            border-radius: 24px;
+            padding: 22px 18px 18px;
+            box-shadow: 0 16px 30px rgba(15, 23, 42, 0.06);
+            transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
+            overflow: hidden;
+        }
+
+        .module-card::before {
+            content: "";
+            position: absolute;
+            inset: 0 auto 0 0;
+            width: 5px;
+            background: linear-gradient(180deg, var(--accent), rgba(255,255,255,0.2));
+            border-radius: 24px 0 0 24px;
+        }
+
+        .module-card:hover {
+            transform: translateY(-6px);
+            box-shadow: 0 22px 40px rgba(79, 70, 229, 0.12);
+            border-color: rgba(99, 102, 241, 0.28);
+        }
+
+        .module-icon {
+            width: 52px;
+            height: 52px;
+            display: grid;
+            place-items: center;
+            border-radius: 16px;
+            background: linear-gradient(135deg, var(--accent-soft), rgba(255,255,255,0.82));
+            color: var(--accent);
+            font-size: 1.2rem;
+            margin: 0 auto 14px;
+            border: 1px solid rgba(255,255,255,0.8);
+            box-shadow: inset 0 1px 0 rgba(255,255,255,0.7);
+        }
+
+        .module-card h3 {
+            margin: 0 0 8px;
+            text-align: center;
+            font-size: 1.22rem;
+            letter-spacing: -0.04em;
+            color: var(--deep-2);
+        }
+
+        .module-card p {
+            margin: 0;
+            text-align: center;
+            color: var(--muted);
+            font-size: 0.95rem;
+            line-height: 1.6;
+        }
+
+        .quote-box {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 20px;
+        }
+
+        .quote {
+            background: rgba(255,255,255,0.8);
+            border: 1px solid var(--line);
+            border-radius: 24px;
+            padding: 22px;
+            box-shadow: 0 18px 32px rgba(15, 23, 42, 0.04);
+        }
+
+        .quote p {
+            margin: 0 0 18px;
+            color: var(--muted);
+            font-size: 1.02rem;
+        }
+
+        .person {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-weight: 700;
+        }
+
+        .person .badge {
+            width: 42px;
+            height: 42px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #dbeafe, #ede9fe);
+            display: grid;
+            place-items: center;
+            color: var(--primary);
+        }
+
+        .cta-wrap {
+            padding-top: 18px;
+            padding-bottom: 88px;
+        }
+
+        .cta-box {
+            background: linear-gradient(135deg, var(--deep), #2b3b7c 55%, #3c2b7f);
+            border-radius: 30px;
+            padding: clamp(28px, 4vw, 54px);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 30px;
+            color: white;
+            box-shadow: 0 30px 52px rgba(22, 33, 73, 0.18);
+        }
+
+        .cta-copy h3 {
+            margin: 0 0 10px;
+            font-size: clamp(2.2rem, 3vw, 3.4rem);
+            letter-spacing: -0.05em;
+        }
+
+        .cta-copy p {
+            margin: 0;
+            color: rgba(255,255,255,0.8);
+            font-size: 1.1rem;
+        }
+
+        .footer {
+            background: linear-gradient(180deg, #07152d 0%, #071a31 100%);
+            color: rgba(255,255,255,0.82);
+            padding: 52px 0 0;
+        }
+
+        .footer-grid {
+            display: grid;
+            grid-template-columns: 1.2fr 0.8fr 0.8fr 1.1fr;
+            gap: 30px;
+            padding-bottom: 34px;
+        }
+
+        .footer-brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 2rem;
+            font-weight: 800;
+            color: #fff;
+            letter-spacing: -0.04em;
+        }
+
+        .footer-brand .brand-mark {
+            width: 42px;
+            height: 42px;
+        }
+
+        .footer-copy {
+            margin-top: 18px;
+            color: rgba(255,255,255,0.7);
+            font-size: 1rem;
+            max-width: 330px;
+        }
+
+        .support-links {
+            margin-top: 18px;
+            display: grid;
+            gap: 12px;
+            max-width: 360px;
+        }
+
+        .support-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: rgba(255,255,255,0.8);
+            font-size: 0.95rem;
+            line-height: 1.5;
+        }
+
+        .support-item a {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            color: rgba(255,255,255,0.85);
+            text-decoration: none;
+            transition: color 0.2s ease, transform 0.2s ease;
+        }
+
+        .support-item a:hover {
+            color: #fff;
+            transform: translateX(2px);
+        }
+
+        .support-item .support-icon {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(154, 211, 255, 0.1);
+            border: 1px solid rgba(154, 211, 255, 0.25);
+            color: #9ad3ff;
+            font-size: 0.9rem;
+            flex-shrink: 0;
+        }
+
+        .footer-block h4 {
+            margin: 0 0 16px;
+            color: #fff;
+            font-size: 1.15rem;
+        }
+
+        .footer-block a,
+        .footer-block span {
+            display: block;
+            margin: 10px 0;
+            color: rgba(255,255,255,0.72);
+        }
+
+        .download-chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-top: 12px;
+        }
+
+        .download-chip {
+            background: rgba(255,255,255,0.08);
+            border: 1px solid rgba(255,255,255,0.15);
+            color: #fff;
+            border-radius: 12px;
+            padding: 0.7rem 0.95rem;
+            font-weight: 600;
+        }
+
+        .footer-bottom {
+            border-top: 1px solid rgba(255,255,255,0.12);
+            padding: 18px 0 28px;
+            text-align: center;
+            color: rgba(255,255,255,0.6);
+        }
+
+        @media (max-width: 980px) {
+            .feature-grid,
+            .packages-grid,
+            .quote-box,
+            .module-grid,
+            .footer-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+
+            .hero-grid { grid-template-columns: 1fr; }
+            .cta-box { flex-direction: column; align-items: flex-start; }
+        }
+
+        @media (max-width: 760px) {
+            .nav-links { display: none; }
+            .feature-grid,
+            .packages-grid,
+            .quote-box,
+            .module-grid,
+            .stats-row,
+            .footer-grid { grid-template-columns: 1fr; }
+            .panel-grid { grid-template-columns: 1fr; }
+            .nav { min-height: 68px; }
+        }
+
+        @media (max-width: 520px) {
+            .container,
+            .hero-grid {
+                width: min(calc(100% - 28px), 1200px);
+            }
+
+            .nav {
+                gap: 10px;
+            }
+
+            .brand {
+                min-width: 0;
+                gap: 8px;
+                font-size: 1.3rem;
+                letter-spacing: -0.03em;
+            }
+
+            .brand-mark {
+                width: 34px;
+                height: 34px;
+                border-radius: 9px;
+                flex: 0 0 34px;
+            }
+
+            .nav-actions {
+                gap: 6px;
+                flex: 0 0 auto;
+            }
+
+            .nav-actions .button {
+                padding: 0.68rem 0.72rem;
+                border-radius: 10px;
+                font-size: 0.82rem;
+                white-space: nowrap;
+            }
+
+            .hero {
+                width: 100%;
+                min-height: 0;
+                padding: 32px 0 24px;
+                border-radius: 0 0 18px 18px;
+            }
+
+            .hero-copy {
+                width: 100%;
+                min-width: 0;
+                padding: 24px 16px;
+                border-radius: 18px;
+            }
+
+            .hero-grid {
+                grid-template-columns: minmax(0, 1fr);
+            }
+
+            h1 {
+                font-size: clamp(2.35rem, 12vw, 3.1rem);
+                line-height: 0.98;
+                letter-spacing: -0.04em;
+                max-width: 100%;
+                overflow-wrap: anywhere;
+            }
+
+            h1 br { display: none; }
+
+            .hero-copy p {
+                font-size: 1rem;
+                line-height: 1.5;
+            }
+
+            .hero-actions,
+            .hero-actions .button {
+                width: 100%;
+            }
+
+            .proof {
+                align-items: flex-start;
+                justify-content: flex-start;
+                text-align: left;
+                font-size: 0.9rem;
+            }
+
+            .proof > span:last-child {
+                min-width: 0;
+                overflow-wrap: anywhere;
+            }
+
+            .section {
+                width: calc(100% - 28px);
+                padding: 52px 0;
+                border-radius: 18px;
+            }
+
+            .footer .container {
+                width: calc(100% - 28px);
+                max-width: none;
+            }
+
+            .footer-grid {
+                grid-template-columns: minmax(0, 1fr);
+            }
+
+            .footer-grid > * {
+                min-width: 0;
+            }
+
+            .footer-brand {
+                min-width: 0;
+                font-size: 1.55rem;
+            }
+
+            .footer-brand span {
+                overflow-wrap: anywhere;
+            }
+
+            .footer-copy,
+            .support-item {
+                overflow-wrap: anywhere;
+            }
+
+            .section-header h2 {
+                font-size: 2.15rem;
+            }
+
+            .stats-strip {
+                padding-top: 12px;
+            }
+
+            .stats-row {
+                padding: 18px 14px;
+                border-radius: 18px;
+            }
+
+            .cta-box {
+                padding: 26px 20px;
+                border-radius: 20px;
+            }
+
+            .cta-copy h3 {
+                font-size: 2.1rem;
+            }
+
+            .cta-box .button {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header class="topbar">
+        <div class="container nav">
+            <div class="brand">
+                <img class="brand-mark" src="/static/edusmart-logo.svg" alt="edu smart logo">
+                <span><span class="brand-edu">Edu</span><span class="brand-smart">SMART</span></span>
+            </div>
+
+            <nav class="nav-links" aria-label="Main navigation">
+                <a href="#features">Features</a>
+                <a href="#modules">Modules</a>
+                <a href="#testimonials">Reviews</a>
+                <a href="{% url 'welcome_faqs' %}">FAQs</a>
+            </nav>
+
+            <div class="nav-actions">
+                <button type="button" class="button secondary" data-install-app hidden>Install app</button>
+                <a href="{% url 'login' %}" class="button secondary">Sign In</a>
+                <a href="{% url 'register' %}" class="button primary">Get Started</a>
+            </div>
+        </div>
+    </header>
+
+    {% block content %}
+    <main>
+        <section class="hero">
+            <div class="container hero-grid">
+                <div class="hero-copy">
+                    <div class="eyebrow">Built for modern schools</div>
+                    <h1>School operations, simplified for growth</h1>
+                    <p>
+                        Manage admissions, fees, attendance, records, communication, and school performance from a single secure platform designed to help schools scale with confidence.
+                    </p>
+
+                    <div class="hero-actions">
+                        <a href="{% url 'register' %}" class="button primary">Start free</a>
+                    </div>
+
+                    <div class="proof">
+                        <div class="avatar-stack" aria-label="Trusted by school teams">
+                            <span></span>
+                            <span></span>
+                            <span></span>
+                        </div>
+                        <span>Trusted by schools managing 10k+ learners</span>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+        <section class="stats-strip">
+            <div class="container stats-row" aria-label="Platform stats">
+                <div class="stat-box">
+                    <strong>500+</strong>
+                    <span>Schools onboarded</span>
+                </div>
+                <div class="stat-box">
+                    <strong>1M+</strong>
+                    <span>Student records</span>
+                </div>
+                <div class="stat-box">
+                    <strong>50+</strong>
+                    <span>Built-in modules</span>
+                </div>
+                <div class="stat-box">
+                    <strong>24/7</strong>
+                    <span>Operational support</span>
+                </div>
+            </div>
+        </section>
+
+        <section class="section" id="features">
+            <div class="container">
+                <div class="section-header">
+                    <div class="eyebrow">Powering school success</div>
+                    <h2>Everything your school needs in one place</h2>
+                    <p>From daily administration to board-level reporting, EduSMART keeps every department aligned, secure, and moving faster.</p>
+                </div>
+
+                <div class="feature-grid">
+                    <article class="feature-card">
+                        <img src="https://images.unsplash.com/photo-1522202176988-66273c2fd55f?auto=format&fit=crop&w=800&q=80" alt="Students learning together" />
+                        <div class="feature-inner">
+                            <h3>Student management</h3>
+                            <p>Track admissions, classes, records, and academic performance with one clean system.</p>
+                        </div>
+                    </article>
+
+                    <article class="feature-card">
+                        <img src="https://images.unsplash.com/photo-1556740749-887f6717d7e4?auto=format&fit=crop&w=800&q=80" alt="Finance dashboard" />
+                        <div class="feature-inner">
+                            <h3>Finance & fees</h3>
+                            <p>Automate invoices, payments, financial records, and reporting without manual work.</p>
+                        </div>
+                    </article>
+
+                    <article class="feature-card">
+                        <img src="https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=800&q=80" alt="Analytics screen" />
+                        <div class="feature-inner">
+                            <h3>Attendance & analytics</h3>
+                            <p>Monitor attendance patterns and school KPIs using live dashboards and insights.</p>
+                        </div>
+                    </article>
+
+                    <article class="feature-card">
+                        <img src="https://images.unsplash.com/photo-1523240795612-9a054b0db644?auto=format&fit=crop&w=800&q=80" alt="School communication" />
+                        <div class="feature-inner">
+                            <h3>Parents & staff</h3>
+                            <p>Keep everyone informed with instant communication, updates, and reminders.</p>
+                        </div>
+                    </article>
+                </div>
+            </div>
+        </section>
+
+        <section class="section" id="modules">
+            <div class="container">
+                <div class="section-header">
+                    <div class="eyebrow">Core modules</div>
+                    <h2>Built for every school team</h2>
+                </div>
+
+                <div class="module-grid">
+                    <div class="module-card" style="--accent: #5b6cff; --accent-soft: rgba(91,108,255,0.14);">
+                        <div class="module-icon"><i class="fa-solid fa-user-plus"></i></div>
+                        <h3>Admissions</h3>
+                        <p>Manage student applications, enrollment steps, and intake data in one smooth process.</p>
+                    </div>
+
+                    <div class="module-card" style="--accent: #24b47e; --accent-soft: rgba(36,180,126,0.14);">
+                        <div class="module-icon"><i class="fa-solid fa-clipboard-user"></i></div>
+                        <h3>Attendance</h3>
+                        <p>Track daily presence, absentee trends, and class participation with accurate live records.</p>
+                    </div>
+
+                    <div class="module-card" style="--accent: #8b5cf6; --accent-soft: rgba(139,92,246,0.14);">
+                        <div class="module-icon"><i class="fa-solid fa-money-bill-wave"></i></div>
+                        <h3>Finance</h3>
+                        <p>Monitor fees, payments, invoices, and balances without spreadsheet chaos or missed collections.</p>
+                    </div>
+
+                    <div class="module-card" style="--accent: #f59e0b; --accent-soft: rgba(245,158,11,0.14);">
+                        <div class="module-icon"><i class="fa-solid fa-chart-column"></i></div>
+                        <h3>Reports</h3>
+                        <p>Get clear school performance insights for administration, leadership, and operational decisions.</p>
+                    </div>
+
+                    <div class="module-card" style="--accent: #ec4899; --accent-soft: rgba(236,72,153,0.14);">
+                        <div class="module-icon"><i class="fa-solid fa-pen-to-square"></i></div>
+                        <h3>Exams</h3>
+                        <p>Organize assessments, record results, and track academic progress across grades and terms.</p>
+                    </div>
+
+                    <div class="module-card" style="--accent: #0ea5e9; --accent-soft: rgba(14,165,233,0.14);">
+                        <div class="module-icon"><i class="fa-solid fa-calendar-days"></i></div>
+                        <h3>Timetables</h3>
+                        <p>Build schedules, assign classrooms, and keep teaching plans aligned with school routines.</p>
+                    </div>
+
+                    <div class="module-card" style="--accent: #14b8a6; --accent-soft: rgba(20,184,166,0.14);">
+                        <div class="module-icon"><i class="fa-solid fa-shield-halved"></i></div>
+                        <h3>Staff Access</h3>
+                        <p>Control permissions by role so teachers, admins, and managers only see what they need.</p>
+                    </div>
+
+                    <div class="module-card" style="--accent: #ef4444; --accent-soft: rgba(239,68,68,0.14);">
+                        <div class="module-icon"><i class="fa-solid fa-bullhorn"></i></div>
+                        <h3>Communications</h3>
+                        <p>Send announcements, reminders, and updates to parents and staff quickly and consistently.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="section" id="testimonials">
+            <div class="container">
+                <div class="section-header">
+                    <div class="eyebrow">What schools say</div>
+                    <h2>Trusted by growing institutions</h2>
+                </div>
+
+                <div class="quote-box">
+                    <article class="quote">
+                        <p>“EduSMART helped us simplify student records and fee collection in less than two weeks. It feels premium, clean, and efficient.”</p>
+                        <div class="person">
+                            <div class="badge">AM</div>
+                            <div>
+                                <div>Alice M.</div>
+                                <small>Academics Director</small>
+                            </div>
+                        </div>
+                    </article>
+
+                    <article class="quote">
+                        <p>“The platform makes our admin team faster and our communication with parents much clearer. It’s become part of daily operations.”</p>
+                        <div class="person">
+                            <div class="badge">JT</div>
+                            <div>
+                                <div>James T.</div>
+                                <small>School Principal</small>
+                            </div>
+                        </div>
+                    </article>
+
+                    <article class="quote">
+                        <p>“We finally have a single source of truth for finance, attendance, and reporting across departments.”</p>
+                        <div class="person">
+                            <div class="badge">RN</div>
+                            <div>
+                                <div>Ruth N.</div>
+                                <small>Operations Lead</small>
+                            </div>
+                        </div>
+                    </article>
+                </div>
+            </div>
+        </section>
+
+        <section class="cta-wrap">
+            <div class="container">
+                <div class="cta-box">
+                    <div class="cta-copy">
+                        <h3>Ready to manage your school smarter?</h3>
+                        <p>Launch faster, reduce admin work, and give your team a system they enjoy using every day.</p>
+                    </div>
+                    <div class="hero-actions">
+                        <a href="{% url 'register' %}" class="button primary">Create account</a>
+                        <a href="{% url 'login' %}" class="button secondary">Log in</a>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="footer">
+        <div class="container footer-grid">
+            <div>
+                <div class="footer-brand">
+                    <img class="brand-mark" src="/static/edusmart-logo.svg" alt="edu smart logo">
+                    <span><span class="brand-edu">Edu</span><span class="brand-smart">SMART</span></span>
+                </div>
+
+                <div class="support-links">
+                    <div class="support-item">
+                        <span class="support-icon"><i class="fa-brands fa-whatsapp"></i></span>
+                        <a href="https://wa.me/{{ support_whatsapp|cut:' ' }}" target="_blank" rel="noopener noreferrer">WhatsApp Support: {{ support_whatsapp }}</a>
+                    </div>
+                    <div class="support-item">
+                        <span class="support-icon"><i class="fa-solid fa-phone"></i></span>
+                        <span>Call: {{ support_phone }}</span>
+                    </div>
+                    <div class="support-item">
+                        <span class="support-icon"><i class="fa-solid fa-envelope"></i></span>
+                        <a href="mailto:{{ support_email }}">{{ support_email }}</a>
+                    </div>
+                </div>
+
+                <p class="footer-copy">Enterprise-grade school management and operations software built to help educational teams simplify work and scale quickly.</p>
+            </div>
+
+            <div class="footer-block">
+                <h4>Platform</h4>
+                <a href="#features">Features</a>
+                <a href="#modules">Modules</a>
+                <a href="#testimonials">Testimonials</a>
+            </div>
+
+            <div class="footer-block">
+                <h4>Resources</h4>
+                <a href="{% url 'operations_manual_pdf' %}">Operations Manual <i class="fa-solid fa-file-pdf"></i></a>
+                <a href="{% url 'system_docs_pdf' %}">System Docs <i class="fa-solid fa-file-pdf"></i></a>
+                <span>API Reference</span>
+                <a href="{% url 'welcome_faqs' %}">FAQs</a>
+            </div>
+
+            <div class="footer-block">
+                <h4>Get Started</h4>
+                <a href="{% url 'register' %}">Free Trial</a>
+                <a href="{% url 'login' %}">Sign In</a>
+                    {% if desktop_app_available %}
+                        <a class="download-chip" href="{{ desktop_app_download_url }}" download>Download Windows app (.exe)</a>
+                    {% else %}
+                        <span class="download-chip" aria-disabled="true">Windows app coming soon</span>
+                    {% endif %}
+            </div>
+        </div>
+
+        <div class="container footer-bottom">
+            © 2026 EduSMART. All rights reserved.
+        </div>
+    </footer>
+    {% endblock %}
+    <script src="{% static 'pwa.js' %}"></script>
+</body>
+</html>

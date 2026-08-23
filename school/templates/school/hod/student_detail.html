@@ -1,0 +1,329 @@
+{% extends 'base.html' %}
+{% block sidebar %}{% endblock %}
+{% block title %}Student Performance - {{ student.get_full_name }}{% endblock %}
+{% block extra_css %}
+<style>
+    .analytics-header {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border-radius: 12px;
+        padding: 24px;
+        margin-bottom: 24px;
+    }
+    .analytics-header h3 {
+        color: white;
+        margin-bottom: 8px;
+    }
+    .stat-card {
+        background: white;
+        border-radius: 12px;
+        padding: 20px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+        border: 1px solid #e5e7eb;
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .stat-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    }
+    .stat-value {
+        font-size: 32px;
+        font-weight: 700;
+        color: #1f2937;
+        margin-bottom: 4px;
+    }
+    .stat-label {
+        font-size: 13px;
+        color: #6b7280;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+    .stat-icon {
+        width: 48px;
+        height: 48px;
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 20px;
+        margin-bottom: 12px;
+    }
+    .data-table {
+        border-radius: 12px;
+        overflow: hidden;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+    }
+    .data-table thead {
+        background: #f8fafc;
+        border-bottom: 2px solid #e5e7eb;
+    }
+    .data-table th {
+        font-weight: 600;
+        color: #374151;
+        padding: 14px 16px;
+        font-size: 13px;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+    .data-table td {
+        padding: 14px 16px;
+        vertical-align: middle;
+        border-bottom: 1px solid #f3f4f6;
+    }
+    .data-table tbody tr:hover {
+        background: #f8fafc;
+    }
+    .export-btn {
+        padding: 10px 16px;
+        border-radius: 8px;
+        font-weight: 500;
+        font-size: 14px;
+        transition: all 0.2s ease;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+    }
+    .export-btn:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    }
+    .export-csv { background: #10b981; color: white; border: none; }
+    .export-print { background: #6366f1; color: white; border: none; }
+    .chart-container {
+        background: white;
+        border-radius: 12px;
+        padding: 20px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+        border: 1px solid #e5e7eb;
+        margin-bottom: 24px;
+    }
+    .progress-bar-custom {
+        height: 8px;
+        border-radius: 4px;
+        background: #e5e7eb;
+        overflow: hidden;
+    }
+    .progress-fill {
+        height: 100%;
+        border-radius: 4px;
+        transition: width 0.3s ease;
+    }
+    .trend-up { color: #10b981; }
+    .trend-down { color: #ef4444; }
+    .trend-stable { color: #6b7280; }
+    .student-avatar {
+        width: 80px;
+        height: 80px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, #667eea, #764ba2);
+        color: white;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 32px;
+        font-weight: 700;
+        margin-bottom: 16px;
+    }
+    @media print {
+        .no-print { display: none !important; }
+        .analytics-header { background: #667eea !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        .data-table { box-shadow: none; }
+    }
+</style>
+{% endblock %}
+{% block content %}
+<div class="analytics-header">
+    <div class="d-flex justify-content-between align-items-start flex-wrap gap-3">
+        <div class="d-flex align-items-center gap-4">
+            <div class="student-avatar">
+                {{ student.first_name|slice:":1"|upper }}{{ student.last_name|slice:":1"|upper }}
+            </div>
+            <div>
+                <h3 class="mb-1">{{ student.get_full_name }}</h3>
+                <p class="mb-0">{{ student.class_name }} • Admission: {{ student.admission_number }}</p>
+            </div>
+        </div>
+        <a href="{% url 'hod_careers' %}" class="btn btn-light text-primary fw-semibold">
+            <i class="fas fa-arrow-left me-2"></i>Back to Dashboard
+        </a>
+    </div>
+</div>
+
+<!-- Student Statistics -->
+<div class="row g-4 mb-4">
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="stat-icon" style="background: linear-gradient(135deg, #667eea, #764ba2); color: white;">
+                <i class="fas fa-clipboard-list"></i>
+            </div>
+            <div class="stat-value">{{ student_stats.total_assessments }}</div>
+            <div class="stat-label">Total Assessments</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="stat-icon" style="background: linear-gradient(135deg, #10b981, #059669); color: white;">
+                <i class="fas fa-chart-line"></i>
+            </div>
+            <div class="stat-value">{{ student_stats.average_score }}%</div>
+            <div class="stat-label">Overall Average</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="stat-icon" style="background: linear-gradient(135deg, #f59e0b, #d97706); color: white;">
+                <i class="fas fa-trophy"></i>
+            </div>
+            <div class="stat-value">{{ student_stats.highest_score }}%</div>
+            <div class="stat-label">Highest Score</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="stat-icon" style="background: linear-gradient(135deg, #ef4444, #dc2626); color: white;">
+                <i class="fas fa-arrow-down"></i>
+            </div>
+            <div class="stat-value">{{ student_stats.lowest_score }}%</div>
+            <div class="stat-label">Lowest Score</div>
+        </div>
+    </div>
+</div>
+
+<!-- Subject Performance Breakdown -->
+<div class="chart-container">
+    <h5 class="mb-4"><i class="fas fa-book me-2"></i>Performance by Subject</h5>
+    {% for subject in subject_breakdown %}
+    <div class="mb-3">
+        <div class="d-flex justify-content-between mb-1">
+            <span class="fw-semibold">{{ subject.subject }}</span>
+            <span class="text-muted">{{ subject.average }}% ({{ subject.count }} assessments)</span>
+        </div>
+        <div class="progress-bar-custom">
+            <div class="progress-fill {% if subject.average >= 80 %}bg-success{% elif subject.average >= 60 %}bg-primary{% elif subject.average >= 40 %}bg-warning{% else %}bg-danger{% endif %}" style="width: {{ subject.average }}%"></div>
+        </div>
+        <div class="d-flex justify-content-between mt-1">
+            <small class="text-muted">Highest: {{ subject.highest }}%</small>
+            <small class="text-muted">Lowest: {{ subject.lowest }}%</small>
+            <small class="{% if subject.trend == 'improving' %}trend-up{% elif subject.trend == 'declining' %}trend-down{% else %}trend-stable{% endif %}">
+                <i class="fas fa-{% if subject.trend == 'improving' %}arrow-up{% elif subject.trend == 'declining' %}arrow-down{% else %}minus{% endif %}"></i> {{ subject.trend|title }}
+            </small>
+        </div>
+    </div>
+    {% empty %}
+    <p class="text-muted">No subject performance data available.</p>
+    {% endfor %}
+</div>
+
+<!-- Performance History -->
+<div class="card mb-4">
+    <div class="card-header bg-white border-0 py-3 d-flex justify-content-between align-items-center">
+        <h5 class="mb-0"><i class="fas fa-history me-2"></i>Performance History</h5>
+        <div class="d-flex gap-2 no-print">
+            <button onclick="exportStudentToCSV()" class="export-btn export-csv">
+                <i class="fas fa-file-csv"></i> Export CSV
+            </button>
+            <button onclick="window.print()" class="export-btn export-print">
+                <i class="fas fa-print"></i> Print
+            </button>
+        </div>
+    </div>
+    <div class="card-body p-0">
+        {% if marks %}
+            <div class="table-responsive">
+                <table class="table data-table mb-0" id="studentTable">
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Subject</th>
+                            <th>Assessment Type</th>
+                            <th>Teacher</th>
+                            <th>Score</th>
+                            <th>Grade</th>
+                            <th>Remarks</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for mark in marks %}
+                            <tr>
+                                <td>{{ mark.assessment.submitted_at|date:"M d, Y" }}</td>
+                                <td>{{ mark.assessment.subject.name }}</td>
+                                <td>{{ mark.assessment.assessment_type }}</td>
+                                <td>{{ mark.assessment.teacher.get_full_name }}</td>
+                                <td>
+                                    <span class="badge {% if mark.score >= 80 %}bg-success{% elif mark.score >= 60 %}bg-primary{% elif mark.score >= 40 %}bg-warning{% else %}bg-danger{% endif %}">
+                                        {{ mark.score }}%
+                                    </span>
+                                </td>
+                                <td>
+                                    {% if mark.score >= 80 %}<span class="text-success fw-bold">A</span>
+                                    {% elif mark.score >= 60 %}<span class="text-primary fw-bold">B</span>
+                                    {% elif mark.score >= 40 %}<span class="text-warning fw-bold">C</span>
+                                    {% elif mark.score >= 30 %}<span class="text-danger fw-bold">D</span>
+                                    {% else %}<span class="text-danger fw-bold">F</span>
+                                    {% endif %}
+                                </td>
+                                <td>{{ mark.remarks|default:'–' }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div class="text-center py-5">
+                <i class="fas fa-inbox fa-3x text-muted mb-3"></i>
+                <p class="text-muted">No performance history available for this student.</p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Performance Trend (Last 10 Assessments) -->
+{% if performance_trend %}
+<div class="chart-container">
+    <h5 class="mb-4"><i class="fas fa-chart-area me-2"></i>Recent Performance Trend (Last 10 Assessments)</h5>
+    <div class="d-flex align-items-end gap-2" style="height: 200px; padding: 20px 0;">
+        {% for item in performance_trend %}
+        <div style="flex: 1; display: flex; flex-direction: column; align-items: center;">
+            <div style="width: 100%; max-width: 40px; background: {% if item.score >= 80 %}#10b981{% elif item.score >= 60 %}#3b82f6{% elif item.score >= 40 %}#f59e0b{% else %}#ef4444{% endif %}; border-radius: 4px 4px 0 0; height: {{ item.score }}%; transition: height 0.3s ease; min-height: 4px;"></div>
+            <div style="font-size: 10px; color: #6b7280; margin-top: 4px; text-align: center;">{{ item.score }}%</div>
+            <div style="font-size: 9px; color: #9ca3af; margin-top: 2px; text-align: center; max-width: 40px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">{{ item.subject|slice:":3" }}</div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endif %}
+
+<script>
+function exportStudentToCSV() {
+    const table = document.getElementById('studentTable');
+    const rows = table.querySelectorAll('tr');
+    let csv = [];
+    
+    for (let i = 0; i < rows.length; i++) {
+        const row = rows[i];
+        const cols = row.querySelectorAll('td, th');
+        let rowData = [];
+        
+        for (let j = 0; j < cols.length; j++) {
+            let text = cols[j].textContent.replace(/(\r\n|\n|\r)/gm, '').trim();
+            text = text.replace(/,/g, ' ');
+            rowData.push('"' + text + '"');
+        }
+        
+        csv.push(rowData.join(','));
+    }
+    
+    const csvContent = csv.join('\n');
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    const url = URL.createObjectURL(blob);
+    
+    link.setAttribute('href', url);
+    link.setAttribute('download', '{{ student.admission_number }}_performance_history.csv');
+    link.style.visibility = 'hidden';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+}
+</script>
+{% endblock %}

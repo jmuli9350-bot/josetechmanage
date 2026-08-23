@@ -1,0 +1,21 @@
+{% extends 'school/accounts/base.html' %}
+
+{% block page_title %}Delete Expense{% endblock %}
+{% block page_subtitle %}Confirm deletion of expense{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="card">
+        <div class="card-header"><h4>Delete Expense</h4></div>
+        <div class="card-body">
+            <p>Are you sure you want to permanently delete this expense recorded on <strong>{{ expense.expense_date|date:"M d, Y" }}</strong> for <strong>Ksh {{ expense.amount }}</strong>?</p>
+            <p>This action cannot be undone.</p>
+            <form method="post">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-danger">Yes, Delete Expense</button>
+                <a href="{% url 'expense_list' %}" class="btn btn-secondary">Cancel</a>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,134 @@
+{% extends 'school/dashboard.html' %}
+{% load static %}
+
+{% block title %}SMS Reports{% endblock %}
+{% block page_title %}SMS Reports{% endblock %}
+{% block page_subtitle %}Understand your school's communication activity{% endblock %}
+
+{% block content %}
+<div class="sms-report-page">
+    <section class="report-hero">
+        <div>
+            <span class="report-kicker"><i class="fas fa-chart-line"></i> Communication overview</span>
+            <h1>SMS performance</h1>
+            <p>See how your school is reaching families, staff, and students.</p>
+        </div>
+        <form method="get" class="period-picker">
+            <label for="report-days">Reporting period</label>
+            <div class="period-controls">
+                <select id="report-days" name="days">
+                    <option value="7" {% if days == 7 %}selected{% endif %}>Last 7 days</option>
+                    <option value="30" {% if days == 30 %}selected{% endif %}>Last 30 days</option>
+                    <option value="90" {% if days == 90 %}selected{% endif %}>Last 90 days</option>
+                </select>
+                <button type="submit"><i class="fas fa-arrows-rotate"></i> Update</button>
+            </div>
+        </form>
+    </section>
+
+    <div class="report-period"><i class="far fa-calendar"></i> {{ start_date|date:"M d, Y" }} - {{ now|date:"M d, Y" }}</div>
+
+    <section class="metric-grid">
+        <article class="metric-card metric-blue"><div class="metric-icon"><i class="fas fa-paper-plane"></i></div><div><span>Messages delivered</span><strong>{{ total_sent }}</strong><small>{{ total_credits }} credits used</small></div></article>
+        <article class="metric-card metric-green"><div class="metric-icon"><i class="fas fa-circle-check"></i></div><div><span>Delivery rate</span><strong>{% if success_rate != None %}{{ success_rate|floatformat:1 }}%{% else %}--{% endif %}</strong><small>{{ total_attempts }} total attempts</small></div></article>
+        <article class="metric-card metric-orange"><div class="metric-icon"><i class="fas fa-coins"></i></div><div><span>Credits used</span><strong>{{ total_credits }}</strong><small>Provider credits consumed</small></div></article>
+        <article class="metric-card metric-red"><div class="metric-icon"><i class="fas fa-triangle-exclamation"></i></div><div><span>Failed delivery</span><strong>{{ total_failed }}</strong><small>Needs attention</small></div></article>
+    </section>
+
+    <section class="report-main-grid">
+        <article class="report-panel trend-panel">
+            <div class="panel-heading"><div><span class="panel-eyebrow">Activity</span><h2>Messages over time</h2></div><span class="panel-badge"><i class="fas fa-arrow-trend-up"></i> Daily</span></div>
+            <div class="chart-wrap"><canvas id="trendChart"></canvas>{% if not sms_trends %}<div class="empty-chart">No delivered messages in this period</div>{% endif %}</div>
+            <div class="panel-footer">Average <strong>{{ average_daily_sent|floatformat:1 }}</strong> delivered messages per day</div>
+        </article>
+        <article class="report-panel audience-panel">
+            <div class="panel-heading"><div><span class="panel-eyebrow">Audience</span><h2>Who you reach</h2></div><i class="fas fa-users audience-mark"></i></div>
+            <div class="audience-list">
+                {% for item in recipient_breakdown %}<div class="audience-row"><div class="audience-label"><span>{{ item.recipient_type|title }}</span><strong>{{ item.count }}</strong></div><div class="bar-track"><span style="width: {% if total_sent %}{% widthratio item.count total_sent 100 %}{% else %}0{% endif %}%"></span></div></div>{% empty %}<div class="empty-state"><i class="fas fa-users-slash"></i><p>No audience data yet</p><span>Reports will appear after your first delivery.</span></div>{% endfor %}
+            </div>
+        </article>
+    </section>
+
+    <section class="report-panel activity-panel">
+        <div class="panel-heading"><div><span class="panel-eyebrow">Latest activity</span><h2>Recent messages</h2></div><a href="{% url 'admin_sms_recents' %}" class="panel-link">View all <i class="fas fa-arrow-right"></i></a></div>
+        <div class="activity-table-wrap"><table class="activity-table"><thead><tr><th>Message</th><th>Audience</th><th>Date</th><th>Status</th></tr></thead><tbody>{% for message in recent_messages %}<tr><td><div class="message-cell"><span class="message-avatar"><i class="fas fa-comment"></i></span><div><strong>{{ message.message_text|truncatechars:58 }}</strong><small>{{ message.recipient_phone }}</small></div></div></td><td>{{ message.get_recipient_type_display }}</td><td>{{ message.created_at|date:"M d, Y" }}<small>{{ message.created_at|date:"g:i A" }}</small></td><td><span class="status-pill status-{{ message.status }}"><i class="fas fa-circle"></i> {{ message.get_status_display }}</span></td></tr>{% empty %}<tr><td colspan="4"><div class="table-empty"><i class="fas fa-inbox"></i><strong>No messages in this period</strong><span>Send an SMS to start building your report.</span></div></td></tr>{% endfor %}</tbody></table></div>
+    </section>
+
+    <section class="report-insight"><i class="fas fa-lightbulb"></i><div><strong>Reporting at a glance</strong><span>Your campaign used {{ total_credits }} provider credits across {{ total_sent }} delivered messages.</span></div><a href="{% url 'admin_sms_recents' %}">Review message history <i class="fas fa-arrow-right"></i></a></section>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    // Trend Chart
+    const trendCtx = document.getElementById('trendChart').getContext('2d');
+    const trendData = {{ daily_trend_json|safe }};
+    
+    const dates = trendData.map(d => new Date(d.date).toLocaleDateString(undefined, {month: 'short', day: 'numeric'}));
+    const counts = trendData.map(d => d.count);
+    
+    new Chart(trendCtx, {
+        type: 'line',
+        data: {
+            labels: dates,
+            datasets: [{
+                label: 'SMS Sent',
+                data: counts,
+                borderColor: '#3568d4',
+                backgroundColor: 'rgba(53, 104, 212, 0.12)',
+                fill: true,
+                tension: 0.4,
+                pointBackgroundColor: '#ffffff',
+                pointBorderColor: '#3568d4',
+                pointBorderWidth: 2,
+                pointRadius: 4,
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: true,
+            plugins: {
+                legend: { display: false }
+            },
+            scales: {
+                y: { beginAtZero: true, ticks: { precision: 0 }, grid: { color: '#edf1f7' } },
+                x: { grid: { display: false } }
+            }
+        }
+    });
+
+    // Breakdown Chart
+    const breakdownCtx = document.getElementById('breakdownChart').getContext('2d');
+    const breakdownData = {{ recipient_breakdown|safe|default:'[]' }};
+    
+    const types = breakdownData.map(d => d.recipient_type.charAt(0).toUpperCase() + d.recipient_type.slice(1));
+    const typeCounts = breakdownData.map(d => d.count);
+    const colors = ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#06b6d4', '#8b5cf6'];
+    
+    new Chart(breakdownCtx, {
+        type: 'doughnut',
+        data: {
+            labels: types,
+            datasets: [{
+                data: typeCounts,
+                backgroundColor: colors.slice(0, types.length),
+                borderColor: '#fff',
+                borderWidth: 2,
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: true,
+            plugins: {
+                legend: {
+                    position: 'bottom'
+                }
+            }
+        }
+    });
+</script>
+<style>
+.sms-report-page{--ink:#172238;--muted:#718096;--line:#e7edf5;--blue:#3568d4;max-width:1200px;margin:0 auto;padding:4px 8px 36px;color:var(--ink)}
+.report-hero{background:linear-gradient(120deg,#173b76,#2f65a9);border-radius:18px;padding:28px 30px;color:#fff;display:flex;align-items:flex-end;justify-content:space-between;gap:24px;box-shadow:0 12px 28px rgba(35,78,135,.18)}
+.report-kicker{font-size:11px;text-transform:uppercase;letter-spacing:1.3px;opacity:.75;font-weight:700}.report-hero h1{font-size:28px;margin:8px 0 5px;color:#fff}.report-hero p{margin:0;color:#d9e7fb;font-size:13px}.period-picker{background:rgba(255,255,255,.12);padding:12px;border:1px solid rgba(255,255,255,.2);border-radius:12px;min-width:218px}.period-picker label{display:block;font-size:10px;text-transform:uppercase;letter-spacing:.8px;margin-bottom:7px;color:#dbe9ff}.period-controls{display:flex;gap:7px}.period-controls select,.period-controls button{height:35px;border:0;border-radius:7px;font:600 11px Inter,sans-serif}.period-controls select{padding:0 8px;color:var(--ink);flex:1}.period-controls button{padding:0 10px;background:#fff;color:#2857a4;cursor:pointer}.report-period{font-size:11px;color:var(--muted);margin:14px 2px 12px}.metric-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:13px}.metric-card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px 15px;display:flex;align-items:center;gap:13px;box-shadow:0 4px 14px rgba(32,53,86,.05)}.metric-icon{width:42px;height:42px;border-radius:11px;display:grid;place-items:center;font-size:17px}.metric-card span,.metric-card small{display:block}.metric-card span{font-size:11px;color:var(--muted);font-weight:600}.metric-card strong{display:block;font-size:21px;margin:5px 0;color:var(--ink)}.metric-card small{font-size:10px;color:#9aa7b8}.metric-blue .metric-icon{color:#3568d4;background:#eaf1ff}.metric-green .metric-icon{color:#16865b;background:#e8f8f1}.metric-orange .metric-icon{color:#cb7b12;background:#fff4df}.metric-red .metric-icon{color:#d34d58;background:#fff0f1}.report-main-grid{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(280px,1fr);gap:15px;margin-top:15px}.report-panel{background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 4px 14px rgba(32,53,86,.05);overflow:hidden}.panel-heading{display:flex;align-items:center;justify-content:space-between;padding:20px 20px 12px}.panel-eyebrow{font-size:10px;color:var(--blue);text-transform:uppercase;letter-spacing:1px;font-weight:800}.panel-heading h2{font-size:16px;margin:4px 0 0;color:var(--ink)}.panel-badge{font-size:10px;color:#2c8a65;background:#eaf8f1;border-radius:20px;padding:7px 10px;font-weight:700}.chart-wrap{height:232px;padding:4px 18px 8px;position:relative}.chart-wrap canvas{width:100%!important;height:100%!important}.empty-chart{position:absolute;inset:0;display:grid;place-items:center;color:#99a5b5;font-size:12px}.panel-footer{border-top:1px solid var(--line);padding:12px 20px;color:var(--muted);font-size:11px}.panel-footer strong{color:var(--ink)}.audience-mark{color:#72a0e8;font-size:20px}.audience-list{padding:12px 20px 20px}.audience-row{margin:10px 0 18px}.audience-label{display:flex;justify-content:space-between;font-size:12px;margin-bottom:7px}.audience-label span{color:#55647a}.audience-label strong{color:var(--ink)}.bar-track{height:7px;background:#edf2f8;border-radius:20px;overflow:hidden}.bar-track span{display:block;height:100%;background:linear-gradient(90deg,#5f86e2,#4aa5c9);border-radius:20px}.empty-state{text-align:center;color:#99a5b5;padding:38px 8px}.empty-state i{font-size:24px;color:#b7c4d5}.empty-state p{margin:12px 0 4px;color:#536178;font-weight:700;font-size:12px}.empty-state span{font-size:11px}.activity-panel{margin-top:15px}.panel-link{font-size:11px;color:var(--blue);text-decoration:none;font-weight:700}.panel-link i,.report-insight a i{margin-left:5px}.activity-table-wrap{overflow-x:auto}.activity-table{width:100%;border-collapse:collapse;font-size:11px}.activity-table th{padding:10px 20px;text-align:left;background:#f8fafc;color:#8491a3;font-size:10px;text-transform:uppercase;letter-spacing:.6px}.activity-table td{padding:12px 20px;border-top:1px solid var(--line);color:#55647a;vertical-align:middle}.activity-table td small{display:block;color:#a0aaba;font-size:10px;margin-top:3px}.message-cell{display:flex;align-items:center;gap:10px;min-width:250px}.message-cell strong{display:block;color:var(--ink);font-weight:600}.message-avatar{width:28px;height:28px;display:grid;place-items:center;border-radius:8px;background:#edf3ff;color:var(--blue)}.status-pill{display:inline-flex;align-items:center;gap:5px;border-radius:20px;padding:6px 9px;font-size:10px;font-weight:700}.status-pill i{font-size:6px}.status-sent,.status-delivered{background:#eaf8f1;color:#18865c}.status-failed{background:#fff0f1;color:#cf4e5b}.status-pending,.status-queued{background:#fff5e2;color:#bb7717}.table-empty{text-align:center;padding:28px;color:#9aa7b8}.table-empty i{display:block;font-size:23px;margin-bottom:8px;color:#bac7d6}.table-empty strong,.table-empty span{display:block}.table-empty strong{color:#536178;font-size:12px}.table-empty span{margin-top:4px;font-size:11px}.report-insight{display:flex;align-items:center;gap:12px;margin-top:15px;padding:15px 18px;background:#f0f6ff;border:1px solid #dce9fb;border-radius:12px;color:#526680;font-size:11px}.report-insight>i{font-size:19px;color:#e0a52d}.report-insight div{flex:1}.report-insight strong,.report-insight span{display:block}.report-insight strong{color:var(--ink);margin-bottom:3px}.report-insight a{color:var(--blue);font-weight:700;text-decoration:none;white-space:nowrap}@media(max-width:900px){.metric-grid{grid-template-columns:repeat(2,1fr)}.report-main-grid{grid-template-columns:1fr}}@media(max-width:600px){.report-hero{display:block;padding:22px}.period-picker{margin-top:18px}.metric-grid{grid-template-columns:1fr 1fr;gap:8px}.metric-card{padding:13px 10px;gap:8px}.metric-icon{width:34px;height:34px;font-size:14px}.metric-card strong{font-size:17px}.report-insight{align-items:flex-start;flex-wrap:wrap}.report-insight a{margin-left:31px}.panel-heading{padding:16px}.activity-table th,.activity-table td{padding-left:14px;padding-right:14px}}
+</style>
+{% endblock %}

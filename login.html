@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - EduSMART</title>
+    <link rel="icon" href="/static/edusmart-logo.svg" type="image/svg+xml">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        .brand-edu { color: #16803c; }
+        .brand-smart { color: #f28c28; }
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background:
+                radial-gradient(circle at top left, rgba(255, 255, 255, 0.16), transparent 25%),
+                radial-gradient(circle at bottom right, rgba(255, 255, 255, 0.08), transparent 20%),
+                linear-gradient(135deg, #1f3b83 0%, #111827 100%);
+            color: #111827;
+            min-height: 100vh;
+            display: grid;
+            place-items: center;
+            padding: 24px;
+        }
+
+        .login-card {
+            width: 100%;
+            max-width: 420px;
+            background: rgba(255, 255, 255, 0.98);
+            border-radius: 28px;
+            box-shadow: 0 24px 90px rgba(15, 23, 42, 0.18);
+            padding: 42px 36px;
+            position: relative;
+            border: 1px solid rgba(226, 232, 240, 0.55);
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            margin-bottom: 28px;
+            justify-content: center;
+        }
+
+        .brand-icon {
+            width: 48px;
+            height: 48px;
+            object-fit: contain;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .brand-text {
+            font-size: 22px;
+            font-weight: 700;
+            color: #111827;
+            letter-spacing: 0.02em;
+        }
+
+        .login-title {
+            font-size: 24px;
+            font-weight: 700;
+            margin-bottom: 8px;
+            text-align: center;
+            color: #111827;
+        }
+
+        .login-desc {
+            margin-bottom: 30px;
+            color: #6b7280;
+            line-height: 1.6;
+            text-align: center;
+            font-size: 15px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #374151;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 15px 16px;
+            border-radius: 14px;
+            border: 1px solid #d1d5db;
+            font-size: 15px;
+            color: #111827;
+            background: #f9fafb;
+            transition: border-color 0.25s ease, box-shadow 0.25s ease;
+        }
+
+        .form-group input:focus {
+            border-color: #2563eb;
+            outline: none;
+            box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.12);
+            background: #ffffff;
+        }
+
+        .btn-login {
+            width: 100%;
+            padding: 15px;
+            border: none;
+            border-radius: 14px;
+            background: linear-gradient(135deg, #2563eb 0%, #4f46e5 100%);
+            color: white;
+            font-size: 16px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .btn-login:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 12px 30px rgba(37, 99, 235, 0.22);
+        }
+
+        .login-footer {
+            margin-top: 20px;
+            text-align: center;
+            color: #6b7280;
+            font-size: 14px;
+            line-height: 1.5;
+        }
+
+        .login-footer strong {
+            color: #111827;
+        }
+
+        .error {
+            background: #fee2e2;
+            color: #991b1b;
+            padding: 12px 16px;
+            border-radius: 12px;
+            margin-bottom: 16px;
+            display: none;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+    <div class="login-card">
+        <div class="brand">
+            <img class="brand-icon" src="/static/edusmart-logo.svg" alt="edu smart logo">
+            <div class="brand-text"><span class="brand-edu">Edu</span><span class="brand-smart">SMART</span></div>
+        </div>
+        <div class="login-title">Welcome back</div>
+        <div class="login-desc">Enter your credentials to access the admin dashboard.</div>
+
+        <div class="error" id="errorMessage">Invalid username or password.</div>
+
+        <div class="form-group">
+            <label for="username">Username</label>
+            <input type="text" id="username" placeholder="admin">
+        </div>
+
+        <div class="form-group">
+            <label for="password">Password</label>
+            <input type="password" id="password" placeholder="Admin@1234">
+        </div>
+
+        <button class="btn-login" onclick="login()">Log in</button>
+
+        <div class="login-footer">Use username <strong>admin</strong> and password <strong>Admin@1234</strong></div>
+    </div>
+
+    <script>
+        const credentials = {
+            username: 'admin',
+            password: 'Admin@1234'
+        };
+
+        function login() {
+            const username = document.getElementById('username').value.trim();
+            const password = document.getElementById('password').value.trim();
+            const errorEl = document.getElementById('errorMessage');
+
+            if (username === credentials.username && password === credentials.password) {
+                localStorage.setItem('adminLoggedIn', 'true');
+                window.location.href = 'admin_panel.html';
+            } else {
+                errorEl.style.display = 'block';
+                errorEl.textContent = 'Invalid username or password. Please try again.';
+            }
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            if (localStorage.getItem('adminLoggedIn')) {
+                window.location.href = 'admin_panel.html';
+            }
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,37 @@
+{% extends 'base.html' %}
+
+{% block page_title %}My Assessments{% endblock %}
+{% block page_subtitle %}Review your submitted and kept assessments{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="card shadow-sm mb-4">
+        <div class="card-header">
+            <h4 class="mb-0">My Assessments</h4>
+        </div>
+        <div class="card-body">
+            {% if teacher_assessments %}
+                <div class="row g-3">
+                    {% for assessment in teacher_assessments %}
+                        <div class="col-md-4">
+                            <div class="card h-100 shadow-sm">
+                                <div class="card-body">
+                                    <h6 class="card-title mb-2">{{ assessment.subject.name }}</h6>
+                                    <p class="card-text mb-1"><strong>Class:</strong> {{ assessment.class_name }}</p>
+                                    <p class="card-text mb-2"><strong>Assessment:</strong> {{ assessment.assessment_type }}</p>
+                                    <span class="badge {% if assessment.status == 'kept' %}bg-secondary{% else %}bg-success{% endif %}">{{ assessment.get_status_display }}</span>
+                                </div>
+                                <div class="card-footer bg-transparent border-top-0 text-end">
+                                    <a class="btn btn-sm btn-primary" href="{% url 'teacher_marks' %}?assessment_id={{ assessment.id }}">{% if assessment.status == 'submitted' %}View{% else %}Open{% endif %}</a>
+                                </div>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <p class="text-muted">No assessments recorded yet.</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,40 @@
+{% extends 'base.html' %}
+{% block title %}Activation Successful{% endblock %}
+{% block content %}
+<div class="container py-5">
+    <div class="card shadow-sm mx-auto" style="max-width: 760px;">
+        <div class="card-body p-4">
+            <div class="d-flex align-items-center mb-4">
+                <span class="badge bg-success rounded-circle me-3" style="width:44px;height:44px;display:flex;align-items:center;justify-content:center;font-size:1.2rem;">✓</span>
+                <div>
+                    <h2 class="mb-1">Activation Successful</h2>
+                    <p class="text-muted mb-0">The school has been activated and the administrator account is ready.</p>
+                </div>
+            </div>
+            <div class="mb-4">
+                <p class="mb-2"><strong>School:</strong> {{ school.name }}</p>
+                <p class="mb-2"><strong>Package:</strong> {{ subscription.package.name }}</p>
+                <p class="mb-2"><strong>Subscription ends:</strong> {{ subscription.end_date }}</p>
+                <p class="mb-2"><strong>Activation code:</strong> {{ code.code }}</p>
+            </div>
+            {% if admin_username %}
+            <div class="border rounded-3 p-3 mb-4 bg-light">
+                <p class="fw-bold mb-2">School Admin Login</p>
+                <p class="mb-1"><strong>Username:</strong> <code>{{ admin_username }}</code></p>
+                <p class="mb-0"><strong>Password:</strong> The password you entered during activation.</p>
+            </div>
+            {% endif %}
+            <p class="text-muted">Use the button below to proceed to the school login page.</p>
+            <div class="d-grid">
+                <a href="{{ login_url }}" class="btn btn-primary btn-lg">Go to School Login</a>
+            </div>
+            <p class="text-muted small mt-3">If the redirect does not happen automatically, click the button above.</p>
+            <script>
+                setTimeout(function() {
+                    window.location.href = '{{ login_url }}';
+                }, 5000);
+            </script>
+        </div>
+    </div>
+</div>
+{% endblock %}

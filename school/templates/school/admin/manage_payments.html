@@ -1,0 +1,211 @@
+{% extends "school/admin/base.html" %}
+{% block title %}Manage Payments{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1><i class="fas fa-credit-card"></i> Manage Payments & Invoices</h1>
+    <p>Track and manage all invoices and payment transactions.</p>
+</div>
+
+<!-- Summary Cards -->
+<div class="stats-grid" style="margin-bottom: 30px;">
+    <div class="stat-card success">
+        <div class="stat-card-icon">
+            <i class="fas fa-check-circle"></i>
+        </div>
+        <div class="stat-card-label">Total Collected</div>
+        <div class="stat-card-value">KSh {{ total_collected|floatformat:0 }}</div>
+    </div>
+    <div class="stat-card primary">
+        <div class="stat-card-icon">
+            <i class="fas fa-receipt"></i>
+        </div>
+        <div class="stat-card-label">Total Invoiced</div>
+        <div class="stat-card-value">KSh {{ total_invoiced|floatformat:0 }}</div>
+    </div>
+    <div class="stat-card warning">
+        <div class="stat-card-icon">
+            <i class="fas fa-exclamation-triangle"></i>
+        </div>
+        <div class="stat-card-label">Pending Amount</div>
+        <div class="stat-card-value">KSh {{ pending_amount|floatformat:0 }}</div>
+    </div>
+</div>
+
+<!-- Filters and Search -->
+<div class="card mb-20" style="margin-bottom: 20px;">
+    <div class="card-body">
+        <form id="paymentFiltersForm" method="get" class="row g-3 align-items-end">
+            <div class="col-md-3">
+                <label class="form-label" style="font-size: 13px; font-weight: 600;">Search</label>
+                <input type="text" name="search" class="form-control" placeholder="Invoice # or student..." value="{{ search_query }}">
+            </div>
+            <div class="col-md-2">
+                <label class="form-label" style="font-size: 13px; font-weight: 600;">Status</label>
+                <select name="status" class="form-select">
+                    <option value="">All Statuses</option>
+                    {% for status_val, status_label in status_choices %}
+                        <option value="{{ status_val }}" {% if status_filter == status_val %}selected{% endif %}>{{ status_label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label" style="font-size: 13px; font-weight: 600;">From Date</label>
+                <input type="date" name="date_from" class="form-control" value="{{ date_from }}">
+            </div>
+            <div class="col-md-2">
+                <label class="form-label" style="font-size: 13px; font-weight: 600;">To Date</label>
+                <input type="date" name="date_to" class="form-control" value="{{ date_to }}">
+            </div>
+            <div class="col-md-3">
+                <div class="alert alert-secondary mb-0 py-2 text-center" role="alert">
+                    <strong>{{ filtered_invoice_count }}</strong> invoices
+                </div>
+            </div>
+            {% if search_query or status_filter or date_from or date_to %}
+            <div class="col-md-12">
+                <a href="{% url 'admin_manage_payments' %}" class="btn btn-outline-secondary btn-sm"><i class="fas fa-times"></i> Clear Filters</a>
+            </div>
+            {% endif %}
+        </form>
+    </div>
+</div>
+
+<!-- Invoices Table -->
+<div class="table-responsive">
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Invoice #</th>
+                <th>Student</th>
+                <th>Total Amount</th>
+                <th>Amount Paid</th>
+                <th>Balance</th>
+                <th>Status</th>
+                <th>Due Date</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% if invoices %}
+                {% for invoice in invoices %}
+                <tr>
+                    <td>
+                        <strong>{{ invoice.invoice_number }}</strong>
+                    </td>
+                    <td>
+                        <strong>{{ invoice.student.get_full_name }}</strong><br>
+                        <small class="text-muted">{{ invoice.student.email }}</small>
+                    </td>
+                    <td>KSh {{ invoice.total_amount|floatformat:2 }}</td>
+                    <td>KSh {{ invoice.amount_paid|floatformat:2 }}</td>
+                    <td>
+                        <strong class="{% if invoice.get_remaining_balance > 0 %}text-warning{% else %}text-success{% endif %}">
+                            KSh {{ invoice.get_remaining_balance|floatformat:2 }}
+                        </strong>
+                    </td>
+                    <td>
+                        {% if invoice.status == 'paid' %}
+                            <span class="badge bg-success">Paid</span>
+                        {% elif invoice.status == 'partial' %}
+                            <span class="badge bg-warning">Partial</span>
+                        {% elif invoice.status == 'pending' %}
+                            <span class="badge bg-danger">Pending</span>
+                        {% elif invoice.status == 'draft' %}
+                            <span class="badge bg-secondary">Draft</span>
+                        {% else %}
+                            <span class="badge bg-info">{{ invoice.get_status_display }}</span>
+                        {% endif %}
+                    </td>
+                    <td>{{ invoice.due_date|date:"M d, Y" }}</td>
+                    <td>
+                        <button class="btn btn-sm btn-outline-primary" title="View">
+                            <i class="fas fa-eye"></i>
+                        </button>
+                        <button class="btn btn-sm btn-outline-warning" title="Edit">
+                            <i class="fas fa-edit"></i>
+                        </button>
+                        <button class="btn btn-sm btn-outline-danger" title="Delete">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </td>
+                </tr>
+                {% endfor %}
+            {% else %}
+                <tr>
+                    <td colspan="8" class="text-center py-4">
+                        <i class="fas fa-inbox" style="font-size: 40px; color: #ccc; margin-bottom: 10px;"></i><br>
+                        No invoices found.
+                    </td>
+                </tr>
+            {% endif %}
+        </tbody>
+    </table>
+</div>
+
+<!-- Collection Summary -->
+<div class="card mt-4">
+    <div class="card-header">
+        <h5><i class="fas fa-chart-bar"></i> Collection Summary</h5>
+    </div>
+    <div class="card-body">
+        <div class="row text-center">
+            <div class="col-md-4">
+                <h3 class="text-success">{{ total_collected|floatformat:0 }}</h3>
+                <p class="text-muted">Total Collected</p>
+            </div>
+            <div class="col-md-4">
+                <h3 class="text-primary">{{ total_invoiced|floatformat:0 }}</h3>
+                <p class="text-muted">Total Invoiced</p>
+            </div>
+            <div class="col-md-4">
+                <h3 class="text-warning">{{ pending_amount|floatformat:0 }}</h3>
+                <p class="text-muted">Pending Collection</p>
+            </div>
+        </div>
+        <div class="mt-3">
+            <div class="progress" style="height: 25px;">
+                <div class="progress-bar bg-success" role="progressbar" 
+                     style="width: {% if total_invoiced > 0 %}{{ total_collected|add:0|mul:100|div:total_invoiced|floatformat:0 }}{% else %}0{% endif %}%"
+                     aria-valuenow="{{ total_collected }}" aria-valuemin="0" aria-valuemax="{{ total_invoiced }}">
+                    {{ total_collected|floatformat:0 }} / {{ total_invoiced|floatformat:0 }} KSh
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Auto-filtering for manage payments
+document.addEventListener('DOMContentLoaded', function() {
+    const filterForm = document.getElementById('paymentFiltersForm');
+    if (filterForm) {
+        const filterInputs = filterForm.querySelectorAll('input, select');
+        
+        filterInputs.forEach(function(input) {
+            input.addEventListener('change', function() {
+                if (input.type === 'text' || input.type === 'date') {
+                    clearTimeout(input.filterTimeout);
+                    input.filterTimeout = setTimeout(function() {
+                        filterForm.submit();
+                    }, 500);
+                } else {
+                    filterForm.submit();
+                }
+            });
+            
+            if (input.type === 'text' || input.type === 'date') {
+                input.addEventListener('input', function() {
+                    clearTimeout(input.filterTimeout);
+                    input.filterTimeout = setTimeout(function() {
+                        filterForm.submit();
+                    }, 500);
+                });
+            }
+        });
+    }
+});
+</script>
+{% endblock %}

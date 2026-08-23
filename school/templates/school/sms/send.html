@@ -1,0 +1,296 @@
+{% extends 'school/dashboard.html' %}
+{% load static %}
+
+{% block title %}Send SMS{% endblock %}
+
+{% block content %}
+<div class="container-fluid mt-4">
+    <div class="row mb-4">
+        <div class="col">
+            <h1 class="page-title">
+                <i class="fas fa-paper-plane"></i> Send SMS
+            </h1>
+        </div>
+        <div class="col-auto">
+            <div class="alert alert-info mb-0">
+                <strong>Available:</strong> {{ wallet.sms_balance }} SMS
+            </div>
+        </div>
+    </div>
+
+    {% if wallet.sms_balance <= 0 %}
+    <div class="alert alert-danger" role="alert">
+        <i class="fas fa-exclamation-circle"></i> 
+        <strong>No SMS Balance!</strong> Your wallet has no available SMS. 
+        <a href="{% url 'recharge_sms_wallet' %}" class="alert-link">Recharge now</a>
+    </div>
+    {% endif %}
+
+    {% if preset_selection %}
+    <div class="alert alert-info" role="alert">
+        <strong>Selected:</strong> {{ preset_selection.label }} for {{ preset_selection.selected_audience|title }}
+    </div>
+    {% endif %}
+
+    <div class="row">
+        <div class="col-lg-8">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">Compose Message</h5>
+                </div>
+                <div class="card-body">
+                    <form method="post">
+                        {% csrf_token %}
+                        {% if selected_students %}
+                        <input type="hidden" name="selected_students" value="{{ selected_students|join:"," }}">
+                        {% endif %}
+                        
+                        <!-- Recipient Type Selection -->
+                        <div class="mb-4">
+                            <label class="form-label fw-bold">Send To *</label>
+                            <div class="recipient-options">
+                                {% for value, label in form.recipient_type_display.field.choices %}
+                                <div class="form-check mb-2">
+                                    <input class="form-check-input recipient-type" type="radio" 
+                                           name="recipient_type_display" value="{{ value }}" 
+                                           id="id_{{ value }}"
+                                           onchange="updateRecipientFields('{{ value }}')">
+                                    <label class="form-check-label" for="id_{{ value }}">
+                                        {{ label }}
+                                    </label>
+                                </div>
+                                {% endfor %}
+                            </div>
+                            {% if form.recipient_type_display.errors %}
+                                <div class="alert alert-danger mt-2">{{ form.recipient_type_display.errors }}</div>
+                            {% endif %}
+                        </div>
+
+                        <!-- Conditional Fields -->
+                        <div id="single_phone_field" class="mb-3" style="display:none;">
+                            <label for="{{ form.single_phone.id_for_label }}" class="form-label">Phone Number</label>
+                            {{ form.single_phone }}
+                            <small class="form-text text-muted">Format: +254712345678 or 0712345678</small>
+                        </div>
+
+                        <div id="class_name_field" class="mb-3" style="display:none;">
+                            <label for="{{ form.class_name.id_for_label }}" class="form-label">Class Name</label>
+                            {{ form.class_name }}
+                            <small class="form-text text-muted">e.g., Form 1, Form 4A</small>
+                        </div>
+
+                        <div id="department_field" class="mb-3" style="display:none;">
+                            <label for="{{ form.department.id_for_label }}" class="form-label">Department</label>
+                            {{ form.department }}
+                            <small class="form-text text-muted">e.g., English, Mathematics</small>
+                        </div>
+
+                        <!-- Template Option -->
+                        <div class="mb-3 form-check">
+                            <input type="checkbox" class="form-check-input" id="use_template" name="use_template"
+                                   onchange="toggleTemplate()">
+                            <label class="form-check-label" for="use_template">
+                                Use Template
+                            </label>
+                        </div>
+
+                        <div id="template_field" class="mb-3" style="display:none;">
+                            <label for="{{ form.template.id_for_label }}" class="form-label">Select Template</label>
+                            {{ form.template }}
+                        </div>
+
+                        <!-- Message Subject -->
+                        <div class="mb-3">
+                            <label for="{{ form.subject.id_for_label }}" class="form-label">Subject (Optional)</label>
+                            {{ form.subject }}
+                        </div>
+
+                        <!-- Message Text -->
+                        <div class="mb-3">
+                            <label for="{{ form.message_text.id_for_label }}" class="form-label">Message *</label>
+                            {{ form.message_text }}
+                            <small class="text-muted d-block mt-2">
+                                Character count: <span id="charCount">0</span>/1600
+                            </small>
+                            <div class="progress mt-2" style="height: 5px;">
+                                <div class="progress-bar" id="charProgress" role="progressbar" style="width: 0%"></div>
+                            </div>
+                            {% if form.message_text.errors %}
+                                <div class="alert alert-danger mt-2">{{ form.message_text.errors }}</div>
+                            {% endif %}
+                        </div>
+
+                        <div class="d-flex gap-2">
+                            <button type="submit" class="btn btn-primary" id="sendBtn">
+                                <i class="fas fa-check"></i> Send SMS
+                            </button>
+                            <a href="{% url 'sms_dashboard' %}" class="btn btn-secondary">Cancel</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <!-- SMS Info -->
+            <div class="card mb-3">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">SMS Info</h5>
+                </div>
+                <div class="card-body">
+                    <p>
+                        <strong>Available SMS:</strong> 
+                        <span class="badge bg-primary">{{ wallet.sms_balance }}</span>
+                    </p>
+                    <p>
+                        <strong>Estimated Cost:</strong> 
+                        <span id="estimatedCost">—</span>
+                    </p>
+                    <hr>
+                    <small class="text-muted">
+                        Each recipient uses one credit per 160 GSM-7 characters or 70 Unicode characters. Longer messages use more credits.
+                    </small>
+                </div>
+            </div>
+
+            <!-- Common Recipients -->
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">Quick Recipients</h5>
+                </div>
+                <div class="card-body">
+                    <div class="list-group">
+                        <button type="button" class="list-group-item list-group-item-action text-start" 
+                                onclick="selectRecipient('all_students')">
+                            <i class="fas fa-graduation-cap"></i> All Students
+                        </button>
+                        <button type="button" class="list-group-item list-group-item-action text-start"
+                                onclick="selectRecipient('all_teachers')">
+                            <i class="fas fa-chalkboard-user"></i> All Teachers
+                        </button>
+                        <button type="button" class="list-group-item list-group-item-action text-start"
+                                onclick="selectRecipient('all_parents')">
+                            <i class="fas fa-users"></i> All Parents
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Message Variables -->
+            <div class="card mt-3">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">Template Variables</h5>
+                </div>
+                <div class="card-body small">
+                    <code>{{student_name}}</code>
+                    <br>
+                    <code>{{parent_name}}</code>
+                    <br>
+                    <code>{{school_name}}</code>
+                    <br>
+                    <code>{{date}}</code>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+const presetMap = {
+    results: {
+        students: 'all_students',
+        parents: 'all_parents',
+        both: 'all_students'
+    },
+    fee_reminder: {
+        students: 'all_students',
+        parents: 'all_parents',
+        both: 'all_parents'
+    },
+    attendance: {
+        students: 'all_students',
+        parents: 'all_parents',
+        both: 'all_parents'
+    },
+    meeting: {
+        teachers: 'all_teachers',
+        parents: 'all_parents',
+        students: 'all_students',
+        other: 'single'
+    },
+    other: {
+        other: 'single'
+    }
+};
+
+// Update recipient fields visibility
+function updateRecipientFields(value) {
+    document.getElementById('single_phone_field').style.display = value === 'single' ? 'block' : 'none';
+    document.getElementById('class_name_field').style.display = value === 'class' || value === 'parents_of_class' ? 'block' : 'none';
+    document.getElementById('department_field').style.display = value === 'department' ? 'block' : 'none';
+}
+
+// Toggle template
+function toggleTemplate() {
+    const useTemplate = document.getElementById('use_template').checked;
+    document.getElementById('template_field').style.display = useTemplate ? 'block' : 'none';
+}
+
+// Select recipient quick button
+function selectRecipient(type) {
+    document.querySelector(`input[value="${type}"]`).checked = true;
+    updateRecipientFields(type);
+}
+
+// Character counter
+document.addEventListener('DOMContentLoaded', function() {
+    const messageField = document.getElementById('id_message_text');
+    if (messageField) {
+        messageField.addEventListener('input', function() {
+            const length = this.value.length;
+            document.getElementById('charCount').textContent = length;
+            const progress = (length / 1600) * 100;
+            document.getElementById('charProgress').style.width = progress + '%';
+        });
+    }
+
+    const params = new URLSearchParams(window.location.search);
+    const preset = params.get('preset');
+    const audience = params.get('audience');
+
+    if (preset && presetMap[preset]) {
+        const recipientType = presetMap[preset][audience] || Object.values(presetMap[preset])[0];
+        const radio = document.querySelector(`input[name="recipient_type_display"][value="${recipientType}"]`);
+        if (radio) {
+            radio.checked = true;
+            updateRecipientFields(recipientType);
+        }
+
+        const messageBox = document.getElementById('id_message_text');
+        if (messageBox && !messageBox.value.trim()) {
+            const templates = {
+                results: 'Dear {{student_name}}, your academic results are now available. Please log in to the portal to view them. Thank you.',
+                fee_reminder: 'Dear parent/student, this is a reminder that your school fees are due. Kindly settle your outstanding balance promptly.',
+                attendance: 'Dear parent/student, this is to inform you of the current attendance status for the student. Kindly review the updates.',
+                meeting: 'Dear stakeholder, a school meeting has been scheduled. Please attend on the stated date and time as communicated by the school.',
+                other: ''
+            };
+            if (templates[preset]) {
+                messageBox.value = templates[preset];
+                const event = new Event('input', { bubbles: true });
+                messageBox.dispatchEvent(event);
+            }
+        }
+    }
+});
+</script>
+
+<style>
+.recipient-options {
+    padding: 1rem;
+    background-color: #f8f9fa;
+    border-radius: 0.375rem;
+    border: 1px solid #dee2e6;
+}
+</style>
+{% endblock %}

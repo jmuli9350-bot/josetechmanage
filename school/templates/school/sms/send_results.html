@@ -1,0 +1,225 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Send Results - SMS{% endblock %}
+
+{% block content %}
+<div class="content">
+  <div class="container-fluid">
+    <div class="page-header">
+      <h1 class="page-title">Send Results to Parents</h1>
+      <p class="text-muted">Filter learners and preview how the SMS will appear to parents.</p>
+    </div>
+
+    <form method="get" class="row g-2 mb-3" id="resultsFilterForm">
+      <div class="col-auto">
+        <select name="class" class="form-select" id="resultsClassFilter">
+          <option value="">All classes</option>
+          {% for c in classes %}
+            <option value="{{ c }}" {% if c == class_filter %}selected{% endif %}>{{ c }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-auto">
+        <input type="text" name="min_subjects" class="form-control" id="resultsMinSubjects" placeholder="Min subjects sent" value="{{ min_subjects }}">
+      </div>
+      <div class="col-auto">
+        <button class="btn btn-outline-primary" type="submit">Filter</button>
+      </div>
+    </form>
+
+    <form method="post" id="resultsSmsForm">
+      {% csrf_token %}
+      <div class="table-responsive">
+        <table class="table table-sm table-hover">
+          <thead>
+            <tr>
+              {% if not is_status_view %}<th style="width:36px;"><input type="checkbox" id="selectAll"></th>{% endif %}
+              <th>Name</th>
+              <th>Admission No.</th>
+              <th>Class / Grade</th>
+              <th>No. Subjects Sent</th>
+              <th>Parent Phone</th>
+              {% if is_status_view %}<th>Status</th>{% endif %}
+            </tr>
+          </thead>
+          <tbody>
+            {% for s in students %}
+            <tr>
+              {% if not is_status_view %}<td><input type="checkbox" name="student_ids" value="{{ s.id }}" class="student-checkbox"></td>{% endif %}
+              <td>{{ s.name }}</td>
+              <td>{{ s.admission_number }}</td>
+              <td>{{ s.class_name }}</td>
+              <td>{% if s.subject_count is not None %}{{ s.subject_count }}{% else %}-{% endif %}</td>
+              <td>{{ s.parent_phone|default:'-' }}</td>
+              {% if is_status_view %}<td><span class="badge {% if s.status == 'completed' %}bg-success{% elif s.status == 'waiting' %}bg-warning text-dark{% else %}bg-danger{% endif %}">{{ s.status_label }}</span></td>{% endif %}
+            </tr>
+            {% empty %}
+            <tr><td colspan="{% if is_status_view %}7{% else %}6{% endif %}">No students found.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      {% if not is_status_view %}
+      <div class="d-flex justify-content-between align-items-center mt-3">
+        <div class="flex-grow-1 me-3">
+          <label class="form-label">Preview format</label>
+          <input id="previewFormatInput" type="text" name="preview" class="form-control" value="{{ preview_template }}">
+          <small class="text-muted">Use placeholders: {parent_name}, {student_name}, {subject_lines}, {mean}, {class_position}, {comment}, {school_name}</small>
+        </div>
+        <div class="text-end d-flex gap-2 align-items-end">
+          <button type="button" class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#resultFormatModal">Format</button>
+          <a href="{{ status_url }}" class="btn btn-outline-secondary">Status</a>
+          <a href="{% url 'admin_sms_hub' %}" class="btn btn-outline-secondary">Cancel</a>
+          <button type="submit" class="btn btn-primary">Send</button>
+        </div>
+      </div>
+      {% else %}
+      <div class="d-flex justify-content-end mt-3 gap-2">
+        <a href="{{ send_url }}" class="btn btn-primary">Send</a>
+        <a href="{{ status_url }}" class="btn btn-outline-secondary">Status</a>
+      </div>
+      {% endif %}
+    </form>
+
+  </div>
+</div>
+
+<div class="modal fade" id="resultFormatModal" tabindex="-1" aria-labelledby="resultFormatModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="resultFormatModalLabel">Customize Result SMS Format</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Subject line pattern</label>
+          <input id="subjectPatternInput" type="text" class="form-control" value="ENG {eng} | MATH {math} | KISW {kisw}">
+          <small class="text-muted">Example: ENG {eng} | MATH {math} | BIO {bio}</small>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Final SMS template</label>
+          <textarea id="finalTemplateInput" class="form-control" rows="5">Dear {parent_name}, your child {student_name} has results ready. {subject_lines}. Mean: {mean}. Class position: {class_position}. Comment: {comment}. {school_name}.</textarea>
+        </div>
+
+        <div class="row g-2">
+          <div class="col-md-4">
+            <label class="form-check-label d-flex align-items-center gap-2">
+              <input id="includeMeanToggle" type="checkbox" class="form-check-input" checked>
+              Include mean
+            </label>
+          </div>
+          <div class="col-md-4">
+            <label class="form-check-label d-flex align-items-center gap-2">
+              <input id="includePositionToggle" type="checkbox" class="form-check-input" checked>
+              Include class position
+            </label>
+          </div>
+          <div class="col-md-4">
+            <label class="form-check-label d-flex align-items-center gap-2">
+              <input id="includeCommentToggle" type="checkbox" class="form-check-input" checked>
+              Include comment
+            </label>
+          </div>
+        </div>
+
+        <div class="mt-3 p-3 bg-light rounded border">
+          <div class="fw-semibold mb-2">Available placeholders</div>
+          <div class="small text-muted">{parent_name}, {student_name}, {class_name}, {subject_lines}, {mean}, {class_position}, {comment}, {school_name}</div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button>
+        <button type="button" id="applyFormatBtn" class="btn btn-primary">Apply Format</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const resultsFilterForm = document.getElementById('resultsFilterForm');
+  if (resultsFilterForm) {
+    const autoSubmitResultsFilters = () => {
+      resultsFilterForm.submit();
+    };
+
+    resultsFilterForm.querySelectorAll('select, input').forEach((field) => {
+      field.addEventListener('change', autoSubmitResultsFilters);
+      if (field.tagName === 'INPUT') {
+        field.addEventListener('input', autoSubmitResultsFilters);
+      }
+    });
+  }
+
+  document.getElementById('selectAll')?.addEventListener('change', function () {
+    const checked = this.checked;
+    document.querySelectorAll('.student-checkbox').forEach(cb => cb.checked = checked);
+  });
+
+  const previewInput = document.getElementById('previewFormatInput');
+  const subjectPatternInput = document.getElementById('subjectPatternInput');
+  const finalTemplateInput = document.getElementById('finalTemplateInput');
+  const applyFormatBtn = document.getElementById('applyFormatBtn');
+
+  const defaultSubjectTemplate = 'ENG {eng} | MATH {math} | KISW {kisw}';
+  const defaultFinalTemplate = 'Dear {parent_name}, your child {student_name} has results ready. {subject_lines}. Mean: {mean}. Class position: {class_position}. Comment: {comment}. {school_name}.';
+
+  if (previewInput && !previewInput.value.trim()) {
+    previewInput.value = defaultFinalTemplate;
+  }
+
+  if (subjectPatternInput && !subjectPatternInput.value.trim()) {
+    subjectPatternInput.value = defaultSubjectTemplate;
+  }
+
+  if (finalTemplateInput && !finalTemplateInput.value.trim()) {
+    finalTemplateInput.value = previewInput ? previewInput.value : defaultFinalTemplate;
+  }
+
+  applyFormatBtn?.addEventListener('click', function () {
+    const subjectPattern = subjectPatternInput.value.trim() || defaultSubjectTemplate;
+    let finalTemplate = finalTemplateInput.value.trim() || defaultFinalTemplate;
+
+    if (!finalTemplate.includes('{subject_lines}')) {
+      finalTemplate = `${finalTemplate} {subject_lines}`;
+    }
+
+    const includeMean = document.getElementById('includeMeanToggle')?.checked;
+    const includePosition = document.getElementById('includePositionToggle')?.checked;
+    const includeComment = document.getElementById('includeCommentToggle')?.checked;
+
+    if (includeMean === false && finalTemplate.includes('{mean}')) {
+      finalTemplate = finalTemplate.replace(/\s*Mean:\s*\{mean\}\.?/gi, '');
+    }
+    if (includePosition === false && finalTemplate.includes('{class_position}')) {
+      finalTemplate = finalTemplate.replace(/\s*Class position:\s*\{class_position\}\.?/gi, '');
+    }
+    if (includeComment === false && finalTemplate.includes('{comment}')) {
+      finalTemplate = finalTemplate.replace(/\s*Comment:\s*\{comment\}\.?/gi, '');
+    }
+
+    const hasSubjectLines = finalTemplate.includes('{subject_lines}');
+    if (hasSubjectLines) {
+      finalTemplate = finalTemplate.replace('{subject_lines}', subjectPattern);
+    }
+
+    if (includeMean && !finalTemplate.includes('{mean}')) {
+      finalTemplate = `${finalTemplate} Mean: {mean}.`;
+    }
+    if (includePosition && !finalTemplate.includes('{class_position}')) {
+      finalTemplate = `${finalTemplate} Class position: {class_position}.`;
+    }
+    if (includeComment && !finalTemplate.includes('{comment}')) {
+      finalTemplate = `${finalTemplate} Comment: {comment}.`;
+    }
+
+    previewInput.value = finalTemplate.trim();
+    const modal = bootstrap.Modal.getInstance(document.getElementById('resultFormatModal'));
+    modal?.hide();
+  });
+</script>
+
+{% endblock %}

@@ -1,0 +1,19 @@
+{% extends 'site_admin/base_site_admin.html' %}
+
+{% block content %}
+<h2>{{ school.name }}</h2>
+<div class="card mt-3">
+    <div class="card-body">
+        <p><strong>Email:</strong> {{ school.email }}</p>
+        <p><strong>Phone:</strong> {{ school.phone }}</p>
+        <p><strong>Address:</strong> {{ school.address }}</p>
+        <p><strong>City:</strong> {{ school.city }}</p>
+        <p><strong>State:</strong> {{ school.state }}</p>
+        <p><strong>Country:</strong> {{ school.country }}</p>
+        <p><strong>Plan:</strong> {{ school.get_plan_display }}</p>
+        <p><strong>Status:</strong> {% if school.is_active %}Active{% else %}Inactive{% endif %}</p>
+        <p><strong>Subdomain:</strong> {{ school.subdomain|default:'N/A' }}</p>
+        <p><strong>School Admin:</strong> {{ school.school_admin.get_full_name|default:'No admin assigned' }}</p>
+    </div>
+</div>
+{% endblock %}

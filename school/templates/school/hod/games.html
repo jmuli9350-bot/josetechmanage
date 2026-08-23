@@ -1,0 +1,14 @@
+{% extends 'base.html' %}
+{% block sidebar %}{% endblock %}
+{% block title %}Games - HOD Sports{% endblock %}
+{% block content %}
+<div class="card">
+  <div class="card-header d-flex justify-content-between align-items-center">
+    <h3>Games & Sports</h3>
+    <a href="{% url 'hod_home' %}" class="btn btn-outline-secondary btn-sm">Back to HOD Home</a>
+  </div>
+  <div class="card-body">
+    <p>Welcome, {{ user.get_full_name }}. This is the HOD - Sports landing page for games, events, and teams.</p>
+  </div>
+</div>
+{% endblock %}

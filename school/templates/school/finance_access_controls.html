@@ -1,0 +1,382 @@
+{% extends 'base.html' %}
+
+{% block title %}Finance Access & Receipt Settings{% endblock %}
+{% block page_title %}Finance Access & Receipt Settings{% endblock %}
+{% block page_subtitle %}Configure accounts clerk permissions, finance controls, and receipt formatting options{% endblock %}
+
+{% block sidebar %}
+    <a href="{% url 'dashboard' %}" class="menu-item">
+        <i class="fas fa-chart-line"></i>
+        <span>Dashboard Overview</span>
+    </a>
+    {% if request.user.role in 'site_admin,school_admin' %}
+    <a href="{% url 'user_management' %}" class="menu-item">
+        <i class="fas fa-users"></i>
+        <span>User Management</span>
+    </a>
+    <a href="{% url 'system_settings' %}" class="menu-item">
+        <i class="fas fa-cog"></i>
+        <span>System Settings</span>
+    </a>
+    <a href="{% url 'finance_access_controls' %}" class="menu-item active">
+        <i class="fas fa-lock"></i>
+        <span>Finance Access</span>
+    </a>
+    <a href="{% url 'fee_management' %}" class="menu-item">
+        <i class="fas fa-money-bill"></i>
+        <span>Fee Management</span>
+    </a>
+    <a href="{% url 'registration_requirements' %}" class="menu-item">
+        <i class="fas fa-clipboard-list"></i>
+        <span>Requirements</span>
+    </a>
+    <a href="{% url 'school_admin_subscription' %}" class="menu-item">
+        <i class="fas fa-file-invoice-dollar"></i>
+        <span>Subscription</span>
+    </a>
+    {% endif %}
+{% endblock %}
+
+{% block content %}
+<div class="container">
+    {% if messages %}
+        {% for message in messages %}
+            <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        {% endfor %}
+    {% endif %}
+
+    <form method="POST" action="{% url 'finance_access_controls' %}">
+        {% csrf_token %}
+        
+        <!-- Clerk Core Permissions -->
+        <div class="card shadow-sm border-0 mb-4">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0"><i class="fas fa-user-shield"></i> Clerk Core Permissions</h5>
+            </div>
+            <div class="card-body">
+                <p class="text-muted">Control what actions the accounts clerk can perform in the system.</p>
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="form-check form-switch mb-3">
+                            <input class="form-check-input" type="checkbox" id="clerk_send" name="clerk_can_send_invoices" {% if school_settings.clerk_can_send_invoices %}checked{% endif %}>
+                            <label class="form-check-label" for="clerk_send">
+                                <strong>Send Invoices</strong>
+                                <small class="d-block text-muted">Allow clerk to create and send invoices to students</small>
+                            </label>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-check form-switch mb-3">
+                            <input class="form-check-input" type="checkbox" id="clerk_record_payments" name="clerk_can_record_payments" {% if school_settings.clerk_can_record_payments %}checked{% endif %}>
+                            <label class="form-check-label" for="clerk_record_payments">
+                                <strong>Record Payments</strong>
+                                <small class="d-block text-muted">Allow clerk to record student payments</small>
+                            </label>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-check form-switch mb-3">
+                            <input class="form-check-input" type="checkbox" id="clerk_expenses" name="clerk_can_record_expenses" {% if school_settings.clerk_can_record_expenses %}checked{% endif %}>
+                            <label class="form-check-label" for="clerk_expenses">
+                                <strong>Record Expenses</strong>
+                                <small class="d-block text-muted">Allow clerk to record school expenses</small>
+                            </label>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-check form-switch mb-3">
+                            <input class="form-check-input" type="checkbox" id="clerk_delete" name="clerk_can_delete_records" {% if school_settings.clerk_can_delete_records %}checked{% endif %}>
+                            <label class="form-check-label" for="clerk_delete">
+                                <strong>Delete Records</strong>
+                                <small class="d-block text-muted">Allow clerk to delete invoices, payments, or expenses</small>
+                            </label>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-check form-switch mb-3">
+                            <input class="form-check-input" type="checkbox" id="payment_receipts_enabled" name="payment_receipts_enabled" {% if school_settings.payment_receipts_enabled %}checked{% endif %}>
+                            <label class="form-check-label" for="payment_receipts_enabled">
+                                <strong>Payment Receipts Enabled</strong>
+                                <small class="d-block text-muted">Allow students and clerks to generate printable payment receipts</small>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Payment Methods -->
+        <div class="card shadow-sm border-0 mb-4">
+            <div class="card-header bg-success text-white">
+                <h5 class="mb-0"><i class="fas fa-credit-card"></i> Enabled Payment Methods</h5>
+            </div>
+            <div class="card-body">
+                <p class="text-muted">Select which payment methods students can use to pay invoices.</p>
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="form-check mb-3">
+                            <input class="form-check-input" type="checkbox" id="mpesa" name="payment_mpesa" {% if payment_methods.mpesa %}checked{% endif %}>
+                            <label class="form-check-label" for="mpesa">
+                                <strong>M-Pesa</strong>
+                                <small class="d-block text-muted">Mobile money payment option</small>
+                            </label>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-check mb-3">
+                            <input class="form-check-input" type="checkbox" id="bank" name="payment_bank_transfer" {% if payment_methods.bank_transfer %}checked{% endif %}>
+                            <label class="form-check-label" for="bank">
+                                <strong>Bank Transfer</strong>
+                                <small class="d-block text-muted">Direct bank deposit option</small>
+                            </label>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-check mb-3">
+                            <input class="form-check-input" type="checkbox" id="cash" name="payment_cash" {% if payment_methods.cash %}checked{% endif %}>
+                            <label class="form-check-label" for="cash">
+                                <strong>Cash Payment</strong>
+                                <small class="d-block text-muted">Physical cash payment option</small>
+                            </label>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-check mb-3">
+                            <input class="form-check-input" type="checkbox" id="cheque" name="payment_cheque" {% if payment_methods.cheque %}checked{% endif %}>
+                            <label class="form-check-label" for="cheque">
+                                <strong>Cheque</strong>
+                                <small class="d-block text-muted">Cheque payment option</small>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Receipt Formatting -->
+        <div class="card shadow-sm border-0 mb-4">
+            <div class="card-header bg-info text-white">
+                <h5 class="mb-0"><i class="fas fa-receipt"></i> Receipt Formatting</h5>
+            </div>
+            <div class="card-body">
+                <p class="text-muted">Adjust the appearance and layout of printed payment receipts so they stay compact and fit on one page.</p>
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label for="receipt_title" class="form-label"><strong>Receipt Title</strong></label>
+                        <input type="text" id="receipt_title" name="receipt_title" class="form-control" value="{{ school_settings.receipt_title }}" placeholder="Payment Receipt" />
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label for="receipt_layout_style" class="form-label"><strong>Receipt Style</strong></label>
+                        <select id="receipt_layout_style" name="receipt_layout_style" class="form-select">
+                            <option value="standard" {% if school_settings.receipt_layout_style == 'standard' %}selected{% endif %}>Standard</option>
+                            <option value="compact" {% if school_settings.receipt_layout_style == 'compact' %}selected{% endif %}>Compact</option>
+                            <option value="modern" {% if school_settings.receipt_layout_style == 'modern' %}selected{% endif %}>Modern</option>
+                        </select>
+                    </div>
+                    <div class="col-12 mb-3">
+                        <label for="receipt_subtitle" class="form-label"><strong>Receipt Subtitle</strong></label>
+                        <input type="text" id="receipt_subtitle" name="receipt_subtitle" class="form-control" value="{{ school_settings.receipt_subtitle }}" placeholder="Download or print the payment receipt for reference" />
+                    </div>
+                    <div class="col-12">
+                        <label for="receipt_footer_text" class="form-label"><strong>Receipt Footer Text</strong></label>
+                        <textarea id="receipt_footer_text" name="receipt_footer_text" class="form-control" rows="2" placeholder="This receipt is valid proof of payment. Please keep a copy for your records.">{{ school_settings.receipt_footer_text }}</textarea>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+            <!-- Report Formatting -->
+            <div class="card shadow-sm border-0 mb-4">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0"><i class="fas fa-file-alt"></i> Report Formatting</h5>
+                </div>
+                <div class="card-body">
+                    <p class="text-muted">Choose the layout used when generating student academic reports.</p>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="report_layout_style" class="form-label"><strong>Report Style</strong></label>
+                            <select id="report_layout_style" name="report_layout_style" class="form-select">
+                                <option value="standard" {% if school_settings.report_layout_style == 'standard' %}selected{% endif %}>Standard</option>
+                                <option value="compact" {% if school_settings.report_layout_style == 'compact' %}selected{% endif %}>Compact</option>
+                                <option value="modern" {% if school_settings.report_layout_style == 'modern' %}selected{% endif %}>Modern</option>
+                            </select>
+                        </div>
+                        <div class="col-12">
+                            <small class="text-muted">Changing this will affect newly generated reports.</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        <!-- Invoice Controls -->
+        <div class="card shadow-sm border-0 mb-4">
+            <div class="card-header bg-info text-white">
+                <h5 class="mb-0"><i class="fas fa-file-invoice"></i> Invoice Controls</h5>
+            </div>
+            <div class="card-body">
+                <p class="text-muted">Configure how invoices are created, sent, and managed.</p>
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="form-check form-switch mb-3">
+                            <input class="form-check-input" type="checkbox" id="require_approval" name="require_invoice_approval" {% if school_settings.require_invoice_approval %}checked{% endif %}>
+                            <label class="form-check-label" for="require_approval">
+                                <strong>Require Approval Before Sending</strong>
+                                <small class="d-block text-muted">Admin must approve invoices before they are sent</small>
+                            </label>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-check form-switch mb-3">
+                            <input class="form-check-input" type="checkbox" id="auto_reminders" name="auto_send_reminders" {% if school_settings.auto_send_reminders %}checked{% endif %}>
+                            <label class="form-check-label" for="auto_reminders">
+                                <strong>Auto-Send Payment Reminders</strong>
+                                <small class="d-block text-muted">Automatically send reminders for unpaid invoices</small>
+                            </label>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <label for="reminder_days" class="form-label"><strong>Reminder Frequency (Days)</strong></label>
+                        <input type="number" class="form-control" id="reminder_days" name="reminder_days" value="{{ school_settings.reminder_days }}" min="1" max="90">
+                        <small class="text-muted">Send reminder after this many days of non-payment</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Expense Controls -->
+        <div class="card shadow-sm border-0 mb-4">
+            <div class="card-header bg-warning text-white">
+                <h5 class="mb-0"><i class="fas fa-receipt"></i> Expense Controls</h5>
+            </div>
+            <div class="card-body">
+                <p class="text-muted">Configure expense recording and approval workflows.</p>
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="form-check form-switch mb-3">
+                            <input class="form-check-input" type="checkbox" id="expense_approval" name="expense_approval_required" {% if school_settings.expense_approval_required %}checked{% endif %}>
+                            <label class="form-check-label" for="expense_approval">
+                                <strong>Require Expense Approval</strong>
+                                <small class="d-block text-muted">Admin must approve expenses before recording</small>
+                            </label>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <label for="max_expense" class="form-label"><strong>Max Expense (No Approval Required)</strong></label>
+                        <div class="input-group">
+                            <span class="input-group-text">KES</span>
+                            <input type="number" class="form-control" id="max_expense" name="max_expense_amount" value="{{ school_settings.max_expense_amount }}" step="100" min="0">
+                        </div>
+                        <small class="text-muted">Expenses below this amount don't require approval</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Clerk Dashboard Visibility -->
+        <div class="card shadow-sm border-0 mb-4">
+            <div class="card-header bg-secondary text-white">
+                <h5 class="mb-0"><i class="fas fa-eye"></i> Clerk Dashboard Features</h5>
+            </div>
+            <div class="card-body">
+                <p class="text-muted">Control which features and reports are visible to the accounts clerk on their dashboard.</p>
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="form-check mb-3">
+                            <input class="form-check-input" type="checkbox" id="feature_summary" name="feature_summary" {% if dashboard_features.financial_summary %}checked{% endif %}>
+                            <label class="form-check-label" for="feature_summary">
+                                <strong>Financial Summary</strong>
+                                <small class="d-block text-muted">Show total paid, expenses, and balance</small>
+                            </label>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-check mb-3">
+                            <input class="form-check-input" type="checkbox" id="feature_history" name="feature_payment_history" {% if dashboard_features.payment_history %}checked{% endif %}>
+                            <label class="form-check-label" for="feature_history">
+                                <strong>Payment History</strong>
+                                <small class="d-block text-muted">Show recent payment transactions</small>
+                            </label>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-check mb-3">
+                            <input class="form-check-input" type="checkbox" id="feature_invoices" name="feature_invoices" {% if dashboard_features.invoice_list %}checked{% endif %}>
+                            <label class="form-check-label" for="feature_invoices">
+                                <strong>Invoice List</strong>
+                                <small class="d-block text-muted">Show pending and sent invoices</small>
+                            </label>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-check mb-3">
+                            <input class="form-check-input" type="checkbox" id="feature_balances" name="feature_balances" {% if dashboard_features.student_balances %}checked{% endif %}>
+                            <label class="form-check-label" for="feature_balances">
+                                <strong>Student Balances</strong>
+                                <small class="d-block text-muted">Show student account balances and status</small>
+                            </label>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-check mb-3">
+                            <input class="form-check-input" type="checkbox" id="feature_expenses" name="feature_expenses" {% if dashboard_features.expense_tracking %}checked{% endif %}>
+                            <label class="form-check-label" for="feature_expenses">
+                                <strong>Expense Tracking</strong>
+                                <small class="d-block text-muted">Show school expenses and spending</small>
+                            </label>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-check mb-3">
+                            <input class="form-check-input" type="checkbox" id="feature_reports" name="feature_reports" {% if dashboard_features.reports %}checked{% endif %}>
+                            <label class="form-check-label" for="feature_reports">
+                                <strong>Financial Reports</strong>
+                                <small class="d-block text-muted">Show detailed financial analysis and reports</small>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Save Button -->
+        <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-primary btn-lg">
+                <i class="fas fa-save"></i> Save Finance Access Controls
+            </button>
+            <a href="{% url 'system_settings' %}" class="btn btn-secondary btn-lg">
+                <i class="fas fa-arrow-left"></i> Back to Settings
+            </a>
+        </div>
+    </form>
+</div>
+
+<style>
+    .card {
+        margin-bottom: 24px;
+        border-radius: 12px;
+    }
+    .card-header {
+        border-radius: 12px 12px 0 0;
+        padding: 16px;
+    }
+    .form-check-label {
+        cursor: pointer;
+        padding-left: 8px;
+    }
+    .form-check-label strong {
+        color: #2c3e50;
+    }
+    .form-check-label small {
+        color: #62718d;
+        margin-top: 4px;
+    }
+    .btn-lg {
+        padding: 12px 28px;
+        border-radius: 10px;
+        font-weight: 600;
+    }
+</style>
+{% endblock %}

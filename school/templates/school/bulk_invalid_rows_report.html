@@ -1,0 +1,47 @@
+{% extends 'base.html' %}
+
+{% block title %}Invalid Bulk Upload Rows{% endblock %}
+{% block page_title %}Bulk Upload Invalid Rows Report{% endblock %}
+{% block page_subtitle %}Review the rows that were skipped during the bulk registration process.{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="card">
+        <div class="card-header">
+            <h3>Invalid Rows Report</h3>
+            <p class="form-text">The following rows were skipped. Fix the issues and re-upload the valid rows.</p>
+        </div>
+        <div class="card-body">
+            {% if skipped_rows %}
+                <div class="table-responsive">
+                    <table class="table table-bordered">
+                        <thead>
+                            <tr>
+                                <th>Row</th>
+                                <th>Admission Number</th>
+                                <th>Reason</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for row in skipped_rows %}
+                                <tr>
+                                    <td>{{ row.row }}</td>
+                                    <td>{{ row.admission_number|default:'N/A' }}</td>
+                                    <td>{{ row.reason|default:'Invalid or incomplete data.' }}</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <div class="alert alert-info">No invalid rows were found.</div>
+            {% endif %}
+
+            <div class="mt-4">
+                <a href="{% url 'register_user' %}?role=student&mode=bulk" class="btn btn-primary">Back to Bulk Upload</a>
+                <a href="{% url 'user_management' %}" class="btn btn-secondary">Go to User Management</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

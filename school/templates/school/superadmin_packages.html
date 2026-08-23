@@ -1,0 +1,61 @@
+{% extends 'base.html' %}
+{% block title %}Packages{% endblock %}
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <div>
+                <h3>Packages</h3>
+                <p class="text-muted">View and manage billing packages for registered schools.</p>
+            </div>
+            <a href="{% url 'add_package' %}" class="btn btn-primary">Add Package</a>
+        </div>
+        <div class="card p-3">
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Price</th>
+                            <th>Duration</th>
+                            <th>Maintenance</th>
+                            <th>Lifetime access</th>
+                            <th>Description</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for pkg in packages %}
+                            <tr>
+                                <td>{{ pkg.name }}</td>
+                                <td>Ksh {{ pkg.price }}</td>
+                                <td>{{ pkg.duration_days }} days</td>
+                                <td>Ksh {{ pkg.maintenance_fee }}</td>
+                                <td>Ksh {{ pkg.lifetime_fee }}</td>
+                                <td>
+                                    {% if pkg.description %}
+                                        {% for line in pkg.description|linebreaksbr|safe %}
+                                            {{ line }}
+                                        {% endfor %}
+                                    {% else %}
+                                        No description
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <a href="{% url 'edit_package' pkg.id %}" class="btn btn-sm btn-outline-secondary">Edit</a>
+                                    <form method="post" action="{% url 'delete_package' pkg.id %}" style="display:inline;" onsubmit="return confirm('Are you sure you want to delete this package? Existing activation codes for it will also be removed.');">
+                                        {% csrf_token %}
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        {% empty %}
+                            <tr><td colspan="7" class="text-center">No packages configured yet.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

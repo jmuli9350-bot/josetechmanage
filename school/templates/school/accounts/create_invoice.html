@@ -1,0 +1,413 @@
+{% extends 'school/accounts/base.html' %}
+{% load static %}
+
+{% block title %}Create Invoice{% endblock %}
+{% block page_title %}Create Invoice{% endblock %}
+{% block page_subtitle %}Issue invoices to students or bulk generate for multiple students{% endblock %}
+
+{% block extra_css %}
+<style>
+        .invoice-page {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            min-height: 100vh;
+            padding: 30px 0;
+        }
+
+        .invoice-wrapper {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 0 20px;
+        }
+
+        .form-card {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.1);
+        }
+
+        .form-header {
+            margin-bottom: 40px;
+            text-align: center;
+        }
+
+        .form-header h1 {
+            font-size: 36px;
+            font-weight: 800;
+            color: #333;
+            margin-bottom: 10px;
+        }
+
+        .form-header p {
+            color: #999;
+            font-size: 16px;
+        }
+
+        .form-section {
+            margin-bottom: 40px;
+        }
+
+        .section-title {
+            font-size: 18px;
+            font-weight: 700;
+            color: #333;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #f0f0f0;
+        }
+
+        .section-title i {
+            color: #667eea;
+            font-size: 22px;
+        }
+
+        .form-group {
+            margin-bottom: 25px;
+        }
+
+        .form-group label {
+            display: block;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 8px;
+            font-size: 14px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 14px;
+            font-family: inherit;
+            transition: all 0.3s ease;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .students-section {
+            background: #f9f9f9;
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 25px;
+        }
+
+        .students-list {
+            max-height: 300px;
+            overflow-y: auto;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            padding: 15px;
+            background: white;
+        }
+
+        .student-item {
+            display: flex;
+            align-items: center;
+            padding: 12px;
+            border-bottom: 1px solid #f0f0f0;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            border-radius: 8px;
+        }
+
+        .student-item:hover {
+            background: #f5f5f5;
+        }
+
+        .student-item input[type="checkbox"] {
+            width: 20px;
+            height: 20px;
+            cursor: pointer;
+            margin-right: 12px;
+        }
+
+        .student-item label {
+            flex: 1;
+            cursor: pointer;
+            margin: 0;
+            text-transform: none;
+            letter-spacing: normal;
+            font-weight: 500;
+        }
+
+        .student-item label strong {
+            display: block;
+            color: #333;
+            margin-bottom: 3px;
+        }
+
+        .student-item label span {
+            display: block;
+            font-size: 12px;
+            color: #999;
+        }
+
+        .select-all-btn {
+            background: #f0f0f0;
+            border: 2px solid #e0e0e0;
+            padding: 10px 15px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            color: #667eea;
+            margin-bottom: 15px;
+            transition: all 0.3s ease;
+        }
+
+        .select-all-btn:hover {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+        }
+
+        .selected-count {
+            display: inline-block;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 10px 15px;
+            border-radius: 8px;
+            font-weight: 600;
+            margin-bottom: 15px;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 25px;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 15px;
+            margin-top: 40px;
+        }
+
+        .btn {
+            flex: 1;
+            padding: 14px 30px;
+            border: none;
+            border-radius: 10px;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-secondary {
+            background: #f0f0f0;
+            color: #333;
+            border: 2px solid #e0e0e0;
+        }
+
+        .btn-secondary:hover {
+            background: #e0e0e0;
+        }
+
+        .info-box {
+            background: #eff6ff;
+            border-left: 4px solid #667eea;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 25px;
+            color: #0c4a6e;
+            font-size: 14px;
+        }
+
+        .info-box i {
+            margin-right: 10px;
+            color: #667eea;
+        }
+
+        @media (max-width: 768px) {
+            .form-row {
+                grid-template-columns: 1fr;
+            }
+
+            .button-group {
+                flex-direction: column-reverse;
+            }
+
+            .form-card {
+                padding: 25px;
+            }
+        }
+    </style>
+{% endblock %}
+
+{% block content %}
+<div class="invoice-page">
+    <div class="invoice-wrapper">
+        <div class="form-card">
+            <div class="form-header">
+                <h1><i class="fas fa-file-invoice-dollar"></i> Create Invoice</h1>
+                <p>Issue invoices to students or bulk generate for multiple students</p>
+            </div>
+
+                <form method="POST">
+                    {% csrf_token %}
+
+                    <div class="info-box">
+                        <i class="fas fa-lightbulb"></i>
+                        You can create invoices for one or multiple students at once. Select students below and fill in the details.
+                    </div>
+
+                    <!-- Student Selection -->
+                    <div class="form-section">
+                        <h3 class="section-title">
+                            <i class="fas fa-users"></i> Select Students
+                        </h3>
+                        
+                        <div class="students-section">
+                            <button type="button" class="select-all-btn" onclick="toggleSelectAll()">
+                                <i class="fas fa-check-square"></i> Select All
+                            </button>
+                            <div class="search-box" style="margin: 10px 0; width: 100%;">
+                                <input type="text" id="studentSearch" class="form-control" placeholder="Search by name, username, or admission number" oninput="filterInvoiceStudents()">
+                            </div>
+                            <div id="selectedCount" class="selected-count" style="display: none;">
+                                <span id="countNumber">0</span> student(s) selected
+                            </div>
+
+                            <div class="students-list">
+                                {% for student in students %}
+                                    <div class="student-item">
+                                        <input 
+                                            type="checkbox" 
+                                            name="student_ids" 
+                                            value="{{ student.id }}"
+                                            class="student-checkbox"
+                                            onchange="updateCount()"
+                                        >
+                                        <label>
+                                            <strong>{{ student.get_full_name }}</strong>
+                                            <span>{{ student.username }} • {{ student.admission_number|default:"N/A" }}</span>
+                                        </label>
+                                    </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Invoice Details -->
+                    <div class="form-section">
+                        <h3 class="section-title">
+                            <i class="fas fa-file-alt"></i> Invoice Details
+                        </h3>
+
+                        <div class="form-group">
+                            <label for="amount">Amount (Ksh) *</label>
+                            <input 
+                                type="number" 
+                                id="amount" 
+                                name="amount" 
+                                step="0.01" 
+                                required
+                                placeholder="Enter amount"
+                            >
+                        </div>
+
+                        <div class="form-group">
+                            <label for="description">Description *</label>
+                            <textarea 
+                                id="description" 
+                                name="description" 
+                                required
+                                placeholder="e.g., School Fees - Term 1 2026"
+                                rows="3"
+                            ></textarea>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="due_days">Due Date (Days from now) *</label>
+                            <input 
+                                type="number" 
+                                id="due_days" 
+                                name="due_days" 
+                                value="30" 
+                                required
+                                min="1"
+                            >
+                        </div>
+                    </div>
+
+                    <!-- Buttons -->
+                    <div class="button-group">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-check-circle"></i> Create Invoice(s)
+                        </button>
+                        <a href="{% url 'student_balances' %}" class="btn btn-secondary" style="text-decoration: none; display: flex; align-items: center; justify-content: center;">
+                            <i class="fas fa-arrow-left"></i> Back
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function toggleSelectAll() {
+            const checkboxes = document.querySelectorAll('.student-checkbox');
+            const allChecked = Array.from(checkboxes).every(cb => cb.checked);
+            checkboxes.forEach(cb => cb.checked = !allChecked);
+            updateCount();
+        }
+
+        function updateCount() {
+            const checked = document.querySelectorAll('.student-checkbox:checked').length;
+            const countElement = document.getElementById('selectedCount');
+            const countNumber = document.getElementById('countNumber');
+            
+            if (checked > 0) {
+                countNumber.textContent = checked;
+                countElement.style.display = 'inline-block';
+            } else {
+                countElement.style.display = 'none';
+            }
+        }
+
+        function filterInvoiceStudents() {
+            const query = document.getElementById('studentSearch').value.toLowerCase();
+            const items = document.querySelectorAll('.student-item');
+            items.forEach(item => {
+                const label = item.querySelector('label').innerText.toLowerCase();
+                const admission = item.querySelector('.student-admission')?.innerText.toLowerCase() || '';
+                if (label.includes(query) || admission.includes(query)) {
+                    item.style.display = 'flex';
+                } else {
+                    item.style.display = 'none';
+                }
+            });
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            filterInvoiceStudents();
+            updateCount();
+        });
+    </script>
+{% endblock %}

@@ -1,0 +1,208 @@
+{% extends 'school/dashboard.html' %}
+{% load static %}
+
+{% block title %}SMS Dashboard{% endblock %}
+
+{% block content %}
+<div class="container-fluid mt-4">
+    <div class="row mb-4">
+        <div class="col">
+            <h1 class="page-title">
+                <i class="fas fa-comments"></i> SMS Management Dashboard
+            </h1>
+        </div>
+    </div>
+
+    <!-- Statistics Cards -->
+    <div class="row mb-4">
+        <div class="col-md-6 col-lg-3">
+            <div class="card border-left-primary shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="text-primary text-uppercase mb-1 small font-weight-bold">SMS Balance</div>
+                    <div class="h3 mb-0">{{ wallet.sms_balance }}</div>
+                    <small class="text-muted">SMS Available</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6 col-lg-3">
+            <div class="card border-left-success shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="text-success text-uppercase mb-1 small font-weight-bold">Wallet Balance</div>
+                    <div class="h3 mb-0">KES {{ wallet.balance_amount|floatformat:2 }}</div>
+                    <small class="text-muted">Account Balance</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6 col-lg-3">
+            <div class="card border-left-info shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="text-info text-uppercase mb-1 small font-weight-bold">Total Sent</div>
+                    <div class="h3 mb-0">{{ total_sms_sent }}</div>
+                    <small class="text-muted">Lifetime SMS</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6 col-lg-3">
+            <div class="card border-left-warning shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="text-warning text-uppercase mb-1 small font-weight-bold">Today's SMS</div>
+                    <div class="h3 mb-0">{{ today_sms }}</div>
+                    <small class="text-muted">SMS Sent Today</small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="row mb-4">
+        <div class="col-md-12">
+            <div class="card">
+                <div class="card-body">
+                    <div class="d-grid gap-2 d-md-flex">
+                        <a href="{% url 'send_sms' %}" class="btn btn-primary btn-lg">
+                            <i class="fas fa-paper-plane"></i> Send SMS
+                        </a>
+                        <a href="{% url 'recharge_sms_wallet' %}" class="btn btn-success btn-lg">
+                            <i class="fas fa-wallet"></i> Recharge Wallet
+                        </a>
+                        <a href="{% url 'sms_messages' %}" class="btn btn-secondary btn-lg">
+                            <i class="fas fa-history"></i> Message History
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- SMS Trend Chart -->
+    <div class="row mb-4">
+        <div class="col-lg-8">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">SMS Sent (Last 30 Days)</h5>
+                </div>
+                <div class="card-body">
+                    <canvas id="smsChart" height="80"></canvas>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-4">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">Recent Activity</h5>
+                </div>
+                <div class="card-body">
+                    <div class="list-group">
+                        {% for msg in recent_messages %}
+                            <div class="list-group-item">
+                                <div class="d-flex justify-content-between">
+                                    <h6 class="mb-1">{{ msg.recipient_name }}</h6>
+                                    <small class="text-muted">{{ msg.created_at|timesince }} ago</small>
+                                </div>
+                                <small class="text-muted">{{ msg.message_text|truncatewords:10 }}</small>
+                                <div class="mt-1">
+                                    {% if msg.status == 'sent' %}
+                                        <span class="badge bg-success">Sent</span>
+                                    {% elif msg.status == 'failed' %}
+                                        <span class="badge bg-danger">Failed</span>
+                                    {% else %}
+                                        <span class="badge bg-warning">{{ msg.status }}</span>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        {% empty %}
+                            <p class="text-muted">No recent SMS</p>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent Transactions -->
+    <div class="card">
+        <div class="card-header">
+            <h5 class="card-title mb-0">Wallet Transactions</h5>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-sm mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Amount</th>
+                        <th>Credits</th>
+                        <th>Method</th>
+                        <th>Status</th>
+                        <th>Date</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for txn in recent_transactions %}
+                        <tr>
+                            <td>KES {{ txn.amount }}</td>
+                            <td>{{ txn.sms_credits }}</td>
+                            <td>{{ txn.get_payment_method_display }}</td>
+                            <td>
+                                {% if txn.status == 'completed' %}
+                                    <span class="badge bg-success">Completed</span>
+                                {% elif txn.status == 'pending' %}
+                                    <span class="badge bg-warning">Pending</span>
+                                {% else %}
+                                    <span class="badge bg-danger">{{ txn.status }}</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ txn.created_at|date:"M d, Y" }}</td>
+                        </tr>
+                    {% empty %}
+                        <tr>
+                            <td colspan="5" class="text-center text-muted">No transactions yet</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    const ctx = document.getElementById('smsChart').getContext('2d');
+    const smsData = {{ sms_daily_data|safe }};
+    
+    const dates = smsData.map(d => new Date(d.date).toLocaleDateString());
+    const counts = smsData.map(d => d.count);
+    
+    new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: dates,
+            datasets: [{
+                label: 'SMS Sent',
+                data: counts,
+                borderColor: '#2563eb',
+                backgroundColor: 'rgba(37, 99, 235, 0.1)',
+                fill: true,
+                tension: 0.4,
+                pointBackgroundColor: '#2563eb',
+                pointRadius: 4,
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: true,
+            plugins: {
+                legend: {
+                    display: false
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: {
+                        stepSize: 1
+                    }
+                }
+            }
+        }
+    });
+</script>
+{% endblock %}

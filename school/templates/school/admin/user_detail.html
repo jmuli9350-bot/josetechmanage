@@ -1,0 +1,260 @@
+{% extends "base.html" %}
+{% block title %}User Detail{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1><i class="fas fa-user"></i> {{ student.get_full_name }}</h1>
+    <p>Account details and actions for this user.</p>
+</div>
+
+<div class="detail-card" style="background:#fff;padding:16px;border-radius:12px;">
+    <div style="display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:center;">
+        <div style="width:72px;height:72px;border-radius:50%;background:rgba(75,85,99,0.08);display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:800;">{{ student.first_name|first }}</div>
+        <div>
+            <h2 style="margin:0;">{{ student.get_full_name }}</h2>
+            <p style="margin:6px 0 0 0;color:#6b7280;"><i class="fas fa-user"></i> {{ student.username }}</p>
+            <p style="margin:6px 0;color:#6b7280;"><i class="fas fa-envelope"></i> {{ student.email|default:'No email provided' }}</p>
+            <p style="margin:6px 0;color:#6b7280;"><i class="fas fa-briefcase"></i> {{ student.get_role_display }}</p>
+            <div style="margin-top:8px; display:inline-flex; align-items:center; gap:8px;">
+                {% if student.is_active %}
+                    <span class="badge bg-success">Active</span>
+                {% else %}
+                    <span class="badge bg-danger">Suspended</span>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:18px;">
+        <div style="background:#f8fafc;padding:12px;border-radius:10px;">
+            <h4 style="margin:0 0 12px 0;">Account Summary</h4>
+            <div><strong>Role:</strong> {{ student.get_role_display }}</div>
+            <div><strong>Username:</strong> {{ student.username }}</div>
+            <div><strong>Email:</strong> {{ student.email|default:'N/A' }}</div>
+            <div><strong>Account Created:</strong> {{ student.date_joined|date:'M d, Y' }}</div>
+        </div>
+        <div style="background:#f8fafc;padding:12px;border-radius:10px;">
+            <h4 style="margin:0 0 12px 0;">Personal Info</h4>
+            <div><strong>First name</strong><div>{{ student.first_name|default:'N/A' }}</div></div>
+            <div><strong>Last name</strong><div>{{ student.last_name|default:'N/A' }}</div></div>
+            <div><strong>Date of birth</strong><div>{{ student.date_of_birth|date:'M d, Y'|default:'N/A' }}</div></div>
+            <div><strong>Phone</strong><div>{{ student.phone|default:'N/A' }}</div></div>
+        </div>
+    </div>
+
+    {% if student.role == 'student' %}
+    <div style="margin-top:16px;background:#f8fafc;padding:12px;border-radius:10px;">
+        <h4 style="margin:0 0 12px 0;">Student Admission</h4>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+            <div><strong>Admission number</strong><div>{{ student.admission_number|default:'N/A' }}</div></div>
+            <div><strong>Class admitted</strong><div>{{ student.class_name|default:'N/A' }}</div></div>
+            <div><strong>Birth certificate</strong><div>{{ student.birth_certificate_number|default:'N/A' }}</div></div>
+            <div><strong>Guardian email</strong><div>{{ student.parent_email|default:'N/A' }}</div></div>
+        </div>
+    </div>
+    {% endif %}
+
+    <div style="margin-top:12px; display:flex; gap:8px;">
+        <a href="{% url 'admin_manage_users' %}" class="btn btn-outline-secondary">&larr; Back to users</a>
+        <button id="open-edit-modal" class="btn btn-primary">Edit</button>
+    </div>
+</div>
+
+<!-- Reuse the modal from the original user_detail for inline editing (keeps UX consistent) -->
+<div id="edit-modal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.4); z-index:1000; align-items:center; justify-content:center;">
+    <div style="background:#fff; width:820px; max-width:95%; border-radius:12px; padding:18px; box-shadow:0 20px 50px rgba(0,0,0,0.3); position:relative;">
+        <button id="close-edit-modal" style="position:absolute; right:12px; top:12px; border:none; background:transparent; font-size:18px; cursor:pointer;"><i class="fas fa-times"></i></button>
+        <h3 style="margin-top:0;">Edit User</h3>
+        <form id="modal-edit-form" method="post" action="{% url 'admin_view_user' student.id %}" data-offline-sync="true">
+            {% csrf_token %}
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+                <div>
+                    <label>First name</label>
+                    <input type="text" name="first_name" id="modal-first-name" value="{{ student.first_name }}" class="form-control">
+                </div>
+                <div>
+                    <label>Last name</label>
+                    <input type="text" name="last_name" id="modal-last-name" value="{{ student.last_name }}" class="form-control">
+                </div>
+                <div>
+                    <label>Username</label>
+                    <input type="text" name="username" id="modal-username" value="{{ student.username }}" class="form-control">
+                </div>
+                <div>
+                    <label>Email</label>
+                    <input type="email" name="email" id="modal-email" value="{{ student.email }}" class="form-control">
+                </div>
+                {% if request.user.role == 'site_admin' or request.user.role == 'school_admin' %}
+                <div>
+                    <label>Role</label>
+                    <select name="role" id="modal-role" class="form-control">
+                        {% for key,label in role_choices %}
+                            <option value="{{ key }}" {% if student.role == key %}selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                {% else %}
+                <input type="hidden" name="role" id="modal-role" value="{{ student.role }}">
+                {% endif %}
+                <div>
+                    <label>Phone</label>
+                    <input type="text" name="phone" id="modal-phone" value="{{ student.phone }}" class="form-control">
+                </div>
+
+                {% if student.role == 'student' %}
+                <div>
+                    <label>Class</label>
+                    <input type="text" name="class_name" id="modal-class-name" value="{{ student.class_name }}" class="form-control">
+                </div>
+                <div>
+                    <label>Admission number</label>
+                    <input type="text" name="admission_number" id="modal-admission" value="{{ student.admission_number }}" class="form-control">
+                </div>
+                <div>
+                    <label>Birth certificate number</label>
+                    <input type="text" name="birth_certificate_number" id="modal-birth-cert" value="{{ student.birth_certificate_number }}" class="form-control">
+                </div>
+                <div>
+                    <label>Date of birth</label>
+                    <input type="date" name="date_of_birth" id="modal-dob" value="{% if student.date_of_birth %}{{ student.date_of_birth|date:'Y-m-d' }}{% endif %}" class="form-control">
+                </div>
+                <div style="grid-column: span 2;">
+                    <label>Parent / Guardian Name</label>
+                    <input type="text" name="parent_name" id="modal-parent-name" value="{{ student.parent_name }}" class="form-control">
+                </div>
+                <div>
+                    <label>Parent phone</label>
+                    <input type="text" name="parent_phone" id="modal-parent-phone" value="{{ student.parent_phone }}" class="form-control">
+                </div>
+                <div>
+                    <label>Parent email</label>
+                    <input type="email" name="parent_email" id="modal-parent-email" value="{{ student.parent_email }}" class="form-control">
+                </div>
+                {% endif %}
+
+                {% if student.role == 'teacher' %}
+                <div style="grid-column: span 2;">
+                    <label>Teacher subjects (comma separated)</label>
+                    <input type="text" name="teacher_subjects" id="modal-teacher-subjects" value="{{ student.teacher_subjects }}" class="form-control">
+                </div>
+                <div>
+                    <label style="display:block;">Is class teacher</label>
+                    <input type="checkbox" name="is_class_teacher" id="modal-is-class-teacher" {% if student.is_class_teacher %}checked{% endif %}>
+                </div>
+                <div>
+                    <label>Class teacher of</label>
+                    <input type="text" name="class_teacher_of" id="modal-class-teacher-of" value="{{ student.class_teacher_of }}" class="form-control">
+                </div>
+                <div>
+                    <label>Class teacher stream</label>
+                    <input type="text" name="class_teacher_stream" id="modal-class-teacher-stream" value="{{ student.class_teacher_stream }}" class="form-control">
+                </div>
+                {% endif %}
+
+                {% if request.user.role == 'site_admin' or request.user.role == 'school_admin' %}
+                <div>
+                    <label style="display:block;">Active</label>
+                    <input type="checkbox" name="is_active" id="modal-is-active" {% if student.is_active %}checked{% endif %}>
+                </div>
+                {% endif %}
+                <div>
+                    <label>New password (leave blank to keep)</label>
+                    <input type="password" name="password" id="modal-password" class="form-control">
+                </div>
+            </div>
+            <div style="margin-top:12px; display:flex; gap:8px; align-items:center;">
+                <button type="submit" class="btn btn-primary">Save changes</button>
+                <button type="button" id="modal-cancel" class="btn btn-secondary">Cancel</button>
+                <div id="modal-message" style="margin-left:8px; font-weight:600;"></div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+function getCookie(name) {
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== '') {
+        const cookies = document.cookie.split(';');
+        for (let i = 0; i < cookies.length; i++) {
+            const cookie = cookies[i].trim();
+            if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                break;
+            }
+        }
+    }
+    return cookieValue;
+}
+
+document.addEventListener('DOMContentLoaded', function(){
+    const openBtn = document.getElementById('open-edit-modal');
+    const modal = document.getElementById('edit-modal');
+    const closeBtn = document.getElementById('close-edit-modal');
+    const cancelBtn = document.getElementById('modal-cancel');
+    const modalMessage = document.getElementById('modal-message');
+
+    function showModal(){ modal.style.display = 'flex'; modalMessage.innerText = ''; }
+    function hideModal(){ modal.style.display = 'none'; }
+
+    if (openBtn) openBtn.addEventListener('click', showModal);
+    if (closeBtn) closeBtn.addEventListener('click', hideModal);
+    if (cancelBtn) cancelBtn.addEventListener('click', hideModal);
+
+    const form = document.getElementById('modal-edit-form');
+    form.addEventListener('submit', function(e){
+        e.preventDefault();
+        modalMessage.style.color = '';
+        const firstName = document.getElementById('modal-first-name').value.trim();
+        const lastName = document.getElementById('modal-last-name').value.trim();
+        const username = document.getElementById('modal-username').value.trim();
+        const role = document.getElementById('modal-role').value;
+
+        if (!firstName || !lastName || !username){
+            modalMessage.style.color = '#b91c1c';
+            modalMessage.innerText = 'First name, last name and username are required.';
+            return;
+        }
+
+        if (role === 'student'){
+            const admission = document.getElementById('modal-admission').value.trim();
+            const className = document.getElementById('modal-class-name').value.trim();
+            if (!admission || !className){
+                modalMessage.style.color = '#b91c1c';
+                modalMessage.innerText = 'Students must have an admission number and class.';
+                return;
+            }
+        }
+
+        const data = new FormData(form);
+        const csrftoken = getCookie('csrftoken');
+        const url = form.action + '?format=json';
+        
+        fetch(url, {
+            method: 'POST',
+            headers: { 'X-Requested-With': 'XMLHttpRequest', 'X-CSRFToken': csrftoken },
+            body: data
+        })
+        .then(r => {
+            if (!r.ok) throw new Error('HTTP ' + r.status);
+            return r.json();
+        })
+        .then(resp=>{
+            if (resp.status === 'ok'){
+                modalMessage.style.color = '#16a34a'; modalMessage.innerText = 'Saved.';
+                setTimeout(()=>{ hideModal(); location.reload(); }, 700);
+            } else {
+                modalMessage.style.color = '#b91c1c';
+                modalMessage.innerText = (resp.errors && typeof resp.errors === 'object') ? JSON.stringify(resp.errors) : (resp.message || 'Error saving');
+            }
+        })
+        .catch(err=>{
+            console.error('Save error:', err);
+            modalMessage.style.color = '#b91c1c';
+            modalMessage.innerText = 'Error: ' + err.message;
+        });
+    });
+});
+</script>
+
+{% endblock %}

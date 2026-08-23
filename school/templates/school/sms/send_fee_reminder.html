@@ -1,0 +1,187 @@
+{% extends 'base.html' %}
+{% block title %}Send Fee Reminder SMS{% endblock %}
+
+{% block content %}
+<div class="content">
+  <div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <div>
+        <h1 class="page-title mb-1">Fee Reminder SMS</h1>
+        <p class="text-muted mb-0">Filter learners by class and fee balance, then send a reminder to parents.</p>
+      </div>
+      <a href="{% url 'admin_sms_hub' %}" class="btn btn-outline-secondary">Back to SMS Hub</a>
+    </div>
+
+    <div class="card mb-4">
+      <div class="card-body">
+        <form method="get" class="row g-3 align-items-end" id="feeReminderFilterForm">
+          <div class="col-md-3">
+            <label class="form-label">Class / Grade</label>
+            <select name="class" class="form-select" id="classFilter">
+              <option value="">All classes</option>
+              {% for class_item in classes %}
+                <option value="{{ class_item }}" {% if class_name == class_item %}selected{% endif %}>{{ class_item }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="col-md-2">
+            <label class="form-label">Balance</label>
+            <input type="number" name="min_balance" value="{{ min_balance }}" class="form-control" id="feeReminderMinBalance" min="0" step="0.01" placeholder="Min balance">
+          </div>
+          <div class="col-md-2">
+            <label class="form-label">Comparison</label>
+            <select name="balance_operator" class="form-select" id="balanceOperator">
+              <option value="gte" {% if balance_operator == 'gte' %}selected{% endif %}>&gt;=</option>
+              <option value="gt" {% if balance_operator == 'gt' %}selected{% endif %}>&gt;</option>
+              <option value="lte" {% if balance_operator == 'lte' %}selected{% endif %}>&lt;=</option>
+              <option value="lt" {% if balance_operator == 'lt' %}selected{% endif %}>&lt;</option>
+              <option value="eq" {% if balance_operator == 'eq' %}selected{% endif %}>=</option>
+            </select>
+          </div>
+          <div class="col-md-2">
+            <label class="form-label">Max balance</label>
+            <input type="number" name="max_balance" value="{{ max_balance }}" class="form-control" id="feeReminderMaxBalance" min="0" step="0.01" placeholder="Max balance">
+          </div>
+          <div class="col-md-3">
+            <label class="form-label">Search</label>
+            <input type="text" name="search" value="{{ search_query }}" class="form-control" id="feeReminderSearch" placeholder="Student name or admission">
+          </div>
+          <div class="col-12 d-flex justify-content-end gap-2">
+            <button type="submit" class="btn btn-primary">Filter</button>
+            <a href="{% url 'admin_send_fee_reminder' %}" class="btn btn-outline-secondary">Reset</a>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <form method="post" id="feeReminderForm">
+      {% csrf_token %}
+      <div class="table-responsive">
+        <table class="table table-sm table-hover">
+          <thead>
+            <tr>
+              {% if not is_status_view %}<th style="width:36px;"><input type="checkbox" id="selectAll"></th>{% endif %}
+              <th>Name</th>
+              <th>Admission No.</th>
+              <th>Fee Balance</th>
+              <th>Class / Grade</th>
+              <th>Parent Phone</th>
+              {% if is_status_view %}<th>Status</th>{% endif %}
+            </tr>
+          </thead>
+          <tbody>
+            {% for s in students %}
+            <tr>
+              {% if not is_status_view %}<td><input type="checkbox" name="student_ids" value="{{ s.id }}" class="student-checkbox"></td>{% endif %}
+              <td>{{ s.name }}</td>
+              <td>{{ s.admission_number }}</td>
+              <td>KES {{ s.fee_balance|floatformat:2 }}</td>
+              <td>{{ s.class_name }}</td>
+              <td>{{ s.parent_phone|default:'-' }}</td>
+              {% if is_status_view %}<td><span class="badge {% if s.status == 'completed' %}bg-success{% elif s.status == 'waiting' %}bg-warning text-dark{% else %}bg-danger{% endif %}">{{ s.status_label }}</span></td>{% endif %}
+            </tr>
+            {% empty %}
+            <tr><td colspan="{% if is_status_view %}7{% else %}6{% endif %}" class="text-muted">No learners match the selected balance filters.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      {% if not is_status_view %}
+      <div class="d-flex justify-content-between align-items-center mt-3">
+        <div class="flex-grow-1 me-3">
+          <label class="form-label">Preview format</label>
+          <input id="previewFormatInput" type="text" name="preview" class="form-control" value="{{ preview_template }}">
+          <small class="text-muted">Use placeholders: {parent_name}, {student_name}, {fee_balance}, {class_name}, {school_name}, {reply_notice}</small>
+        </div>
+        <div class="text-end d-flex gap-2 align-items-end">
+          <button type="button" class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#feeReminderFormatModal">Format</button>
+          <a href="{% url 'admin_sms_hub' %}" class="btn btn-outline-secondary">Cancel</a>
+          <button type="submit" class="btn btn-primary">Send</button>
+        </div>
+      </div>
+      {% else %}
+      <div class="d-flex justify-content-end mt-3">
+        <a href="{{ send_url }}" class="btn btn-primary">Send</a>
+      </div>
+      {% endif %}
+    </form>
+  </div>
+</div>
+
+<div class="modal fade" id="feeReminderFormatModal" tabindex="-1" aria-labelledby="feeReminderFormatModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="feeReminderFormatModalLabel">Customize Fee Reminder SMS</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Fee formula</label>
+          <textarea id="feeFormulaInput" class="form-control" rows="3">fee_balance</textarea>
+          <small class="text-muted">Use the current outstanding balance for the learner. You can combine it with a short note to parents.</small>
+        </div>
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Final SMS template</label>
+          <textarea id="finalTemplateInput" class="form-control" rows="5">Dear {parent_name}, this is a fee reminder for {student_name}. Balance due: KES {fee_balance}. Please settle the outstanding balance to avoid disruption. {school_name}. {reply_notice}</textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button>
+        <button type="button" id="applyFormatBtn" class="btn btn-primary">Apply Format</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const feeReminderFilterForm = document.getElementById('feeReminderFilterForm');
+  if (feeReminderFilterForm) {
+    const autoSubmitFeeReminderFilters = () => {
+      const isTyping = document.activeElement && document.activeElement.tagName === 'INPUT' && document.activeElement.name === 'search';
+      if (isTyping) {
+        clearTimeout(window.__feeReminderFilterTimer);
+        window.__feeReminderFilterTimer = setTimeout(() => feeReminderFilterForm.submit(), 250);
+        return;
+      }
+      feeReminderFilterForm.submit();
+    };
+
+    feeReminderFilterForm.querySelectorAll('select, input').forEach((field) => {
+      field.addEventListener('change', autoSubmitFeeReminderFilters);
+      if (field.tagName === 'INPUT') {
+        field.addEventListener('input', autoSubmitFeeReminderFilters);
+      }
+    });
+  }
+
+  document.getElementById('selectAll')?.addEventListener('change', function () {
+    const checked = this.checked;
+    document.querySelectorAll('.student-checkbox').forEach(cb => cb.checked = checked);
+  });
+
+  const previewInput = document.getElementById('previewFormatInput');
+  const formulaInput = document.getElementById('feeFormulaInput');
+  const finalTemplateInput = document.getElementById('finalTemplateInput');
+  const applyFormatBtn = document.getElementById('applyFormatBtn');
+
+  const defaultFormula = 'fee_balance';
+  const defaultFinalTemplate = 'Dear {parent_name}, this is a fee reminder for {student_name}. Balance due: KES {fee_balance}. Please settle the outstanding balance to avoid disruption. {school_name}. {reply_notice}';
+
+  if (formulaInput && !formulaInput.value.trim()) {
+    formulaInput.value = defaultFormula;
+  }
+
+  if (finalTemplateInput && !finalTemplateInput.value.trim()) {
+    finalTemplateInput.value = previewInput ? previewInput.value : defaultFinalTemplate;
+  }
+
+  applyFormatBtn?.addEventListener('click', function () {
+    const finalTemplate = finalTemplateInput.value.trim() || defaultFinalTemplate;
+    previewInput.value = finalTemplate.trim();
+    const modal = bootstrap.Modal.getInstance(document.getElementById('feeReminderFormatModal'));
+    modal?.hide();
+  });
+</script>
+{% endblock %}

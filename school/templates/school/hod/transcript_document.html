@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Academic Transcript</title>
+    <style>
+        body { font-family: Arial, sans-serif; color: #212121; margin: 0; padding: 0; background: #f7f7f7; }
+        .page { width: 100%; max-width: 900px; margin: 24px auto; background: white; padding: 32px; box-shadow: 0 12px 24px rgba(0,0,0,0.08); }
+        .header { display: flex; align-items: center; justify-content: space-between; border-bottom: 3px solid #0d6efd; padding-bottom: 16px; margin-bottom: 28px; }
+        .brand { font-size: 1.25rem; letter-spacing: 1px; font-weight: 800; color: #0d6efd; }
+        .school-details { text-align: right; font-size: 0.94rem; color: #444; }
+        .report-title { font-size: 1.7rem; margin: 20px 0 12px 0; color: #111; }
+        .subtitle { font-size: 0.95rem; color: #666; margin-bottom: 24px; }
+        .section { margin-bottom: 24px; }
+        .section h2 { font-size: 1.05rem; margin-bottom: 12px; color: #333; }
+        .info-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+        .info-box { background: #f1f7ff; border-radius: 10px; padding: 16px; }
+        .info-box label { display: block; font-size: 0.82rem; letter-spacing: 0.4px; margin-bottom: 6px; color: #555; }
+        .info-box span { font-size: 1rem; font-weight: 600; color: #111; }
+        .report-table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+        .report-table th, .report-table td { padding: 14px 12px; border: 1px solid #e2e8f0; text-align: left; }
+        .report-table th { background: #eaf4ff; color: #0d6efd; font-weight: 700; }
+        .report-footer { display: flex; justify-content: space-between; align-items: center; margin-top: 32px; padding-top: 20px; border-top: 1px solid #ddd; }
+        .footer-text { color: #555; font-size: 0.9rem; }
+        .badge { display: inline-block; padding: 6px 12px; border-radius: 999px; background: #0d6efd; color: white; font-size: 0.82rem; font-weight: 700; }
+    </style>
+</head>
+<body>
+<div class="page">
+    <div class="header">
+        <div>
+            <div class="brand">{{ school_name|default:'School Portal' }}</div>
+            <div class="school-details">{{ school_tagline|default:'Academic Transcript' }}</div>
+        </div>
+        <div class="school-details">
+            <div>{{ school_address }}</div>
+            <div>{{ school_phone }}</div>
+            <div>{{ school_email }}</div>
+        </div>
+    </div>
+
+    <div class="section">
+        <div class="report-title">Learner Transcript</div>
+        <div class="subtitle">This transcript contains the final submitted academic marks and teacher comments for the learner.</div>
+        <div class="info-grid">
+            <div class="info-box">
+                <label>Student</label>
+                <span>{{ student.get_full_name }}</span>
+            </div>
+            <div class="info-box">
+                <label>Admission Number</label>
+                <span>{{ student.admission_number }}</span>
+            </div>
+            <div class="info-box">
+                <label>Class</label>
+                <span>{{ student.class_name }}</span>
+            </div>
+            <div class="info-box">
+                <label>Report Date</label>
+                <span>{{ report_date|date:'F j, Y' }}</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="section">
+        <h2>Academic Details</h2>
+        <table class="report-table">
+            <thead>
+                <tr>
+                    <th>Subject</th>
+                    <th>Assessment</th>
+                    <th>Teacher</th>
+                    <th>Score</th>
+                    <th>Teacher Comments</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% if subjects %}
+                    {% for item in subjects %}
+                        <tr>
+                            <td>{{ item.subject }}</td>
+                            <td>{{ item.assessment_type }}</td>
+                            <td>{{ item.teacher }}</td>
+                            <td>{{ item.score }}</td>
+                            <td>{{ item.remarks }}</td>
+                        </tr>
+                    {% endfor %}
+                {% else %}
+                    <tr>
+                        <td colspan="5" style="text-align:center; color:#666;">No submitted marks are available yet.</td>
+                    </tr>
+                {% endif %}
+            </tbody>
+        </table>
+    </div>
+
+    <div class="section">
+        <div class="info-grid">
+            <div class="info-box">
+                <label>Total Score</label>
+                <span>{{ total_score }}</span>
+            </div>
+            <div class="info-box">
+                <label>Average Score</label>
+                <span>{% if average_score %}{{ average_score|floatformat:2 }}{% else %}N/A{% endif %}</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="report-footer">
+        <div class="footer-text">Generated by {{ school_name|default:'SchoolFlow' }} HOD Academics.</div>
+        <div class="badge">Official Transcript</div>
+    </div>
+</div>
+</body>
+</html>
